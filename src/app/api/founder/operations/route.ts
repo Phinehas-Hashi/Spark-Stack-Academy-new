@@ -81,16 +81,20 @@ export async function POST(request:Request){
    if(!["under_review","approved","rejected","suspended"].includes(value))return NextResponse.json({error:"Unsupported institution status."},{status:400});
    const {data:institution,error:lookup}=await db.from("institutions").select("id,name,created_by,application_status").eq("id",id).maybeSingle();
    if(lookup||!institution)return NextResponse.json({error:"Institution application not found."},{status:404});
+   let ownerId:string|null=null;
+   if(value==="approved"){
+    const {data:owner,error:ownerError}=await db.from("profiles").select("id,account_status").eq("id",institution.created_by).maybeSingle();
+    if(ownerError)throw ownerError;
+    if(!owner||owner.account_status!=="active")return NextResponse.json({error:"The institution applicant must have an active Academy account before approval."},{status:409});
+    ownerId=owner.id;
+   }
    const now=new Date();const trialEnd=new Date(now.getTime()+14*86400000);
    const patch:Record<string,unknown>={application_status:value};
    if(value==="approved"){patch.trial_started_at=now.toISOString();patch.trial_ends_at=trialEnd.toISOString();}
    const {error}=await db.from("institutions").update(patch).eq("id",id);if(error)throw error;
-   if(value==="approved"){
-    const {data:owner}=await db.from("profiles").select("id,account_status").eq("id",institution.created_by).maybeSingle();
-    if(owner?.account_status==="active"){
-     const {error:memberError}=await db.from("institution_members").upsert({institution_id:id,profile_id:owner.id,member_role:"owner",status:"active"},{onConflict:"institution_id,profile_id"});
-     if(memberError)throw memberError;
-    }
+   if(ownerId){
+    const {error:memberError}=await db.from("institution_members").upsert({institution_id:id,profile_id:ownerId,member_role:"owner",status:"active"},{onConflict:"institution_id,profile_id"});
+    if(memberError)throw memberError;
    }
    await audit(db,actor,"founder_institution_application_"+value,"institutions",id,{name:institution.name,previous_status:institution.application_status});
    return NextResponse.json({ok:true,message:value==="approved"?"Institution approved. A 14-day trial has been started.":"Institution application status updated."});
