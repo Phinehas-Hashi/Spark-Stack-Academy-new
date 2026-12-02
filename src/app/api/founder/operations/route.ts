@@ -139,8 +139,14 @@ export async function POST(request:Request){
    const expiresAt=body.expiresAt?new Date(body.expiresAt+"T23:59:59.000Z"):null;
    if(expiresAt&&(!Number.isFinite(expiresAt.getTime())||expiresAt.getTime()<=Date.now()))return NextResponse.json({error:"Expiry date must be in the future."},{status:400});
    const {data:created,error}=await db.from("announcements").insert({created_by:actor,title,body:message,audience,published_at:new Date().toISOString(),expires_at:expiresAt?.toISOString()??null}).select("id").single();
-   if(error)throw error;await audit(db,actor,"founder_announcement_published","announcements",created.id,{title,audience});
-   return NextResponse.json({ok:true,message:"Announcement published."});
+   if(error)throw error;
+   let recipientsQuery=db.from("profiles").select("id").eq("account_status","active").neq("role","founder");
+   if(audience==="students"||audience==="instructors"||audience==="admins")recipientsQuery=recipientsQuery.eq("role",audience==="admins"?"admin":audience.slice(0,-1));
+   const {data:recipients,error:recipientError}=await recipientsQuery.limit(10000);
+   if(recipientError)console.error("Announcement recipient lookup failed:",recipientError.message);
+   else if(recipients?.length){const notificationRows=recipients.map(person=>({recipient_id:person.id,notification_type:"announcement",title,body:message,metadata:{announcement_id:created.id,audience}}));const {error:notificationError}=await db.from("notifications").insert(notificationRows);if(notificationError)console.error("Announcement notification delivery failed:",notificationError.message);}
+   await audit(db,actor,"founder_announcement_published","announcements",created.id,{title,audience,recipient_count:recipients?.length??0});
+   return NextResponse.json({ok:true,message:"Announcement published and queued to in-app notifications."});
   }
   return NextResponse.json({error:"Unsupported founder operation."},{status:400});
  }catch(error){
