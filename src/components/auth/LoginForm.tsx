@@ -22,6 +22,10 @@ export function LoginForm({privateAccess=false}:{privateAccess?:boolean}){
  const [email,setEmail]=useState(""); const [password,setPassword]=useState(""); const [showPassword,setShowPassword]=useState(false); const [error,setError]=useState(""); const [busy,setBusy]=useState(false); const router=useRouter();
  async function completeLogin(user:{getIdToken:()=>Promise<string>}){
   const token=await user.getIdToken();
+  if(privateAccess){
+   const bootstrap=await fetch("/api/auth/bootstrap-founder",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken:token})});
+   if(!bootstrap.ok){const result=await bootstrap.json().catch(()=>({}));throw new Error(result.error??"Founder access could not be verified.");}
+  }
   const csrfResponse=await fetch("/api/auth/session",{method:"GET",credentials:"same-origin"});
   if(!csrfResponse.ok)throw new Error("Could not initialise a secure sign-in.");
   const {csrfToken}=await csrfResponse.json() as {csrfToken:string};
