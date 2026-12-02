@@ -30,10 +30,10 @@ function config() {
 }
 
 export function normalizeKenyanPhone(input: string) {
-  let phone = input.replace(/[\\s()+-]/g, "");
+  let phone = input.replace(/[\s()+-]/g, "");
   if (phone.startsWith("0")) phone = "254" + phone.slice(1);
   if (phone.startsWith("7") || phone.startsWith("1")) phone = "254" + phone;
-  if (!/^254[17]\\d{8}$/.test(phone)) throw new Error("INVALID_MPESA_PHONE");
+  if (!/^254[17]\d{8}$/.test(phone)) throw new Error("INVALID_MPESA_PHONE");
   return phone;
 }
 
