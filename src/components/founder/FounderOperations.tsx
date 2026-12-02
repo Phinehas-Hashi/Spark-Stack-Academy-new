@@ -8,6 +8,7 @@ const money=(value:unknown)=>"KSh "+Number(value||0).toLocaleString("en-KE",{max
 const stamp=(value:unknown)=>value?new Date(String(value)).toLocaleString("en-KE"):"—";
 const title=(value:unknown)=>String(value??"—").replaceAll("_"," ");
 const sections:Record<string,{title:string;description:string;columns:{key:string;label:string}[]}> = {
+ revenue:{title:"Revenue by product line",description:"Summarise successful payments by order type and original currency.",columns:[{key:"order_type",label:"Product line"},{key:"currency",label:"Currency"},{key:"transactions",label:"Transactions"},{key:"total",label:"Recorded volume"}]},
  "command-center":{title:"Executive overview",description:"Current operating totals across the Academy.",columns:[]},
  security:{title:"Security & audit trail",description:"Review privileged operations, account changes and system audit events.",columns:[{key:"actor_name",label:"Actor"},{key:"action",label:"Action"},{key:"resource_type",label:"Resource"},{key:"resource_id",label:"Resource ID"},{key:"metadata_summary",label:"Details"},{key:"created_at",label:"Timestamp"}]},
  messages:{title:"Founder message oversight",description:"Review recent platform messages for support and operational oversight.",columns:[{key:"sender_name",label:"Sender"},{key:"body",label:"Message"},{key:"conversation_id",label:"Conversation"},{key:"sent_at",label:"Sent"}]},
