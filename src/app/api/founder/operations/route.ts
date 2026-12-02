@@ -137,7 +137,7 @@ export async function POST(request:Request){
    const recipientEmail=String(body.recipientEmail??"").trim().toLowerCase();
    const subject=String(body.subject??"").trim();
    const message=String(body.body??"").trim();
-   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipientEmail)||subject.length<2||subject.length>160||message.length<2||message.length>5000)return NextResponse.json({error:"Enter a valid recipient email, subject and message."},{status:400});
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)||subject.length<2||subject.length>160||message.length<2||message.length>5000)return NextResponse.json({error:"Enter a valid recipient email, subject and message."},{status:400});
    const {data:recipient,error:recipientError}=await db.from("profiles").select("id,full_name,account_status").eq("email",recipientEmail).maybeSingle();
    if(recipientError)throw recipientError;
    if(!recipient||recipient.account_status!=="active")return NextResponse.json({error:"No active Academy account exists for this email."},{status:404});
