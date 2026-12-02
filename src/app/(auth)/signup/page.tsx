@@ -56,7 +56,15 @@ export default function SignupPage() {
       router.replace(destination); router.refresh();
     }catch(cause){
       const code=(cause as {code?:string})?.code;
-      const friendly:Record<string,string>={\n        "auth/email-already-in-use":"An account with this email already exists. Sign in instead.",\n        "auth/invalid-email":"Enter a valid email address.",\n        "auth/weak-password":"Choose a stronger password.",\n        "auth/operation-not-allowed":"Email and password registration is not enabled in Firebase Authentication.",\n        "auth/unauthorized-domain":"This website domain is not authorised in Firebase Authentication settings.",\n        "auth/network-request-failed":"Network connection failed. Check your connection and try again."\n      };\n      setError((code&&friendly[code])||(cause instanceof Error?cause.message:"Registration failed. Please try again."));
+      const friendly:Record<string,string>={
+        "auth/email-already-in-use":"An account with this email already exists. Sign in instead.",
+        "auth/invalid-email":"Enter a valid email address.",
+        "auth/weak-password":"Choose a stronger password.",
+        "auth/operation-not-allowed":"Email and password registration is not enabled in Firebase Authentication.",
+        "auth/unauthorized-domain":"This website domain is not authorised in Firebase Authentication settings.",
+        "auth/network-request-failed":"Network connection failed. Check your connection and try again."
+      };
+      setError((code&&friendly[code])||(cause instanceof Error?cause.message:"Registration failed. Please try again."));
     }finally{setBusy(false)}
   }
 
