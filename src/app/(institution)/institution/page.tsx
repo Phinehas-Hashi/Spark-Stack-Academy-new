@@ -1,1 +1,110 @@
-export default function InstitutionDashboard(){return <main className="mx-auto max-w-5xl px-6 py-16"><p className="ssa-eyebrow">Institution portal</p><h1 className="mt-3 text-4xl font-semibold">Institution workspace</h1><p className="mt-4 max-w-xl text-sm leading-7 text-[#77736b]">Manage your organisation, staff, instructors, learners and institution-linked courses from this dedicated workspace.</p></main>}
+import Link from "next/link";
+import { requireAcademyUser } from "@/lib/auth/require-user";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+
+const navigation = [
+  ["overview", "Overview", "◫"], ["organisation", "Organisation", "▦"],
+  ["departments", "Departments", "▤"], ["students", "Students", "♙"],
+  ["staff", "Staff & instructors", "♧"], ["courses", "Courses", "▣"],
+  ["enrolments", "Enrolments", "☷"], ["finance", "Finance & billing", "◇"],
+  ["reports", "Reports", "▥"], ["communications", "Communications", "✉"],
+  ["settings", "Settings", "⚙"],
+] as const;
+
+type Row = Record<string, any>;
+const money = (value: number | string | null | undefined) =>
+  new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(Number(value ?? 0));
+const date = (value?: string | null) => value ? new Date(value).toLocaleDateString("en-KE", { day: "numeric", month: "short", year: "numeric" }) : "—";
+
+function Stat({ label, value, note }: { label: string; value: string | number; note: string }) {
+  return <div className="rounded-2xl border border-[#e9e4da] bg-white p-5 shadow-[0_8px_30px_rgba(24,24,20,.035)]"><p className="text-[11px] font-semibold uppercase tracking-[.16em] text-[#8c877d]">{label}</p><p className="mt-3 text-3xl font-semibold tracking-tight text-[#22231f]">{value}</p><p className="mt-2 text-xs text-[#8c877d]">{note}</p></div>;
+}
+function SectionTitle({ eyebrow, title, description }: { eyebrow: string; title: string; description: string }) {
+  return <div className="mb-7"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a27e3f]">{eyebrow}</p><h1 className="mt-2 text-3xl font-semibold tracking-tight text-[#22231f]">{title}</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-[#77766f]">{description}</p></div>;
+}
+function Empty({ title, detail }: { title: string; detail: string }) {
+  return <div className="rounded-2xl border border-dashed border-[#d9d1c2] bg-[#fbfaf7] px-6 py-10 text-center"><p className="font-semibold text-[#35352f]">{title}</p><p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-[#858177]">{detail}</p></div>;
+}
+function Table({ headers, rows }: { headers: string[]; rows: (string | number)[][] }) {
+  return <div className="overflow-hidden rounded-2xl border border-[#e9e4da] bg-white"><div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-sm"><thead className="bg-[#f8f7f3] text-[10px] uppercase tracking-[.14em] text-[#858177]"><tr>{headers.map(h => <th key={h} className="px-5 py-4 font-semibold">{h}</th>)}</tr></thead><tbody className="divide-y divide-[#f0ede7]">{rows.length ? rows.map((row,i)=><tr key={i} className="text-[#46463f]">{row.map((cell,j)=><td key={j} className="px-5 py-4">{cell}</td>)}</tr>) : <tr><td colSpan={headers.length} className="px-5 py-10 text-center text-sm text-[#89857b]">No records to display yet.</td></tr>}</tbody></table></div></div>;
+}
+
+export default async function InstitutionDashboard({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const { profile } = await requireAcademyUser(["institution_owner", "institution_staff"]);
+  const db = createSupabaseAdminClient();
+  const params = await searchParams;
+  const view = navigation.some(item => item[0] === params.view) ? (params.view ?? "overview") : "overview";
+
+  const { data: membership } = await db.from("institution_members").select("institution_id,member_role").eq("profile_id", profile.id).eq("status", "active").order("created_at", { ascending: true }).limit(1).maybeSingle();
+  const { data: owned } = membership ? { data: null } : await db.from("institutions").select("id,name,legal_name,registration_number,application_status,billing_status,billing_cycle,onboarding_fee_paid_at,next_billing_at,trial_ends_at,created_at").eq("created_by", profile.id).limit(1).maybeSingle();
+  const institutionId = membership?.institution_id ?? owned?.id;
+  const { data: institution } = institutionId ? await db.from("institutions").select("id,name,legal_name,registration_number,application_status,billing_status,billing_cycle,onboarding_fee_paid_at,next_billing_at,trial_ends_at,created_at").eq("id", institutionId).maybeSingle() : { data: null };
+
+  if (!institutionId || !institution) {
+    return <main className="min-h-screen bg-[#f6f5f1] px-6 py-16"><div className="mx-auto max-w-3xl rounded-3xl border border-[#e8e1d5] bg-white p-10"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a27e3f]">Institution workspace</p><h1 className="mt-3 text-3xl font-semibold text-[#24241f]">Your institution is not linked yet</h1><p className="mt-3 max-w-xl text-sm leading-7 text-[#77766f]">Submit an institution application or contact the Academy team to connect your approved organisation to this account.</p><Link href="/institution/register" className="mt-7 inline-flex rounded-xl bg-[#292a25] px-5 py-3 text-sm font-semibold text-white">Start institution application</Link></div></main>;
+  }
+
+  const [membersResult, coursesResult, enrolmentsResult, invoicesResult, announcementsResult] = await Promise.all([
+    db.from("institution_members").select("profile_id,member_role,status,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100),
+    db.from("courses").select("id,title,status,price_kes,created_at,instructor_id").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100),
+    db.from("enrollments").select("id,status,student_id,course_id,enrolled_at", { count: "exact" }).eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100),
+    db.from("institution_invoices").select("id,invoice_number,status,total_kes,due_at,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(50),
+    db.from("announcements").select("id,title,audience,published_at,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(30),
+  ]);
+  const members: Row[] = membersResult.data ?? [];
+  const courses: Row[] = coursesResult.data ?? [];
+  const enrolments: Row[] = enrolmentsResult.data ?? [];
+  const invoices: Row[] = invoicesResult.data ?? [];
+  const announcements: Row[] = announcementsResult.data ?? [];
+  const memberIds = members.map(m => m.profile_id).filter(Boolean);
+  const { data: profiles } = memberIds.length ? await db.from("profiles").select("id,full_name,email,role,account_status").in("id", memberIds) : { data: [] };
+  const profileMap = new Map((profiles ?? []).map((p: Row) => [p.id, p]));
+  const studentCount = members.filter(m => m.member_role === "student" && m.status === "active").length;
+  const staffCount = members.filter(m => ["owner","admin","moderator","staff"].includes(m.member_role) && m.status === "active").length;
+  const instructorCount = members.filter(m => m.member_role === "instructor" && m.status === "active").length;
+  const outstanding = invoices.filter(i => ["issued","partially_paid","overdue"].includes(i.status)).reduce((sum,i)=>sum+Number(i.total_kes ?? 0),0);
+  const activeCourses = courses.filter(c => c.status === "published").length;
+  const statusTone = institution.application_status === "approved" ? "bg-[#e8f2e9] text-[#39744a]" : "bg-[#f8f0df] text-[#8d682a]";
+  const currentNav = navigation.find(item => item[0] === view) ?? navigation[0];
+
+  let section: React.ReactNode;
+  if (view === "overview") {
+    section = <><SectionTitle eyebrow="Institution command centre" title={`Welcome, ${institution.name}`} description="A consolidated view of your organisation, people, learning activity and Academy account standing."/>
+      <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-[#e7dfd0] bg-[#fbf8f0] p-4"><span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${statusTone}`}>{institution.application_status.replace("_"," ")}</span><span className="text-xs text-[#77766f]">Institution verification</span><span className="ml-auto text-xs text-[#77766f]">Billing: <strong className="text-[#393a33]">{(institution.billing_status ?? "not_configured").replace("_"," ")}</strong></span></div>
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Active learners" value={studentCount} note="Institution-linked student accounts"/><Stat label="Teaching team" value={instructorCount} note="Active institution instructors"/><Stat label="Active courses" value={activeCourses} note={`${courses.length} total institution courses`}/><Stat label="Enrolments" value={enrolmentsResult.count ?? enrolments.length} note="Across institution-linked courses"/></div>
+      <div className="mt-6 grid gap-5 xl:grid-cols-[1.35fr_.85fr]"><div className="rounded-2xl border border-[#e9e4da] bg-white p-6"><div className="flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a27e3f]">Learning portfolio</p><h2 className="mt-1 text-lg font-semibold text-[#292a25]">Recent courses</h2></div><Link href="/institution?view=courses" className="text-xs font-semibold text-[#9b783d]">View all →</Link></div><div className="mt-5 space-y-3">{courses.slice(0,5).map(c=><div key={c.id} className="flex items-center justify-between gap-4 border-b border-[#f0ede7] pb-3 last:border-0"><div><p className="text-sm font-semibold text-[#373831]">{c.title}</p><p className="mt-1 text-xs text-[#8a867c]">Created {date(c.created_at)}</p></div><span className="rounded-full bg-[#f3f1eb] px-3 py-1 text-[10px] font-semibold text-[#77736a]">{c.status}</span></div>)}{!courses.length && <Empty title="Your course portfolio is ready to begin" detail="Institution-linked courses will appear here when an instructor is assigned to your organisation."/>}</div></div>
+      <div className="rounded-2xl border border-[#e9e4da] bg-white p-6"><p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a27e3f]">Account & billing</p><h2 className="mt-1 text-lg font-semibold text-[#292a25]">Institution account</h2><div className="mt-5 space-y-4 text-sm"><div className="flex justify-between gap-3"><span className="text-[#858177]">Billing plan</span><strong className="text-[#34352e]">{institution.billing_cycle ?? "Not selected"}</strong></div><div className="flex justify-between gap-3"><span className="text-[#858177]">Next billing date</span><strong className="text-[#34352e]">{date(institution.next_billing_at)}</strong></div><div className="flex justify-between gap-3"><span className="text-[#858177]">Outstanding invoices</span><strong className="text-[#34352e]">{money(outstanding)}</strong></div><div className="flex justify-between gap-3"><span className="text-[#858177]">Trial ends</span><strong className="text-[#34352e]">{date(institution.trial_ends_at)}</strong></div></div><Link href="/institution?view=finance" className="mt-6 inline-flex text-xs font-semibold text-[#9b783d]">Open billing centre →</Link></div></div>
+      <div className="mt-6 grid gap-4 sm:grid-cols-3"><Link href="/institution?view=staff" className="rounded-2xl border border-[#e9e4da] bg-white p-5 hover:border-[#c9ad77]"><p className="text-xs text-[#8a867c]">People & access</p><p className="mt-2 text-xl font-semibold text-[#292a25]">{staffCount + instructorCount} team members</p><p className="mt-2 text-xs text-[#9b783d]">Manage team →</p></Link><Link href="/institution?view=students" className="rounded-2xl border border-[#e9e4da] bg-white p-5 hover:border-[#c9ad77]"><p className="text-xs text-[#8a867c]">Learner administration</p><p className="mt-2 text-xl font-semibold text-[#292a25]">{studentCount} active learners</p><p className="mt-2 text-xs text-[#9b783d]">Open learner register →</p></Link><Link href="/institution?view=reports" className="rounded-2xl border border-[#e9e4da] bg-white p-5 hover:border-[#c9ad77]"><p className="text-xs text-[#8a867c]">Academic reporting</p><p className="mt-2 text-xl font-semibold text-[#292a25]">{enrolments.length} recent records</p><p className="mt-2 text-xs text-[#9b783d]">View reporting →</p></Link></div></>;
+  } else if (view === "organisation") {
+    section = <><SectionTitle eyebrow="Organisation identity" title="Institution profile" description="Review the registered identity and verification status associated with this workspace."/><div className="grid gap-4 md:grid-cols-2">{[["Trading name",institution.name],["Legal name",institution.legal_name ?? "Not provided"],["Registration number",institution.registration_number ?? "Not provided"],["Application status",institution.application_status],["Workspace created",date(institution.created_at)],["Institution ID",institution.id]].map(([k,v])=><div key={k} className="rounded-xl border border-[#e9e4da] bg-white p-5"><p className="text-[10px] font-bold uppercase tracking-wider text-[#8c877d]">{k}</p><p className="mt-2 break-all text-sm font-semibold text-[#373831]">{v}</p></div>)}</div><p className="mt-5 text-xs text-[#858177]">Changes to legal identity and registration details should be submitted for Academy review. This workspace does not allow unverified edits to legal records.</p></>;
+  } else if (view === "staff" || view === "students") {
+    const subset = members.filter(m => view === "students" ? m.member_role === "student" : m.member_role !== "student");
+    section = <><SectionTitle eyebrow="People directory" title={view === "students" ? "Student register" : "Staff & instructor directory"} description="Institution-linked accounts and their assigned institution roles. Membership access is scoped to this organisation."/><Table headers={["Member","Email","Institution role","Account","Joined"]} rows={subset.map(m=>{const p=profileMap.get(m.profile_id);return [p?.full_name ?? "Pending profile",p?.email ?? "—",m.member_role,m.status,date(m.created_at)]})}/><p className="mt-4 text-xs text-[#858177]">Invitations, role changes and removals will be managed through verified server-side actions. No member can grant themselves elevated permissions.</p></>;
+  } else if (view === "courses") {
+    section = <><SectionTitle eyebrow="Academic catalogue" title="Institution courses" description="Courses explicitly linked to this institution. Instructor-owned marketplace courses remain separate unless assigned to the institution."/><Table headers={["Course","Status","Price","Instructor profile","Created"]} rows={courses.map(c=>[c.title,c.status,money(c.price_kes),String(c.instructor_id).slice(0,8)+"…",date(c.created_at)])}/></>;
+  } else if (view === "enrolments") {
+    section = <><SectionTitle eyebrow="Learner operations" title="Enrolment register" description="Monitor enrolments attached to institution-managed courses."/><Table headers={["Enrolment","Learner ID","Course ID","Status","Enrolled"]} rows={enrolments.map(e=>[String(e.id).slice(0,8)+"…",String(e.student_id).slice(0,8)+"…",String(e.course_id).slice(0,8)+"…",e.status,date(e.enrolled_at)])}/></>;
+  } else if (view === "finance") {
+    section = <><SectionTitle eyebrow="Institution account" title="Finance & billing" description="Founder-configured onboarding charges, monthly or annual platform fees, and optional service charges are invoiced transparently. Fees are not hardcoded in the institution portal."/><div className="mb-6 grid gap-4 sm:grid-cols-3"><Stat label="Outstanding" value={money(outstanding)} note="Issued, partially paid and overdue invoices"/><Stat label="Billing cycle" value={institution.billing_cycle ?? "Unset"} note="Selected platform subscription cycle"/><Stat label="Billing status" value={institution.billing_status ?? "Not configured"} note="Current institution account standing"/></div><Table headers={["Invoice","Status","Amount","Due date","Created"]} rows={invoices.map(i=>[i.invoice_number,i.status,money(i.total_kes),date(i.due_at),date(i.created_at)])}/><div className="mt-5 rounded-xl border border-[#e8dfce] bg-[#fbf8f0] p-5"><p className="text-sm font-semibold text-[#373831]">How institution charges work</p><p className="mt-2 text-sm leading-6 text-[#77766f]">The Academy founder controls the onboarding fee, monthly and annual platform rates, and optional service charges. Each invoice stores a price snapshot, so later fee changes do not rewrite an existing invoice. Payment collection will be enabled against issued invoices once the institution payment workflow is connected.</p></div></>;
+  } else if (view === "communications") {
+    section = <><SectionTitle eyebrow="Institution communications" title="Announcements" description="Institution-level notices published for students, instructors and staff."/><Table headers={["Announcement","Audience","Published","Created"]} rows={announcements.map(a=>[a.title,a.audience,date(a.published_at),date(a.created_at)])}/></>;
+  } else if (view === "departments") {
+    section = <><SectionTitle eyebrow="Organisation structure" title="Departments" description="Department-level academic and administrative organisation."/><Empty title="Department management is the next operational module" detail="The current database foundation does not yet contain department records. The department schema and scoped assignment workflow need to be added before this section can create real departments."/></>;
+  } else if (view === "reports") {
+    section = <><SectionTitle eyebrow="Institution intelligence" title="Reports" description="A live summary of the data currently linked to your institution."/><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Members" value={members.length} note="All institution memberships"/><Stat label="Courses" value={courses.length} note="Institution-linked courses"/><Stat label="Enrolments" value={enrolmentsResult.count ?? enrolments.length} note="Institution enrolment records"/><Stat label="Invoices" value={invoices.length} note="Billing documents"/></div><div className="mt-6"><Table headers={["Course","Status","Price","Created"]} rows={courses.map(c=>[c.title,c.status,money(c.price_kes),date(c.created_at)])}/></div></>;
+  } else {
+    section = <><SectionTitle eyebrow="Workspace controls" title="Institution settings" description="Security and account controls for your institution workspace."/><div className="rounded-2xl border border-[#e9e4da] bg-white p-6"><p className="font-semibold text-[#34352e]">Access is role-scoped</p><p className="mt-2 text-sm leading-6 text-[#77766f]">Institution owners and authorised staff can manage only the institution to which their active membership belongs. Academy-wide pricing, fee configuration and approval decisions remain under founder control.</p><p className="mt-4 text-xs text-[#8c877d]">Signed in as {profile.email} · {membership?.member_role ?? "owner"}</p></div></>;
+  }
+
+  return <div className="min-h-screen bg-[#f6f5f1] text-[#252620]">
+    <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-[#e8e4dc] bg-[#20211e] text-white lg:flex">
+      <div className="border-b border-white/10 px-6 py-6"><div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-xl border border-[#c7a66b]/40 bg-[#c7a66b]/10 text-lg font-semibold text-[#d7bb83]">S</div><div><p className="text-sm font-semibold tracking-wide">SPARK STACK</p><p className="mt-1 text-[9px] uppercase tracking-[.2em] text-[#aaa99f]">Institution workspace</p></div></div></div>
+      <div className="px-5 pb-3 pt-6"><p className="truncate text-sm font-semibold text-[#eeeae0]">{institution.name}</p><p className="mt-1 text-[10px] uppercase tracking-[.15em] text-[#aaa99f]">Organisation console</p></div>
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">{navigation.map(([key,label,icon])=><Link key={key} href={key==="overview"?"/institution":`/institution?view=${key}`} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] transition ${view===key?"bg-[#c4a36a]/15 font-semibold text-[#e2c58d]":"text-[#c4c3bb] hover:bg-white/[.06] hover:text-white"}`}><span className="w-5 text-center text-base">{icon}</span>{label}{view===key&&<span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#d7bb83]"/>}</Link>)}</nav>
+      <div className="border-t border-white/10 p-5"><p className="truncate text-xs font-semibold text-[#e7e3d9]">{profile.full_name}</p><p className="mt-1 truncate text-[10px] text-[#9e9d94]">{profile.email}</p><Link href="/logout" className="mt-4 inline-flex text-xs text-[#d4b77e]">Sign out ↗</Link></div>
+    </aside>
+    <div className="lg:pl-[264px]"><header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-[#e8e4dc] bg-white/90 px-5 backdrop-blur-xl sm:px-8"><div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#a27e3f]">Spark Stack Academy</p><p className="mt-1 text-sm font-semibold text-[#35362f]">{currentNav[1]}</p></div><div className="flex items-center gap-3"><span className="hidden rounded-full border border-[#e9e4da] px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-[#77766f] sm:inline-flex">Institution account</span><div className="grid h-9 w-9 place-items-center rounded-full bg-[#292a25] text-xs font-semibold text-[#e1c58e]">{(profile.full_name||"I").slice(0,1).toUpperCase()}</div></div></header>
+      <main className="mx-auto max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10"><div className="mb-6 flex gap-2 overflow-x-auto pb-2 lg:hidden">{navigation.map(([key,label])=><Link key={key} href={key==="overview"?"/institution":`/institution?view=${key}`} className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold ${view===key?"bg-[#292a25] text-white":"border border-[#e4dfd5] bg-white text-[#6d6b62]"}`}>{label}</Link>)}</div>{section}<footer className="mt-12 border-t border-[#e8e4dc] pt-5 text-[10px] text-[#99958b]">SPARK STACK ACADEMY · INSTITUTION OPERATIONS · KENYA</footer></main>
+    </div>
+  </div>;
+}
