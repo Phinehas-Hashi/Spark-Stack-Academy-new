@@ -1,5 +1,6 @@
 import InstitutionFeeManager from "@/components/founder/InstitutionFeeManager";
 import { FounderOperations } from "@/components/founder/FounderOperations";
+import { FounderPlatformControls } from "@/components/founder/FounderPlatformControls";
 import { requireAcademyRole } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import Link from "next/link";
@@ -37,6 +38,39 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
  const page=pages[key]??(key==="wallets/wallets"?{title:"Wallets & Payouts",description:"Review instructor earnings and payout requests.",group:"Operations"}:null);
  if(!page)return <main className="rounded-2xl border border-[#e9e5dc] bg-white p-8"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Founder workspace</p><h1 className="mt-3 text-2xl font-semibold">Page not found</h1><Link href="/founder" className="mt-5 inline-flex text-sm font-bold text-[#987638]">Return to command centre →</Link></main>;
  const db=createSupabaseAdminClient();
+ if(key==="platform-settings"||key==="monetization"){
+  const [{data:commission},{data:providers}]=await Promise.all([
+   db.from("commercial_settings").select("value").eq("setting_key","marketplace_commission").maybeSingle(),
+   db.from("commercial_settings").select("value").eq("setting_key","payment_providers").maybeSingle()
+  ]);
+  const split=commission?.value as {rate?:number}|null;
+  const payment=providers?.value as {mpesa?:{enabled?:boolean;environment?:string;production_enabled?:boolean}}|null;
+  return <FounderPlatformControls commissionRate={Number(split?.rate??0.3)} mpesaEnabled={Boolean(payment?.mpesa?.enabled)} mpesaEnvironment={payment?.mpesa?.environment??"sandbox"} productionEnabled={Boolean(payment?.mpesa?.production_enabled)}/>;
+ }
+ if(key==="security"){
+  const {data}=await db.from("audit_logs").select("id,actor_profile_id,action,resource_type,resource_id,metadata,created_at").order("created_at",{ascending:false}).limit(250);
+  const ids=[...new Set((data??[]).map(x=>x.actor_profile_id).filter(Boolean))] as string[];
+  const {data:people}=ids.length?await db.from("profiles").select("id,full_name,email").in("id",ids):{data:[]};
+  const names=new Map((people??[]).map(x=>[x.id,x.full_name||x.email]));
+  const rows=(data??[]).map(x=>({...x,actor_name:names.get(x.actor_profile_id)||"System"}));
+  return <FounderOperations section="security" rows={rows} metrics={[{label:"Audit events loaded",value:rows.length},{label:"Founder actions",value:rows.filter(x=>String(x.action).startsWith("founder_")).length}]}/>;
+ }
+ if(key==="messages"){
+  const {data}=await db.from("messages").select("id,conversation_id,sender_id,body,sent_at,deleted_at").order("sent_at",{ascending:false}).limit(200);
+  const ids=[...new Set((data??[]).map(x=>x.sender_id))];
+  const {data:people}=ids.length?await db.from("profiles").select("id,full_name,email").in("id",ids):{data:[]};
+  const names=new Map((people??[]).map(x=>[x.id,x.full_name||x.email]));
+  const rows=(data??[]).map(x=>({...x,sender_name:names.get(x.sender_id)||"Academy user"}));
+  return <FounderOperations section="messages" rows={rows} metrics={[{label:"Recent messages",value:rows.length}]}/>;
+ }
+ if(key==="notifications"){
+  const {data}=await db.from("notifications").select("id,recipient_id,notification_type,title,body,read_at,created_at").order("created_at",{ascending:false}).limit(200);
+  const ids=[...new Set((data??[]).map(x=>x.recipient_id))];
+  const {data:people}=ids.length?await db.from("profiles").select("id,full_name,email").in("id",ids):{data:[]};
+  const names=new Map((people??[]).map(x=>[x.id,x.full_name||x.email]));
+  const rows=(data??[]).map(x=>({...x,recipient_name:names.get(x.recipient_id)||"Academy user"}));
+  return <FounderOperations section="notifications" rows={rows} metrics={[{label:"Notifications",value:rows.length},{label:"Unread",value:rows.filter(x=>!x.read_at).length}]}/>;
+ }
  if(key==="institution-billing")return <main className="space-y-6"><Link href="/founder" className="text-[11px] font-bold text-[#987638]">← Founder command centre</Link><section className="rounded-2xl border border-[#e9e5dc] bg-white p-7 sm:p-9"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Platform monetization · Founder only</p><h1 className="mt-3 text-3xl font-semibold">Institution Billing & Fees</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-[#77736b]">Configure one-time onboarding, monthly or annual platform access, and optional services. Amounts are founder-controlled and not hardcoded in institution accounts.</p></section><InstitutionFeeManager/></main>;
  if(key==="students"||key==="instructors"||key==="admin-management"){
   const role=key==="students"?"student":key==="instructors"?"instructor":"admin";
