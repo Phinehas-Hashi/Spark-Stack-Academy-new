@@ -48,12 +48,12 @@ begin
     return jsonb_build_object('status',case when p_result_code = 1032 then 'cancelled' else 'failed' end);
   end if;
 
-  v_phone := regexp_replace(coalesce(p_phone,''),'[^0-9]','','g');
+  v_phone := regexp_replace(coalesce(p_phone,''),'\\D','','g');
   if p_amount is null
      or p_receipt is null or length(trim(p_receipt)) = 0
      or v_phone = ''
      or round(p_amount,2) <> round(v_payment.amount_kes,2)
-     or v_phone <> regexp_replace(coalesce(v_payment.metadata->>'phone_number',''),'[^0-9]','','g')
+     or v_phone <> regexp_replace(coalesce(v_payment.metadata->>'phone_number',''),'\\D','','g')
      or exists (
        select 1 from public.payment_transactions
        where provider_receipt = p_receipt and id <> v_payment.id
