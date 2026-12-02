@@ -18,7 +18,8 @@ export default async function FounderPaymentsPage() {
   const payers=new Map((profiles??[]).map(p=>[p.id,p]));
   const rows=payments??[];
   const successful=rows.filter(p=>p.status==="succeeded");
-  const total=successful.reduce((sum,p)=>sum+Number(p.amount_original),0);
+  const totalKes=successful.filter(p=>p.currency==="KES").reduce((sum,p)=>sum+Number(p.amount_original),0);
+  const totalUsd=successful.filter(p=>p.currency==="USD").reduce((sum,p)=>sum+Number(p.amount_original),0);
   const pending=rows.filter(p=>p.status==="pending"||p.status==="initiated").length;
   const failed=rows.filter(p=>p.status==="failed"||p.status==="cancelled").length;
   const mpesa=(settings?.value as {mpesa?:{enabled?:boolean;environment?:string;production_enabled?:boolean}}|null)?.mpesa;
@@ -30,7 +31,7 @@ export default async function FounderPaymentsPage() {
       {[["Successful · recent 250",successful.length],["Awaiting confirmation",pending],["Failed or cancelled",failed]].map(([label,value])=><article key={String(label)} className="rounded-xl border border-[#e8e3d9] bg-white p-5"><p className="text-[10px] font-bold uppercase tracking-wider text-[#8b857a]">{label}</p><p className="mt-3 text-2xl font-bold text-[#25241f]">{Number(value).toLocaleString("en-KE")}</p></article>)}
     </section>
     <section className="grid gap-3 md:grid-cols-2">
-      <article className="rounded-xl border border-[#e8e3d9] bg-white p-5"><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Recorded volume · recent 250</p><p className="mt-3 text-2xl font-bold">KSh {total.toLocaleString("en-KE",{maximumFractionDigits:2})}</p><p className="mt-2 text-[10px] text-[#898377]">Sum of successful transaction original amounts in the recent register. Mixed currencies should be reviewed separately.</p></article>
+      <article className="rounded-xl border border-[#e8e3d9] bg-white p-5"><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Recorded volume · recent 250</p><p className="mt-3 text-2xl font-bold">KSh {totalKes.toLocaleString("en-KE",{maximumFractionDigits:2})}</p><p className="mt-1 text-sm font-semibold text-[#77736b]">$ {totalUsd.toLocaleString("en-US",{maximumFractionDigits:2})} USD</p><p className="mt-2 text-[10px] text-[#898377]">Successful transaction amounts are reported separately by original currency.</p></article>
       <article className="rounded-xl border border-[#e8e3d9] bg-white p-5"><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Safaricom Daraja · M-Pesa</p><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-[#edf6ef] px-3 py-1.5 text-[10px] font-bold text-[#39714a]">{mpesa?.enabled?"Provider enabled":"Provider disabled"}</span><span className="rounded-full bg-[#f8f4e9] px-3 py-1.5 text-[10px] font-bold text-[#8b6b35]">{mpesa?.environment||"Not configured"} environment</span></div><p className="mt-3 text-xs text-[#77736b]">Server credentials: {credentialsReady?"Configured":"Incomplete"} · Production: {mpesa?.production_enabled?"Enabled":"Locked"}</p></article>
     </section>
     <section className="overflow-hidden rounded-xl border border-[#e8e3d9] bg-white">
