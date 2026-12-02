@@ -112,6 +112,7 @@ export default async function StudentPage() {
 
   const enrollments = (enrollmentResult.data ?? []) as EnrollmentRow[];
   const courseIds = [...new Set(enrollments.map((item) => item.course_id))];
+  const enrollmentIds = enrollments.map((item) => item.id);
 
   let courses: CourseRow[] = [];
   let lessons: LessonRow[] = [];
@@ -131,7 +132,7 @@ export default async function StudentPage() {
       db
         .from("course_progress")
         .select("course_id,completed")
-        .in("course_id", courseIds)
+        .in("enrollment_id", enrollmentIds)
         .eq("completed", true),
     ]);
 
