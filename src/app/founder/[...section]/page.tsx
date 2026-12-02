@@ -1,6 +1,7 @@
 import InstitutionFeeManager from "@/components/founder/InstitutionFeeManager";
 import { FounderOperations } from "@/components/founder/FounderOperations";
 import { FounderPlatformControls } from "@/components/founder/FounderPlatformControls";
+import { FounderAnalytics } from "@/components/founder/FounderAnalytics";
 import { requireAcademyRole } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import Link from "next/link";
@@ -100,6 +101,26 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
  if(key==="announcements"){
   const {data}=await db.from("announcements").select("id,title,audience,published_at,expires_at,created_at").is("institution_id",null).order("created_at",{ascending:false}).limit(200);
   return <FounderOperations section={key} rows={data??[]} metrics={[{label:"Published notices",value:data?.length??0},{label:"Active",value:(data??[]).filter(x=>!x.expires_at||new Date(x.expires_at)>new Date()).length}]}/>;
+ }
+ if(key==="analytics"){
+  const [students,instructors,enrollments,institutions,pendingInstitutions,courses,payments]=await Promise.all([
+   db.from("profiles").select("id",{count:"exact",head:true}).eq("role","student").eq("account_status","active"),
+   db.from("profiles").select("id",{count:"exact",head:true}).eq("role","instructor").eq("account_status","active"),
+   db.from("enrollments").select("id,status,course_id").limit(10000),
+   db.from("institutions").select("id",{count:"exact",head:true}),
+   db.from("institutions").select("id",{count:"exact",head:true}).in("application_status",["pending","under_review"]),
+   db.from("courses").select("id,title,status").order("created_at",{ascending:false}).limit(1000),
+   db.from("payment_transactions").select("amount_original,currency,status,created_at").eq("status","succeeded").order("created_at",{ascending:false}).limit(10000)
+  ]);
+  const enrolled=enrollments.data??[];const courseRows=courses.data??[];const paymentRows=payments.data??[];
+  const revenueKes=paymentRows.filter(x=>x.currency==="KES").reduce((sum,x)=>sum+Number(x.amount_original||0),0);
+  const revenueUsd=paymentRows.filter(x=>x.currency==="USD").reduce((sum,x)=>sum+Number(x.amount_original||0),0);
+  const since=new Date();since.setUTCDate(since.getUTCDate()-13);
+  const daily=new Map<string,number>();for(const x of paymentRows){const date=new Date(x.created_at).toISOString().slice(0,10);if(new Date(date+"T00:00:00Z")>=since)daily.set(date,(daily.get(date)??0)+Number(x.amount_original||0))}
+  const revenue=Array.from({length:14},(_,i)=>{const d=new Date();d.setUTCDate(d.getUTCDate()-(13-i));const date=d.toISOString().slice(0,10);return {date,label:d.toLocaleDateString("en",{day:"numeric",month:"short",timeZone:"UTC"}),amount:daily.get(date)??0}});
+  const counts=new Map<string,number>();for(const e of enrolled)counts.set(e.course_id,(counts.get(e.course_id)??0)+1);
+  const topCourses=courseRows.map(x=>({id:x.id,title:x.title,status:x.status,enrollments:counts.get(x.id)??0})).sort((a,b)=>b.enrollments-a.enrollments).slice(0,8);
+  return <FounderAnalytics students={students.count??0} instructors={instructors.count??0} activeEnrollments={enrolled.filter(x=>x.status==="active").length} completedEnrollments={enrolled.filter(x=>x.status==="completed").length} institutions={institutions.count??0} pendingInstitutions={pendingInstitutions.count??0} publishedCourses={courseRows.filter(x=>x.status==="published").length} draftCourses={courseRows.filter(x=>x.status==="draft").length} revenueKes={revenueKes} revenueUsd={revenueUsd} revenue={revenue} topCourses={topCourses}/>;
  }
  if(key==="analytics"||key==="command-center"||key==="revenue"||key==="wallets/wallets"||key==="instructor-admissions"){
   const [students,instructors,courses,institutions,payments,payouts]=await Promise.all([
