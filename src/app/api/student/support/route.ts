@@ -1,0 +1,5 @@
+import { NextResponse } from "next/server";
+import { requireAcademyUser } from "@/lib/auth/require-user";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+export const runtime="nodejs";
+export async function POST(request:Request){const form=await request.formData();const subject=String(form.get("subject")||"").trim();const description=String(form.get("description")||"").trim();const priority=String(form.get("priority")||"normal");const back=new URL("/student/report",request.url);if(subject.length<4||subject.length>120||description.length<10||description.length>5000||!["low","normal","high"].includes(priority)){back.searchParams.set("error","invalid");return NextResponse.redirect(back,303);}try{const {profile}=await requireAcademyUser(["student"]);const db=createSupabaseAdminClient();const {error}=await db.from("support_tickets").insert({requester_id:profile.id,subject,description,priority,status:"open"});if(error)back.searchParams.set("error","save-failed");else back.searchParams.set("created","1");return NextResponse.redirect(back,303);}catch{return NextResponse.redirect(new URL("/login",request.url),303);}}

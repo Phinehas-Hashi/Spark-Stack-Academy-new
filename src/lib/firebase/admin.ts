@@ -5,3 +5,4 @@ function getAdminApp(){const projectId=process.env.FIREBASE_ADMIN_PROJECT_ID,cli
 export async function verifyFirebaseIdToken(token:string){if(!token)throw new Error("Missing Firebase ID token.");return getAuth(getAdminApp()).verifyIdToken(token,true)}
 export async function createFirebaseSessionCookie(idToken:string,expiresIn:number){return getAuth(getAdminApp()).createSessionCookie(idToken,{expiresIn})}
 export async function verifyFirebaseSessionCookie(cookie:string){if(!cookie)throw new Error("Missing Firebase session cookie.");return getAuth(getAdminApp()).verifySessionCookie(cookie,true)}
+export async function updateFirebaseUserDisplayName(uid:string,displayName:string){return getAuth(getAdminApp()).updateUser(uid,{displayName})}

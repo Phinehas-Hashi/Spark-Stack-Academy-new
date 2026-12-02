@@ -1,0 +1,3 @@
+import { requireAcademyUser } from "@/lib/auth/require-user";
+import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
+export default async function StudentSuspendedPage(){const {profile}=await requireAcademyUser(["student"]);return <><StudentPageHeader eyebrow="Account status" title="Student access"/><StudentPanel><p className="text-sm">Current account status: <strong className="capitalize">{profile.account_status}</strong></p><p className="mt-2 text-xs text-[#77736b]">If you believe this is incorrect, contact Academy support.</p></StudentPanel></>}

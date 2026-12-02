@@ -1,0 +1,3 @@
+import Link from "next/link";
+import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
+export default function PremiumSuccessPage(){return <><StudentPageHeader eyebrow="Membership status" title="Premium activation"/><StudentPanel><p className="text-sm">Premium access is activated only after a verified payment confirmation.</p><Link href="/student/premium" className="mt-4 inline-flex text-xs font-semibold text-[#927039]">Back to membership →</Link></StudentPanel></>}

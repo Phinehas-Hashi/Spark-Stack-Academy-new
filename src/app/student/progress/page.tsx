@@ -1,0 +1,1 @@
+export { default } from "@/app/student/learning-progress/page";
