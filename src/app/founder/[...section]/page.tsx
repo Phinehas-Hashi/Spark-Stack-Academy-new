@@ -143,8 +143,9 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
   const paid=payments.data??[];const total=paid.reduce((sum,x)=>sum+Number(x.amount_kes||0),0);
   const metrics=[{label:"Students",value:students.count??0},{label:"Instructors",value:instructors.count??0},{label:"Published courses",value:courses.count??0},{label:"Institutions",value:institutions.count??0},{label:"Successful volume",value:"KSh "+total.toLocaleString("en-KE",{maximumFractionDigits:2})}];
   if(key==="instructor-admissions"){
-   const {data:pending}=await db.from("profiles").select("id,full_name,email,account_status,instructor_expertise,country,region,created_at").eq("role","instructor").eq("account_status","pending").order("created_at",{ascending:false}).limit(200);
-   return <FounderOperations section="instructors" rows={pending??[]} metrics={[...metrics,{label:"Pending instructor accounts",value:pending?.length??0}]}/>;
+   const {data:instructors}=await db.from("profiles").select("id,full_name,email,account_status,instructor_expertise,country,region,created_at").eq("role","instructor").order("created_at",{ascending:false}).limit(300);
+   const rows=instructors??[];
+   return <FounderOperations section="instructor-admissions" rows={rows} metrics={[...metrics,{label:"Instructor accounts",value:rows.length},{label:"Active",value:rows.filter(x=>x.account_status==="active").length},{label:"Suspended",value:rows.filter(x=>x.account_status==="suspended").length}]}/>;
   }
   if(key==="wallets/wallets"){
    const ids=[...new Set((payouts.data??[]).map(x=>x.instructor_id))];
