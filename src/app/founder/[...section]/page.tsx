@@ -2,6 +2,7 @@ import InstitutionFeeManager from "@/components/founder/InstitutionFeeManager";
 import { FounderOperations } from "@/components/founder/FounderOperations";
 import { FounderPlatformControls } from "@/components/founder/FounderPlatformControls";
 import { FounderAnalytics } from "@/components/founder/FounderAnalytics";
+import { FounderProfileSettings } from "@/components/founder/FounderProfileSettings";
 import { requireAcademyRole } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import Link from "next/link";
@@ -39,6 +40,7 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
  const page=pages[key]??(key==="wallets/wallets"?{title:"Wallets & Payouts",description:"Review instructor earnings and payout requests.",group:"Operations"}:null);
  if(!page)return <main className="rounded-2xl border border-[#e9e5dc] bg-white p-8"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Founder workspace</p><h1 className="mt-3 text-2xl font-semibold">Page not found</h1><Link href="/founder" className="mt-5 inline-flex text-sm font-bold text-[#987638]">Return to command centre →</Link></main>;
  const db=createSupabaseAdminClient();
+ if(key==="settings")return <FounderProfileSettings fullName={profile.full_name||"Founder"} email={profile.email}/>;
  if(key==="platform-settings"||key==="monetization"){
   const [{data:commission},{data:providers}]=await Promise.all([
    db.from("commercial_settings").select("value").eq("setting_key","marketplace_commission").maybeSingle(),
