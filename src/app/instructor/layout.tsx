@@ -1,2 +1,1 @@
-import { requireAcademyRole } from "@/lib/auth/require-user";
-export default async function InstructorLayout({children}:{children:React.ReactNode}){await requireAcademyRole(["instructor"]);return <div className="min-h-screen bg-[#f7f7f5]">{children}</div>}
+import{requireAcademyRole}from"@/lib/auth/require-user";import{InstructorShell}from"@/components/instructor/instructor-shell";export default async function InstructorLayout({children}:{children:React.ReactNode}){const{profile}=await requireAcademyRole(["instructor"]);return <InstructorShell name={profile.full_name} avatarUrl={profile.avatar_url}>{children}</InstructorShell>}
