@@ -52,11 +52,21 @@ export async function POST(request:Request){
     if(error)throw error;await audit(db,actor,"founder_account_status_changed","profiles",id,{from:target.account_status,to:value});
     return NextResponse.json({ok:true,message:"Account status updated."});
    }
-   const role=String(body.value??"");
-   if(role!=="admin"&&!(role==="student"&&target.role==="admin"))return NextResponse.json({error:"Unsupported administrator role change."},{status:400});
-   const {error}=await db.from("profiles").update({role,updated_at:new Date().toISOString()}).eq("id",id);
-   if(error)throw error;await audit(db,actor,role==="admin"?"founder_admin_granted":"founder_admin_revoked","profiles",id,{email:target.email,from:target.role,to:role});
-   return NextResponse.json({ok:true,message:role==="admin"?"Administrator access granted.":"Administrator role revoked."});
+   const requestedRole=String(body.value??"");
+   if(requestedRole==="admin"){
+    if(target.role==="admin")return NextResponse.json({error:"This account is already an administrator."},{status:409});
+    const {error}=await db.from("profiles").update({role:"admin",updated_at:new Date().toISOString()}).eq("id",id);
+    if(error)throw error;await audit(db,actor,"founder_admin_granted","profiles",id,{email:target.email,previous_role:target.role});
+    return NextResponse.json({ok:true,message:"Administrator access granted."});
+   }
+   if(requestedRole!=="student"||target.role!=="admin")return NextResponse.json({error:"Unsupported administrator role change."},{status:400});
+   const {data:grant}=await db.from("audit_logs").select("metadata").eq("action","founder_admin_granted").eq("resource_type","profiles").eq("resource_id",id).order("created_at",{ascending:false}).limit(1).maybeSingle();
+   const metadata=grant?.metadata as {previous_role?:string}|null;
+   const restoredRole=metadata?.previous_role;
+   if(!restoredRole||!["student","instructor","institution_owner","institution_staff"].includes(restoredRole))return NextResponse.json({error:"The account's original role cannot be verified. Revoke manually after reviewing its audit history."},{status:409});
+   const {error}=await db.from("profiles").update({role:restoredRole,updated_at:new Date().toISOString()}).eq("id",id);
+   if(error)throw error;await audit(db,actor,"founder_admin_revoked","profiles",id,{email:target.email,from:"admin",to:restoredRole});
+   return NextResponse.json({ok:true,message:"Administrator access revoked. The original account role was restored."});
   }
   if(action==="institution-status"){
    if(!uuid.test(id))return NextResponse.json({error:"Select a valid institution."},{status:400});
