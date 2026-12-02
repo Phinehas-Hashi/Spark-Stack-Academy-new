@@ -19,7 +19,7 @@ export async function POST(request:Request){
  try{
   if(action==="admin-grant-by-email"){
    const email=String(body.email??"").trim().toLowerCase();
-   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return NextResponse.json({error:"Enter a valid existing Academy account email."},{status:400});
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json({error:"Enter a valid existing Academy account email."},{status:400});
    const {data:target,error:lookup}=await db.from("profiles").select("id,role,account_status,email").eq("email",email).maybeSingle();
    if(lookup||!target)return NextResponse.json({error:"No Academy profile exists for this email. The person must register first."},{status:404});
    if(target.role==="founder"||target.id===actor)return NextResponse.json({error:"Founder access cannot be changed here."},{status:403});
