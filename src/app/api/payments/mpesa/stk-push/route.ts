@@ -21,6 +21,16 @@ export async function POST(request: Request) {
     catch { return NextResponse.json({ error: "Enter a valid Kenyan M-Pesa number, e.g. 0712345678." }, { status: 400 }); }
 
     const db = createSupabaseAdminClient();
+    const { data: providerSettings, error: settingsError } = await db.from("commercial_settings")
+      .select("value").eq("setting_key", "payment_providers").maybeSingle();
+    if (settingsError) return NextResponse.json({ error: "Payment configuration could not be checked." }, { status: 503 });
+    const providerConfig = (providerSettings?.value as { mpesa?: { enabled?: boolean; environment?: string; production_enabled?: boolean } } | null)?.mpesa;
+    const environment = process.env.MPESA_ENVIRONMENT || "sandbox";
+    if (!providerConfig?.enabled || providerConfig.environment !== environment ||
+        (environment === "production" && providerConfig.production_enabled !== true)) {
+      return NextResponse.json({ error: "M-Pesa checkout is not enabled for this environment." }, { status: 503 });
+    }
+
     const { data: course, error: courseError } = await db.from("courses")
       .select("id,title,instructor_id,institution_id,price_kes,status")
       .eq("id", courseId).eq("status", "published").maybeSingle();
