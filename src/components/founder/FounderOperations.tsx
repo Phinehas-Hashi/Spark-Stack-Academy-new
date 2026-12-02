@@ -27,7 +27,8 @@ const actions:Record<string,{label:string;action:string;value:string}[]> = {
 export function FounderOperations({section,rows,metrics=[]}:Props){
  const config=sections[section]??{title:"Founder operations",description:"Review the latest operational records.",columns:[]};
  const [notice,setNotice]=useState(""); const [busy,setBusy]=useState<string|null>(null);
- const [announcement,setAnnouncement]=useState({title:"",body:"",audience:"all",expiresAt:""});\n const [adminEmail,setAdminEmail]=useState("");
+ const [announcement,setAnnouncement]=useState({title:"",body:"",audience:"all",expiresAt:""});
+ const [adminEmail,setAdminEmail]=useState("");
  async function run(payload:Record<string,unknown>,key:string){
   setBusy(key);setNotice("");
   try{const response=await fetch("/api/founder/operations",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});const result=await response.json();if(!response.ok)throw new Error(result.error||"Operation failed.");setNotice(result.message||"Change saved and recorded.");window.location.reload();}
