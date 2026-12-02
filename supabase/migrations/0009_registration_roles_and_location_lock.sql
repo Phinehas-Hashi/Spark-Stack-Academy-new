@@ -42,7 +42,7 @@ before update of country,region on public.profiles
 for each row execute function public.prevent_unapproved_profile_location_change();
 
 create or replace function private.approve_profile_location_change(p_request_id uuid,p_reviewer_id uuid)
-returns jsonb language plpgsql security definer set search_path='' as $
+returns jsonb language plpgsql security definer set search_path='' as $body$
 declare req public.profile_location_change_requests%rowtype;
 begin
   if coalesce(current_setting('request.jwt.claim.role',true),'') <> 'service_role' then
@@ -61,7 +61,7 @@ begin
   update public.profile_location_change_requests set status='approved',reviewed_by=p_reviewer_id,reviewed_at=pg_catalog.now() where id=p_request_id;
   return pg_catalog.jsonb_build_object('ok',true,'profile_id',req.profile_id);
 end;
-$;
+$body$;
 revoke all on function private.approve_profile_location_change(uuid,uuid) from public,anon,authenticated;
 grant usage on schema private to service_role;
 grant execute on function private.approve_profile_location_change(uuid,uuid) to service_role;
