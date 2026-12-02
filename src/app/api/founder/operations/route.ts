@@ -91,7 +91,7 @@ export async function POST(request:Request){
    }
    const now=new Date();const trialEnd=new Date(now.getTime()+14*86400000);
    const patch:Record<string,unknown>={application_status:value};
-   if(value==="approved"){patch.trial_started_at=now.toISOString();patch.trial_ends_at=trialEnd.toISOString();}
+   if(value==="approved"){patch.trial_started_at=now.toISOString();patch.trial_ends_at=trialEnd.toISOString();patch.billing_status="trial";}
    const {error}=await db.from("institutions").update(patch).eq("id",id);if(error)throw error;
    if(ownerId){
     const {error:roleError}=await db.from("profiles").update({role:"institution_owner",updated_at:new Date().toISOString()}).eq("id",ownerId);if(roleError)throw roleError;
