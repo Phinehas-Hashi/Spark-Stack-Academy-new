@@ -18,7 +18,7 @@ export async function POST(request:Request){
  const db=createSupabaseAdminClient();const action=String(body.action??"");const id=String(body.id??"");
  try{
   if(action==="founder-profile-update"){
-   const fullName=String(body.fullName??"").trim().replace(/\\s+/g," ");
+   const fullName=String(body.fullName??"").trim().replace(/\s+/g," ");
    if(fullName.length<2||fullName.length>100)return NextResponse.json({error:"Enter a display name between 2 and 100 characters."},{status:400});
    const {error}=await db.from("profiles").update({full_name:fullName,updated_at:new Date().toISOString()}).eq("id",actor);
    if(error)throw error;await audit(db,actor,"founder_profile_updated","profiles",actor,{full_name:fullName});
