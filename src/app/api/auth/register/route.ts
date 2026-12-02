@@ -39,6 +39,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ok:true,role,accountStatus:"active"},{status:201});
   } catch(error) {
     console.error("Registration request failed:",error instanceof Error?error.message:"Unknown error");
-    return NextResponse.json({error:"Registration could not be completed. Check your details and try again."},{status:400});
+    return NextResponse.json({error:"The registration service is temporarily unavailable. Your Firebase account may already exist; retry registration or sign in."},{status:503});
   }
 }
