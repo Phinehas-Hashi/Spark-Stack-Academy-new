@@ -1,0 +1,92 @@
+import { NextResponse } from "next/server";
+import { requireAcademyUser } from "@/lib/auth/require-user";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+
+export const runtime="nodejs";
+type Body={action?:string;id?:string;value?:string;title?:string;body?:string;audience?:string;expiresAt?:string};
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+async function audit(db:ReturnType<typeof createSupabaseAdminClient>,actor:string,action:string,resource:string,id:string,metadata:Record<string,unknown>={}) {
+ const {error}=await db.from("audit_logs").insert({actor_profile_id:actor,action,resource_type:resource,resource_id:id,metadata});
+ if(error)console.error("Founder audit write failed:",error.message);
+}
+export async function POST(request:Request){
+ let actor:string;
+ try{const auth=await requireAcademyUser(["founder"]);actor=auth.profile.id;}
+ catch{return NextResponse.json({error:"Founder authorization is required."},{status:403});}
+ let body:Body;
+ try{body=await request.json() as Body;}catch{return NextResponse.json({error:"Invalid request body."},{status:400});}
+ const db=createSupabaseAdminClient();const action=String(body.action??"");const id=String(body.id??"");
+ try{
+  if(action==="account-status"||action==="admin-role"){
+   if(!uuid.test(id))return NextResponse.json({error:"Select a valid account."},{status:400});
+   const {data:target,error:lookup}=await db.from("profiles").select("id,role,account_status,email").eq("id",id).maybeSingle();
+   if(lookup||!target)return NextResponse.json({error:"Account not found."},{status:404});
+   if(target.role==="founder"||target.id===actor)return NextResponse.json({error:"Founder access cannot be changed from this workspace."},{status:403});
+   if(action==="account-status"){
+    const value=String(body.value??"");
+    if(!["active","suspended","disabled"].includes(value))return NextResponse.json({error:"Unsupported account status."},{status:400});
+    const {error}=await db.from("profiles").update({account_status:value,updated_at:new Date().toISOString()}).eq("id",id);
+    if(error)throw error;await audit(db,actor,"founder_account_status_changed","profiles",id,{from:target.account_status,to:value});
+    return NextResponse.json({ok:true,message:"Account status updated."});
+   }
+   const role=String(body.value??"");
+   if(role!=="admin"&&!(role==="student"&&target.role==="admin"))return NextResponse.json({error:"Unsupported administrator role change."},{status:400});
+   const {error}=await db.from("profiles").update({role,updated_at:new Date().toISOString()}).eq("id",id);
+   if(error)throw error;await audit(db,actor,role==="admin"?"founder_admin_granted":"founder_admin_revoked","profiles",id,{email:target.email,from:target.role,to:role});
+   return NextResponse.json({ok:true,message:role==="admin"?"Administrator access granted.":"Administrator role revoked."});
+  }
+  if(action==="institution-status"){
+   if(!uuid.test(id))return NextResponse.json({error:"Select a valid institution."},{status:400});
+   const value=String(body.value??"");
+   if(!["under_review","approved","rejected","suspended"].includes(value))return NextResponse.json({error:"Unsupported institution status."},{status:400});
+   const {data:institution,error:lookup}=await db.from("institutions").select("id,name,created_by,application_status").eq("id",id).maybeSingle();
+   if(lookup||!institution)return NextResponse.json({error:"Institution application not found."},{status:404});
+   const now=new Date();const trialEnd=new Date(now.getTime()+14*86400000);
+   const patch:Record<string,unknown>={application_status:value};
+   if(value==="approved"){patch.trial_started_at=now.toISOString();patch.trial_ends_at=trialEnd.toISOString();}
+   const {error}=await db.from("institutions").update(patch).eq("id",id);if(error)throw error;
+   if(value==="approved"){
+    const {data:owner}=await db.from("profiles").select("id,account_status").eq("id",institution.created_by).maybeSingle();
+    if(owner?.account_status==="active"){
+     const {error:memberError}=await db.from("institution_members").upsert({institution_id:id,profile_id:owner.id,member_role:"owner",status:"active"},{onConflict:"institution_id,profile_id"});
+     if(memberError)throw memberError;
+    }
+   }
+   await audit(db,actor,"founder_institution_application_"+value,"institutions",id,{name:institution.name,previous_status:institution.application_status});
+   return NextResponse.json({ok:true,message:value==="approved"?"Institution approved. A 14-day trial has been started.":"Institution application status updated."});
+  }
+  if(action==="course-status"){
+   if(!uuid.test(id))return NextResponse.json({error:"Select a valid course."},{status:400});
+   const value=String(body.value??"");
+   if(!["under_review","published","rejected","archived"].includes(value))return NextResponse.json({error:"Unsupported course status."},{status:400});
+   const {data:course,error:lookup}=await db.from("courses").select("id,title,status").eq("id",id).maybeSingle();
+   if(lookup||!course)return NextResponse.json({error:"Course not found."},{status:404});
+   const patch:Record<string,unknown>={status:value,updated_at:new Date().toISOString()};
+   if(value==="published")patch.published_at=new Date().toISOString();
+   const {error}=await db.from("courses").update(patch).eq("id",id);if(error)throw error;
+   await audit(db,actor,"founder_course_status_changed","courses",id,{title:course.title,from:course.status,to:value});
+   return NextResponse.json({ok:true,message:"Course status updated."});
+  }
+  if(action==="ticket-status"){
+   if(!uuid.test(id))return NextResponse.json({error:"Select a valid support case."},{status:400});
+   const value=String(body.value??"");
+   if(!["open","in_progress","waiting","resolved","closed"].includes(value))return NextResponse.json({error:"Unsupported case status."},{status:400});
+   const {error}=await db.from("support_tickets").update({status:value,updated_at:new Date().toISOString()}).eq("id",id);
+   if(error)throw error;await audit(db,actor,"founder_support_ticket_status_changed","support_tickets",id,{status:value});
+   return NextResponse.json({ok:true,message:"Support case updated."});
+  }
+  if(action==="announcement-create"){
+   const title=String(body.title??"").trim();const message=String(body.body??"").trim();const audience=String(body.audience??"all");
+   if(title.length<3||title.length>140||message.length<3||message.length>5000||!["all","students","instructors","admins"].includes(audience))return NextResponse.json({error:"Enter a valid title, message and audience."},{status:400});
+   const expiresAt=body.expiresAt?new Date(body.expiresAt+"T23:59:59.000Z"):null;
+   if(expiresAt&&(!Number.isFinite(expiresAt.getTime())||expiresAt.getTime()<=Date.now()))return NextResponse.json({error:"Expiry date must be in the future."},{status:400});
+   const {data:created,error}=await db.from("announcements").insert({created_by:actor,title,body:message,audience,published_at:new Date().toISOString(),expires_at:expiresAt?.toISOString()??null}).select("id").single();
+   if(error)throw error;await audit(db,actor,"founder_announcement_published","announcements",created.id,{title,audience});
+   return NextResponse.json({ok:true,message:"Announcement published."});
+  }
+  return NextResponse.json({error:"Unsupported founder operation."},{status:400});
+ }catch(error){
+  console.error("Founder operation failed:",error instanceof Error?error.message:"Unknown error");
+  return NextResponse.json({error:"The operation could not be completed. No success was recorded."},{status:500});
+ }
+}
