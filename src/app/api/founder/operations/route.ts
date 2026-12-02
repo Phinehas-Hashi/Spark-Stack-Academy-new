@@ -86,6 +86,7 @@ export async function POST(request:Request){
     const {data:owner,error:ownerError}=await db.from("profiles").select("id,account_status,role").eq("id",institution.created_by).maybeSingle();
     if(ownerError)throw ownerError;
     if(!owner||owner.account_status!=="active")return NextResponse.json({error:"The institution applicant must have an active Academy account before approval."},{status:409});
+    if(owner.role==="founder"||owner.role==="admin")return NextResponse.json({error:"A privileged Academy account cannot be converted into an institution owner."},{status:409});
     ownerId=owner.id;ownerPreviousRole=owner.role;
    }
    const now=new Date();const trialEnd=new Date(now.getTime()+14*86400000);
