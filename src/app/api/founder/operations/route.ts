@@ -3,7 +3,7 @@ import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export const runtime="nodejs";
-type Body={action?:string;id?:string;value?:string;title?:string;body?:string;audience?:string;expiresAt?:string;email?:string};
+type Body={action?:string;id?:string;value?:string;title?:string;body?:string;audience?:string;expiresAt?:string;email?:string;fullName?:string};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 async function audit(db:ReturnType<typeof createSupabaseAdminClient>,actor:string,action:string,resource:string,id:string,metadata:Record<string,unknown>={}) {
  const {error}=await db.from("audit_logs").insert({actor_profile_id:actor,action,resource_type:resource,resource_id:id,metadata});
@@ -17,6 +17,13 @@ export async function POST(request:Request){
  try{body=await request.json() as Body;}catch{return NextResponse.json({error:"Invalid request body."},{status:400});}
  const db=createSupabaseAdminClient();const action=String(body.action??"");const id=String(body.id??"");
  try{
+  if(action==="founder-profile-update"){
+   const fullName=String(body.fullName??"").trim().replace(/\\s+/g," ");
+   if(fullName.length<2||fullName.length>100)return NextResponse.json({error:"Enter a display name between 2 and 100 characters."},{status:400});
+   const {error}=await db.from("profiles").update({full_name:fullName,updated_at:new Date().toISOString()}).eq("id",actor);
+   if(error)throw error;await audit(db,actor,"founder_profile_updated","profiles",actor,{full_name:fullName});
+   return NextResponse.json({ok:true,message:"Founder profile updated."});
+  }
   if(action==="commission-update"){
    const percent=Number(body.value);
    if(!Number.isInteger(percent)||percent<0||percent>100)return NextResponse.json({error:"Commission must be a whole percentage from 0 to 100."},{status:400});
