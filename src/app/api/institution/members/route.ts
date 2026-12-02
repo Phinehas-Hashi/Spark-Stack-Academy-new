@@ -17,7 +17,7 @@ export async function POST(request: Request) {
   if(lookupError) throw lookupError;
   if(!target) return NextResponse.json({error:"No Academy account exists for this email. The person must register first."},{status:404});
   if(target.account_status!=="active") return NextResponse.json({error:"This Academy account is not active."},{status:409});
-  if((role==="instructor" && target.role!=="instructor") || (role==="student" && target.role!=="student") || (["admin","moderator","staff"].includes(role) && !["institution_owner","institution_staff"].includes(target.role))) return NextResponse.json({error:"The selected institution role does not match this account's Academy role."},{status:409});
+  if((role==="instructor" && target.role!=="instructor") || (role==="student" && target.role!=="student") || ((new Set<string>(["admin","moderator","staff"])).has(role) && !["institution_owner","institution_staff"].includes(target.role))) return NextResponse.json({error:"The selected institution role does not match this account's Academy role."},{status:409});
   const {data:existing}=await db.from("institution_members").select("status").eq("institution_id",membership.institution_id).eq("profile_id",target.id).maybeSingle();
   if(existing?.status==="active") return NextResponse.json({error:"This account is already an active member of your institution."},{status:409});
   const {error}=await db.from("institution_members").upsert({institution_id:membership.institution_id,profile_id:target.id,member_role:role,status:"active"},{onConflict:"institution_id,profile_id"});
