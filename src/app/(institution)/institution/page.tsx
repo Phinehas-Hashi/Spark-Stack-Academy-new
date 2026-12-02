@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -58,7 +59,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const announcements: Row[] = announcementsResult.data ?? [];
   const memberIds = members.map(m => m.profile_id).filter(Boolean);
   const { data: profiles } = memberIds.length ? await db.from("profiles").select("id,full_name,email,role,account_status").in("id", memberIds) : { data: [] };
-  const profileMap = new Map((profiles ?? []).map((p: Row) => [p.id, p]));
+  const profileMap: Record<string, Row> = Object.fromEntries((profiles ?? []).map((p: Row) => [p.id, p]));
   const studentCount = members.filter(m => m.member_role === "student" && m.status === "active").length;
   const staffCount = members.filter(m => ["owner","admin","moderator","staff"].includes(m.member_role) && m.status === "active").length;
   const instructorCount = members.filter(m => m.member_role === "instructor" && m.status === "active").length;
@@ -67,7 +68,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const statusTone = institution.application_status === "approved" ? "bg-[#e8f2e9] text-[#39744a]" : "bg-[#f8f0df] text-[#8d682a]";
   const currentNav = navigation.find(item => item[0] === view) ?? navigation[0];
 
-  let section: React.ReactNode;
+  let section: ReactNode;
   if (view === "overview") {
     section = <><SectionTitle eyebrow="Institution command centre" title={`Welcome, ${institution.name}`} description="A consolidated view of your organisation, people, learning activity and Academy account standing."/>
       <div className="mb-6 flex flex-wrap items-center gap-3 rounded-2xl border border-[#e7dfd0] bg-[#fbf8f0] p-4"><span className={`rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider ${statusTone}`}>{institution.application_status.replace("_"," ")}</span><span className="text-xs text-[#77766f]">Institution verification</span><span className="ml-auto text-xs text-[#77766f]">Billing: <strong className="text-[#393a33]">{(institution.billing_status ?? "not_configured").replace("_"," ")}</strong></span></div>
@@ -79,7 +80,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     section = <><SectionTitle eyebrow="Organisation identity" title="Institution profile" description="Review the registered identity and verification status associated with this workspace."/><div className="grid gap-4 md:grid-cols-2">{[["Trading name",institution.name],["Legal name",institution.legal_name ?? "Not provided"],["Registration number",institution.registration_number ?? "Not provided"],["Application status",institution.application_status],["Workspace created",date(institution.created_at)],["Institution ID",institution.id]].map(([k,v])=><div key={k} className="rounded-xl border border-[#e9e4da] bg-white p-5"><p className="text-[10px] font-bold uppercase tracking-wider text-[#8c877d]">{k}</p><p className="mt-2 break-all text-sm font-semibold text-[#373831]">{v}</p></div>)}</div><p className="mt-5 text-xs text-[#858177]">Changes to legal identity and registration details should be submitted for Academy review. This workspace does not allow unverified edits to legal records.</p></>;
   } else if (view === "staff" || view === "students") {
     const subset = members.filter(m => view === "students" ? m.member_role === "student" : m.member_role !== "student");
-    section = <><SectionTitle eyebrow="People directory" title={view === "students" ? "Student register" : "Staff & instructor directory"} description="Institution-linked accounts and their assigned institution roles. Membership access is scoped to this organisation."/><Table headers={["Member","Email","Institution role","Account","Joined"]} rows={subset.map(m=>{const p=profileMap.get(m.profile_id);return [p?.full_name ?? "Pending profile",p?.email ?? "—",m.member_role,m.status,date(m.created_at)]})}/><p className="mt-4 text-xs text-[#858177]">Invitations, role changes and removals will be managed through verified server-side actions. No member can grant themselves elevated permissions.</p></>;
+    section = <><SectionTitle eyebrow="People directory" title={view === "students" ? "Student register" : "Staff & instructor directory"} description="Institution-linked accounts and their assigned institution roles. Membership access is scoped to this organisation."/><Table headers={["Member","Email","Institution role","Account","Joined"]} rows={subset.map(m=>{const p=profileMap[m.profile_id];return [p?.full_name ?? "Pending profile",p?.email ?? "—",m.member_role,m.status,date(m.created_at)]})}/><p className="mt-4 text-xs text-[#858177]">Invitations, role changes and removals will be managed through verified server-side actions. No member can grant themselves elevated permissions.</p></>;
   } else if (view === "courses") {
     section = <><SectionTitle eyebrow="Academic catalogue" title="Institution courses" description="Courses explicitly linked to this institution. Instructor-owned marketplace courses remain separate unless assigned to the institution."/><Table headers={["Course","Status","Price","Instructor profile","Created"]} rows={courses.map(c=>[c.title,c.status,money(c.price_kes),String(c.instructor_id).slice(0,8)+"…",date(c.created_at)])}/></>;
   } else if (view === "enrolments") {
