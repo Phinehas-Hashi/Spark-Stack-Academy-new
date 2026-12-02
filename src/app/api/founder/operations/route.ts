@@ -81,18 +81,19 @@ export async function POST(request:Request){
    if(!["under_review","approved","rejected","suspended"].includes(value))return NextResponse.json({error:"Unsupported institution status."},{status:400});
    const {data:institution,error:lookup}=await db.from("institutions").select("id,name,created_by,application_status").eq("id",id).maybeSingle();
    if(lookup||!institution)return NextResponse.json({error:"Institution application not found."},{status:404});
-   let ownerId:string|null=null;
+   let ownerId:string|null=null;let ownerPreviousRole:string|null=null;
    if(value==="approved"){
-    const {data:owner,error:ownerError}=await db.from("profiles").select("id,account_status").eq("id",institution.created_by).maybeSingle();
+    const {data:owner,error:ownerError}=await db.from("profiles").select("id,account_status,role").eq("id",institution.created_by).maybeSingle();
     if(ownerError)throw ownerError;
     if(!owner||owner.account_status!=="active")return NextResponse.json({error:"The institution applicant must have an active Academy account before approval."},{status:409});
-    ownerId=owner.id;
+    ownerId=owner.id;ownerPreviousRole=owner.role;
    }
    const now=new Date();const trialEnd=new Date(now.getTime()+14*86400000);
    const patch:Record<string,unknown>={application_status:value};
    if(value==="approved"){patch.trial_started_at=now.toISOString();patch.trial_ends_at=trialEnd.toISOString();}
    const {error}=await db.from("institutions").update(patch).eq("id",id);if(error)throw error;
    if(ownerId){
+    const {error:roleError}=await db.from("profiles").update({role:"institution_owner",updated_at:new Date().toISOString()}).eq("id",ownerId);if(roleError)throw roleError;
     const {error:memberError}=await db.from("institution_members").upsert({institution_id:id,profile_id:ownerId,member_role:"owner",status:"active"},{onConflict:"institution_id,profile_id"});
     if(memberError)throw memberError;
    }
