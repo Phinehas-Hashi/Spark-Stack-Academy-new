@@ -17,6 +17,18 @@ export async function POST(request:Request){
  try{body=await request.json() as Body;}catch{return NextResponse.json({error:"Invalid request body."},{status:400});}
  const db=createSupabaseAdminClient();const action=String(body.action??"");const id=String(body.id??"");
  try{
+  if(action==="commission-update"){
+   const percent=Number(body.value);
+   if(!Number.isInteger(percent)||percent<0||percent>100)return NextResponse.json({error:"Commission must be a whole percentage from 0 to 100."},{status:400});
+   const {data:current,error:readError}=await db.from("commercial_settings").select("value").eq("setting_key","marketplace_commission").maybeSingle();
+   if(readError)throw readError;
+   const previous=current?.value as Record<string,unknown>|null;
+   const value={...(previous??{}),rate:percent/100,academy_percent:percent,instructor_percent:100-percent};
+   const {error}=await db.from("commercial_settings").upsert({setting_key:"marketplace_commission",value,description:"Founder-controlled default marketplace commission. Historical ledger entries retain their original rate.",updated_by:actor,updated_at:new Date().toISOString()},{onConflict:"setting_key"});
+   if(error)throw error;
+   await audit(db,actor,"founder_commission_updated","commercial_settings","marketplace_commission",{previous_rate:previous?.rate??null,new_rate:percent/100});
+   return NextResponse.json({ok:true,message:"Marketplace commission updated."});
+  }
   if(action==="admin-grant-by-email"){
    const email=String(body.email??"").trim().toLowerCase();
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json({error:"Enter a valid existing Academy account email."},{status:400});
