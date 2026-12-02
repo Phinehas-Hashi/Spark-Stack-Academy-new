@@ -17,6 +17,17 @@ export async function POST(request:Request){
  try{body=await request.json() as Body;}catch{return NextResponse.json({error:"Invalid request body."},{status:400});}
  const db=createSupabaseAdminClient();const action=String(body.action??"");const id=String(body.id??"");
  try{
+  if(action==="admin-grant-by-email"){
+   const email=String(body.email??"").trim().toLowerCase();
+   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email))return NextResponse.json({error:"Enter a valid existing Academy account email."},{status:400});
+   const {data:target,error:lookup}=await db.from("profiles").select("id,role,account_status,email").eq("email",email).maybeSingle();
+   if(lookup||!target)return NextResponse.json({error:"No Academy profile exists for this email. The person must register first."},{status:404});
+   if(target.role==="founder"||target.id===actor)return NextResponse.json({error:"Founder access cannot be changed here."},{status:403});
+   if(target.account_status!=="active")return NextResponse.json({error:"Only active Academy accounts can be granted administrator access."},{status:409});
+   const {error}=await db.from("profiles").update({role:"admin",updated_at:new Date().toISOString()}).eq("id",target.id);
+   if(error)throw error;await audit(db,actor,"founder_admin_granted","profiles",target.id,{email:target.email,previous_role:target.role});
+   return NextResponse.json({ok:true,message:"Administrator access granted to the existing account."});
+  }
   if(action==="account-status"||action==="admin-role"){
    if(!uuid.test(id))return NextResponse.json({error:"Select a valid account."},{status:400});
    const {data:target,error:lookup}=await db.from("profiles").select("id,role,account_status,email").eq("id",id).maybeSingle();
