@@ -1,101 +1,113 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
+type AccountRole = "student" | "instructor";
+const countries = ["Kenya","Uganda","Tanzania","Rwanda","Burundi","South Sudan","Ethiopia","Somalia","Nigeria","Ghana","South Africa","United States","United Kingdom","Canada","India","Other"];
+
 export default function SignupPage() {
   const router = useRouter();
-  const [fullName, setFullName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [fullName,setFullName]=useState(""); const [email,setEmail]=useState("");
+  const [password,setPassword]=useState(""); const [confirmPassword,setConfirmPassword]=useState("");
+  const [role,setRole]=useState<AccountRole>("student"); const [expertise,setExpertise]=useState("");
+  const [country,setCountry]=useState("Kenya"); const [region,setRegion]=useState("");
+  const [showPassword,setShowPassword]=useState(false); const [showConfirm,setShowConfirm]=useState(false);
+  const [acceptedTerms,setAcceptedTerms]=useState(false); const [acceptedPrivacy,setAcceptedPrivacy]=useState(false);
+  const [busy,setBusy]=useState(false); const [error,setError]=useState("");
 
-  async function handleSignup(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setError("");
+  const checks=useMemo(()=>[
+    {label:"At least 8 characters",ok:password.length>=8},
+    {label:"Uppercase and lowercase letters",ok:/[A-Z]/.test(password)&&/[a-z]/.test(password)},
+    {label:"At least one number",ok:/\d/.test(password)},
+    {label:"At least one symbol",ok:/[^A-Za-z0-9]/.test(password)}
+  ],[password]);
+  const strength=checks.filter(c=>c.ok).length;
+  const strengthLabel=["Very weak","Weak","Fair","Good","Strong"][strength];
 
-    let createdUser: Awaited<ReturnType<typeof createUserWithEmailAndPassword>>["user"] | null = null;
-
-    try {
-      const cleanName = fullName.trim().replace(/\s+/g, " ");
-      if (cleanName.length < 2 || cleanName.length > 100) {
-        throw new Error("Enter your full name (2–100 characters).");
-      }
-      if (password.length < 8) {
-        throw new Error("Your password must contain at least 8 characters.");
-      }
-
-      const { auth } = getFirebaseClient();
-      const credential = await createUserWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
-      createdUser = credential.user;
-      await updateProfile(credential.user, { displayName: cleanName });
-
-      const idToken = await credential.user.getIdToken();
-      const registration = await fetch("/api/auth/register", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ idToken, fullName: cleanName }),
-      });
-      const registrationResult = await registration.json() as { error?: string };
-      if (!registration.ok) throw new Error(registrationResult.error ?? "We could not create your Academy profile.");
-
-      const csrfResponse = await fetch("/api/auth/session", { method: "GET", credentials: "same-origin" });
-      if (!csrfResponse.ok) throw new Error("Could not initialise a secure sign-in.");
-      const { csrfToken } = await csrfResponse.json() as { csrfToken: string };
-      const sessionResponse = await fetch("/api/auth/session", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-        body: JSON.stringify({ idToken }),
-      });
-      if (!sessionResponse.ok) throw new Error("Your account was created, but automatic sign-in failed. Please sign in.");
-
-      router.replace("/student");
-      router.refresh();
-    } catch (cause) {
-      if (createdUser) {
-        try {
-          const { deleteUser } = await import("firebase/auth");
-          await deleteUser(createdUser);
-        } catch {
-          // If rollback is blocked (for example, by a stale session), the error below remains actionable.
-        }
-      }
-      setError(cause instanceof Error ? cause.message : "Registration failed. Please try again.");
-    } finally {
-      setBusy(false);
-    }
+  async function handleSignup(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault(); setBusy(true); setError("");
+    let createdUser:Awaited<ReturnType<typeof createUserWithEmailAndPassword>>["user"]|null=null;
+    try{
+      const cleanName=fullName.trim().replace(/\s+/g," ");
+      const cleanExpertise=expertise.trim().replace(/\s+/g," ");
+      const cleanRegion=region.trim().replace(/\s+/g," ");
+      if(cleanName.length<2||cleanName.length>100)throw new Error("Enter your full name (2–100 characters).");
+      if(strength<4)throw new Error("Choose a stronger password using all four requirements.");
+      if(password!==confirmPassword)throw new Error("Your passwords do not match.");
+      if(role==="instructor"&&(cleanExpertise.length<2||cleanExpertise.length>120))throw new Error("Enter your area of expertise.");
+      if(!country||cleanRegion.length<2)throw new Error("Select your country and enter your region, county or state.");
+      if(!acceptedTerms||!acceptedPrivacy)throw new Error("You must accept the Terms and Conditions and Privacy Policy.");
+      const {auth}=getFirebaseClient();
+      const credential=await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
+      createdUser=credential.user;
+      await updateProfile(credential.user,{displayName:cleanName});
+      const idToken=await credential.user.getIdToken();
+      const registration=await fetch("/api/auth/register",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken,fullName:cleanName,role,expertise:role==="instructor"?cleanExpertise:null,country,region:cleanRegion,acceptedTerms,acceptedPrivacy})});
+      const result=await registration.json() as {error?:string;role?:AccountRole};
+      if(!registration.ok)throw new Error(result.error??"We could not create your Academy profile.");
+      const csrfResponse=await fetch("/api/auth/session",{method:"GET",credentials:"same-origin"});
+      if(!csrfResponse.ok)throw new Error("Could not initialise a secure sign-in.");
+      const {csrfToken}=await csrfResponse.json() as {csrfToken:string};
+      const sessionResponse=await fetch("/api/auth/session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},body:JSON.stringify({idToken})});
+      if(!sessionResponse.ok)throw new Error("Your account was created, but automatic sign-in failed. Please sign in.");
+      router.replace(role==="instructor"?"/instructor":"/student"); router.refresh();
+    }catch(cause){
+      if(createdUser){try{const {deleteUser}=await import("firebase/auth");await deleteUser(createdUser)}catch{/* Keep the original registration error. */}}
+      setError(cause instanceof Error?cause.message:"Registration failed. Please try again.");
+    }finally{setBusy(false)}
   }
 
-  return (
-    <main className="grid min-h-screen bg-white lg:grid-cols-2">
-      <section className="hidden flex-col justify-between bg-[#171717] p-12 text-white lg:flex">
-        <Link href="/" className="text-sm font-black tracking-[.18em]">SPARK STACK <span className="text-[#dfc17e]">ACADEMY</span></Link>
-        <div><p className="ssa-eyebrow">Start building</p><h1 className="mt-5 max-w-lg text-5xl font-semibold leading-tight">Make learning your advantage.</h1><p className="mt-5 max-w-md text-sm leading-7 text-white/55">Create your account and find the right place to grow.</p></div>
-        <p className="text-xs text-white/40">Learn. Connect. Build. Work. Pay. Launch.</p>
-      </section>
-      <section className="flex items-center justify-center px-6 py-16">
-        <div className="w-full max-w-md">
-          <Link href="/" className="text-xs font-bold text-[#987638]">← Back to Academy</Link>
-          <p className="ssa-eyebrow mt-12">Create your account</p>
-          <h2 className="mt-3 text-3xl font-semibold">Join Spark Stack</h2>
-          <p className="mt-3 text-sm leading-6 text-[#77736b]">Your account will be created as an active student. Other portal roles require separate approval.</p>
-          <form onSubmit={handleSignup} className="mt-8 space-y-4">
-            <label className="block text-xs font-bold text-[#49463f]">Full name<input required minLength={2} maxLength={100} autoComplete="name" value={fullName} onChange={e => setFullName(e.target.value)} className="mt-2 h-12 w-full rounded-lg border border-[#e5e0d5] bg-white px-4 text-sm outline-none focus:border-[#b8914d]" /></label>
-            <label className="block text-xs font-bold text-[#49463f]">Email address<input required type="email" autoComplete="email" value={email} onChange={e => setEmail(e.target.value)} className="mt-2 h-12 w-full rounded-lg border border-[#e5e0d5] bg-white px-4 text-sm outline-none focus:border-[#b8914d]" /></label>
-            <label className="block text-xs font-bold text-[#49463f]">Password<input required type="password" minLength={8} autoComplete="new-password" value={password} onChange={e => setPassword(e.target.value)} className="mt-2 h-12 w-full rounded-lg border border-[#e5e0d5] bg-white px-4 text-sm outline-none focus:border-[#b8914d]" /><span className="mt-1 block text-[11px] font-normal text-[#8b867d]">At least 8 characters.</span></label>
-            <button disabled={busy} className="ssa-button w-full disabled:cursor-not-allowed disabled:opacity-60">{busy ? "Creating account…" : "Create student account"}</button>
+  const field="mt-2 h-12 w-full rounded-xl border border-[#e5e0d5] bg-white px-4 text-sm text-[#222] outline-none transition focus:border-[#b8914d] focus:ring-2 focus:ring-[#c9a45c]/15";
+  return <main className="min-h-screen bg-[#f4f1eb] px-4 py-8 sm:px-6 lg:py-12">
+    <div className="mx-auto max-w-6xl">
+      <header className="mb-8 flex items-center justify-between">
+        <Link href="/" className="text-sm font-black tracking-[.16em] text-[#171717]">SPARK STACK <span className="text-[#a77d35]">ACADEMY</span></Link>
+        <Link href="/login" className="text-sm font-semibold text-[#76613d] hover:text-black">Already registered? Sign in →</Link>
+      </header>
+      <div className="grid overflow-hidden rounded-3xl border border-[#e6e0d5] bg-white shadow-[0_24px_80px_rgba(31,27,20,.08)] lg:grid-cols-[.82fr_1.18fr]">
+        <aside className="relative flex min-h-[260px] flex-col justify-between overflow-hidden bg-[#171717] p-8 text-white sm:p-10 lg:min-h-full lg:p-12">
+          <div className="absolute -right-24 -top-20 h-72 w-72 rounded-full border border-[#d6b779]/20"/><div className="absolute -right-12 -top-8 h-48 w-48 rounded-full border border-[#d6b779]/20"/>
+          <div className="relative"><p className="text-[10px] font-bold tracking-[.22em] text-[#d6b779]">YOUR NEXT CHAPTER</p><h1 className="mt-6 max-w-sm text-4xl font-semibold leading-tight sm:text-5xl">Create room for what you can become.</h1><p className="mt-5 max-w-sm text-sm leading-7 text-white/55">One Academy account. A place to learn, teach and build practical skills.</p></div>
+          <div className="relative mt-10 border-t border-white/10 pt-5"><p className="text-xs text-white/45">Learn. Connect. Build. Work. Pay. Launch.</p></div>
+        </aside>
+        <section className="p-6 sm:p-10 lg:p-12">
+          <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Academy registration</p>
+          <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#191919]">Create your account</h2>
+          <p className="mt-2 text-sm leading-6 text-[#77736b]">Choose how you will use Spark Stack Academy.</p>
+          <form onSubmit={handleSignup} className="mt-7 space-y-5">
+            <fieldset><legend className="mb-2 text-xs font-bold text-[#49463f]">Account type</legend><div className="grid grid-cols-2 gap-3">
+              <button type="button" onClick={()=>setRole("student")} aria-pressed={role==="student"} className={`rounded-xl border p-4 text-left transition ${role==="student"?"border-[#b8914d] bg-[#fbf7ee] ring-2 ring-[#c9a45c]/15":"border-[#e8e3da] hover:border-[#c9a45c]"}`}><span className="block text-sm font-bold text-[#24211b]">Student</span><span className="mt-1 block text-xs leading-5 text-[#817b70]">Learn new skills and earn credentials.</span></button>
+              <button type="button" onClick={()=>setRole("instructor")} aria-pressed={role==="instructor"} className={`rounded-xl border p-4 text-left transition ${role==="instructor"?"border-[#b8914d] bg-[#fbf7ee] ring-2 ring-[#c9a45c]/15":"border-[#e8e3da] hover:border-[#c9a45c]"}`}><span className="block text-sm font-bold text-[#24211b]">Instructor</span><span className="mt-1 block text-xs leading-5 text-[#817b70]">Create courses and teach learners.</span></button>
+            </div></fieldset>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-[#49463f]">Full name<input required minLength={2} maxLength={100} autoComplete="name" value={fullName} onChange={e=>setFullName(e.target.value)} className={field}/></label>
+              <label className="block text-xs font-bold text-[#49463f]">Email address<input required type="email" autoComplete="email" value={email} onChange={e=>setEmail(e.target.value)} className={field}/></label>
+            </div>
+            {role==="instructor"&&<label className="block text-xs font-bold text-[#49463f]">Area of expertise<input required maxLength={120} value={expertise} onChange={e=>setExpertise(e.target.value)} placeholder="e.g. Software engineering, design, business" className={field}/><span className="mt-1 block text-[11px] font-normal text-[#8b867d]">This will be added to your instructor profile.</span></label>}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-[#49463f]">Country<select required value={country} onChange={e=>setCountry(e.target.value)} className={field}>{countries.map(c=><option key={c}>{c}</option>)}</select></label>
+              <label className="block text-xs font-bold text-[#49463f]">Region / County / State<input required minLength={2} maxLength={100} value={region} onChange={e=>setRegion(e.target.value)} placeholder="e.g. Turkana County" className={field}/></label>
+            </div>
+            <p className="rounded-xl border border-[#eee7d8] bg-[#fbf9f4] px-4 py-3 text-xs leading-5 text-[#766c5a]">Your country and region are recorded at registration and locked to protect account integrity. A location-change request becomes available after three months and is subject to review.</p>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <label className="block text-xs font-bold text-[#49463f]">Password<div className="relative"><input required type={showPassword?"text":"password"} autoComplete="new-password" value={password} onChange={e=>setPassword(e.target.value)} className={field+" pr-16"}/><button type="button" onClick={()=>setShowPassword(v=>!v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#987638]">{showPassword?"Hide":"Show"}</button></div></label>
+              <label className="block text-xs font-bold text-[#49463f]">Confirm password<div className="relative"><input required type={showConfirm?"text":"password"} autoComplete="new-password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} className={field+" pr-16"}/><button type="button" onClick={()=>setShowConfirm(v=>!v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#987638]">{showConfirm?"Hide":"Show"}</button></div></label>
+            </div>
+            <div className="rounded-xl bg-[#f8f7f4] p-4"><div className="flex items-center justify-between"><span className="text-xs font-bold text-[#49463f]">Password strength</span><span className="text-xs font-bold text-[#76613d]">{password?strengthLabel:"Not set"}</span></div><div className="mt-2 grid grid-cols-4 gap-1.5">{checks.map((c,i)=><span key={c.label} className={`h-1.5 rounded-full ${c.ok?"bg-[#9b7a40]":"bg-[#e3dfd6]"}`}/>)}</div><ul className="mt-3 grid gap-1 sm:grid-cols-2">{checks.map(c=><li key={c.label} className={`text-[11px] ${c.ok?"text-[#6e713d]":"text-[#8b867d]"}`}>{c.ok?"✓":"○"} {c.label}</li>)}</ul></div>
+            <div className="space-y-3">
+              <label className="flex items-start gap-3 text-xs leading-5 text-[#69645c]"><input type="checkbox" checked={acceptedTerms} onChange={e=>setAcceptedTerms(e.target.checked)} className="mt-1 accent-[#a77d35]"/><span>I agree to the <Link href="/terms" target="_blank" className="font-bold text-[#987638] underline">Terms and Conditions</Link>.</span></label>
+              <label className="flex items-start gap-3 text-xs leading-5 text-[#69645c]"><input type="checkbox" checked={acceptedPrivacy} onChange={e=>setAcceptedPrivacy(e.target.checked)} className="mt-1 accent-[#a77d35]"/><span>I have read the <Link href="/privacy" target="_blank" className="font-bold text-[#987638] underline">Privacy Policy</Link>.</span></label>
+            </div>
+            <button disabled={busy} className="ssa-button w-full disabled:cursor-not-allowed disabled:opacity-60">{busy?"Creating account…":`Create ${role} account`}</button>
           </form>
-          {error && <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-700">{error}</p>}
-          <p className="mt-7 text-sm text-[#77736b]">Already registered? <Link href="/login" className="font-bold text-[#987638]">Sign in</Link></p>
-        </div>
-      </section>
-    </main>
-  );
+          {error&&<p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-700">{error}</p>}
+          <p className="mt-6 text-center text-sm text-[#77736b]">Already have an account? <Link href="/login" className="font-bold text-[#987638]">Sign in</Link></p>
+        </section>
+      </div>
+    </div>
+  </main>;
 }
