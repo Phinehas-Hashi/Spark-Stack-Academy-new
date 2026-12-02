@@ -41,23 +41,28 @@ create trigger profiles_location_lock
 before update of country,region on public.profiles
 for each row execute function public.prevent_unapproved_profile_location_change();
 
-create or replace function public.approve_profile_location_change(p_request_id uuid,p_reviewer_id uuid)
-returns jsonb language plpgsql security definer set search_path=pg_catalog,public as $$
+create or replace function private.approve_profile_location_change(p_request_id uuid,p_reviewer_id uuid)
+returns jsonb language plpgsql security definer set search_path='' as $
 declare req public.profile_location_change_requests%rowtype;
 begin
+  if coalesce(current_setting('request.jwt.claim.role',true),'') <> 'service_role' then
+    raise exception 'SERVICE_ROLE_REQUIRED';
+  end if;
   select * into req from public.profile_location_change_requests where id=p_request_id for update;
   if not found or req.status <> 'pending' then raise exception 'LOCATION_REQUEST_NOT_PENDING'; end if;
   if coalesce((select location_last_changed_at from public.profiles where id=req.profile_id),
               (select location_locked_at from public.profiles where id=req.profile_id),
-              (select created_at from public.profiles where id=req.profile_id)) > now() - interval '3 months' then
+              (select created_at from public.profiles where id=req.profile_id)) > pg_catalog.now() - interval '3 months' then
     raise exception 'LOCATION_CHANGE_COOLDOWN';
   end if;
-  perform set_config('app.approved_location_change','yes',true);
+  perform pg_catalog.set_config('app.approved_location_change','yes',true);
   update public.profiles set country=req.requested_country,region=req.requested_region,
-    location_last_changed_at=now(),updated_at=now() where id=req.profile_id;
-  update public.profile_location_change_requests set status='approved',reviewed_by=p_reviewer_id,reviewed_at=now() where id=p_request_id;
-  return jsonb_build_object('ok',true,'profile_id',req.profile_id);
+    location_last_changed_at=pg_catalog.now(),updated_at=pg_catalog.now() where id=req.profile_id;
+  update public.profile_location_change_requests set status='approved',reviewed_by=p_reviewer_id,reviewed_at=pg_catalog.now() where id=p_request_id;
+  return pg_catalog.jsonb_build_object('ok',true,'profile_id',req.profile_id);
 end;
-$$;
-revoke all on function public.approve_profile_location_change(uuid,uuid) from public,anon,authenticated;
-grant execute on function public.approve_profile_location_change(uuid,uuid) to service_role;
+$;
+revoke all on function private.approve_profile_location_change(uuid,uuid) from public,anon,authenticated;
+grant usage on schema private to service_role;
+grant execute on function private.approve_profile_location_change(uuid,uuid) to service_role;
+grant all on public.profile_location_change_requests to service_role;
