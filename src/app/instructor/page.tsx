@@ -10,9 +10,6 @@ export default async function InstructorPage() {
     .order("created_at", { ascending: false });
 
   const courseIds = (courses ?? []).map(course => course.id);
-  const assignmentQuery = await db.from("assignments")
-    .select("id", { count: "exact", head: true })
-    .eq("instructor_id", profile.id);
   const [{ count: learners }, { data: ledger }] = await Promise.all([
     courseIds.length
       ? db.from("enrollments").select("id", { count: "exact", head: true }).in("course_id", courseIds)
