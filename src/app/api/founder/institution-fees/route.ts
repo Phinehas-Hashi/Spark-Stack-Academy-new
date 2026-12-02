@@ -24,7 +24,8 @@ export async function POST(request: Request) {
     const amount = Number(body.amount_kes);
     const description = String(body.description ?? "").trim();
     const feeKey = String(body.fee_key ?? name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")).trim();
-    if (!name || name.length > 100 || !feeKey || !/^[a-z0-9_]{2,80}$/.test(feeKey) || !["onboarding","monthly_platform","annual_platform","service"].includes(feeType) || !Number.isFinite(amount) || amount < 0 || amount > 100000000) {
+    const validFeeTypes: string[] = ["onboarding","monthly_platform","annual_platform","service"];
+    if (!name || name.length > 100 || !feeKey || !/^[a-z0-9_]{2,80}$/.test(feeKey) || !validFeeTypes.includes(feeType) || !Number.isFinite(amount) || amount < 0 || amount > 100000000) {
       return NextResponse.json({ error: "Provide a valid fee name, category and non-negative KES amount." }, { status: 400 });
     }
     const db = createSupabaseAdminClient();
