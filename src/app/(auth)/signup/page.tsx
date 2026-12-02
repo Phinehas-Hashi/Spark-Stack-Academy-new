@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
 type AccountRole = "student" | "instructor";
@@ -41,7 +41,13 @@ export default function SignupPage() {
       if(!country||cleanRegion.length<2)throw new Error("Select your country and enter your region, county or state.");
       if(!acceptedTerms||!acceptedPrivacy)throw new Error("You must accept the Terms and Conditions and Privacy Policy.");
       const {auth}=getFirebaseClient();
-      const credential=await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
+      let credential;
+      try {
+        credential=await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
+      } catch (authError) {
+        if((authError as {code?:string})?.code!=="auth/email-already-in-use") throw authError;
+        credential=await signInWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
+      }
       await updateProfile(credential.user,{displayName:cleanName});
       const idToken=await credential.user.getIdToken();
       const registration=await fetch("/api/auth/register",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken,fullName:cleanName,role,expertise:role==="instructor"?cleanExpertise:null,country,region:cleanRegion,acceptedTerms,acceptedPrivacy})});
@@ -58,6 +64,8 @@ export default function SignupPage() {
       const code=(cause as {code?:string})?.code;
       const friendly:Record<string,string>={
         "auth/email-already-in-use":"An account with this email already exists. Sign in instead.",
+        "auth/invalid-credential":"The email or password is incorrect. If you already registered, use your existing password to complete account setup.",
+        "auth/wrong-password":"The password is incorrect for this existing account.",
         "auth/invalid-email":"Enter a valid email address.",
         "auth/weak-password":"Choose a stronger password.",
         "auth/operation-not-allowed":"Email and password registration is not enabled in Firebase Authentication.",
