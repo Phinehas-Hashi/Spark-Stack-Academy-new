@@ -38,7 +38,7 @@ const groups: { label: string; items: [string, string, LucideIcon][] }[] = [
 
 const allItems = groups.flatMap((group) => group.items);
 
-export function StudentShell({ children, name }: { children: ReactNode; name: string }) {
+export function StudentShell({ children, name, avatarUrl }: { children: ReactNode; name: string; avatarUrl: string | null }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "S";
@@ -107,7 +107,7 @@ export function StudentShell({ children, name }: { children: ReactNode; name: st
           </form>
           <Link href="/student/notifications" aria-label="Notifications" className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e7e2d8] bg-white text-[#575349] transition hover:border-[#d7b66f] hover:text-[#8a6a31]"><Bell size={17}/><span className="absolute right-[9px] top-[8px] h-1.5 w-1.5 rounded-full bg-[#c59d52]"/></Link>
           <Link href="/student/profile" className="flex shrink-0 items-center gap-2 rounded-xl border border-[#e7e2d8] bg-white py-1.5 pl-1.5 pr-2.5 transition hover:border-[#d7b66f]">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#1a1b18] text-[10px] font-extrabold text-[#e3c77f]">{initials}</span>
+            <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg bg-[#1a1b18] text-[10px] font-extrabold text-[#e3c77f]" style={avatarUrl ? { backgroundImage: `url("${avatarUrl}")`, backgroundSize: "cover", backgroundPosition: "center" } : undefined}>{avatarUrl ? "" : initials}</span>
             <span className="hidden max-w-[110px] sm:block"><span className="block truncate text-[10px] font-bold text-[#292820]">{name}</span><span className="block text-[9px] text-[#918b80]">Student account</span></span>
           </Link>
         </div>
