@@ -21,7 +21,7 @@ export async function POST(request:Request){
   const {data:founder,error:founderError}=await db.from("profiles").select("id").eq("role","founder").maybeSingle();
   if(founderError)throw founderError;
   if(founder)return NextResponse.json({error:"A founder account has already been provisioned. Contact the existing founder."},{status:409});
-  const {data:profile,error:insertError}=await db.from("profiles").insert({firebase_uid:identity.uid,email,full_name:String(identity.name??"Spark Stack Founder").slice(0,100),role:"founder",account_status:"active"}).select("id").single();
+  const {data:profile,error:insertError}=await db.from("profiles").insert({firebase_uid:identity.uid,email,full_name:String((identity as {name?:string}).name??"Spark Stack Founder").slice(0,100),role:"founder",account_status:"active"}).select("id").single();
   if(insertError){if(insertError.code==="23505")return NextResponse.json({error:"Founder account provisioning has already been completed."},{status:409});throw insertError;}
   const {error:auditError}=await db.from("audit_logs").insert({actor_profile_id:profile.id,action:"founder_account_bootstrapped",resource_type:"profiles",resource_id:profile.id,metadata:{email}});
   if(auditError)console.error("Founder bootstrap audit failed:",auditError.message);
