@@ -42,7 +42,7 @@ export default async function CourseDetailsPage({searchParams}:{searchParams:Pro
           :price===0
             ?<form action="/api/student/enrollments" method="post" className="mt-5"><input type="hidden" name="courseId" value={course.id}/><button className="h-11 w-full rounded-lg bg-[#dfc27f] text-xs font-bold text-[#211b10]">Enrol in free course</button></form>
             :course.institution_id
-              ?<p className="mt-5 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Institution checkout will be enabled when this institution's merchant settlement is configured.</p>
+              ?<p className="mt-5 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Institution checkout will be enabled when this institution&apos;s merchant settlement is configured.</p>
               :<MpesaCheckout courseId={course.id} amountKes={price}/>}
         <p className="mt-3 text-[10px] leading-4 text-[#969086]">Paid course access requires verified payment confirmation.</p>
       </aside>

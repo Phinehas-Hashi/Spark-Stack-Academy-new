@@ -6,7 +6,7 @@ import { useState, type ReactNode } from "react";
 import {
   Activity, Award, Bell, BookOpen, CalendarDays, ChevronRight,
   CircleHelp, Compass, CreditCard, GraduationCap, LayoutDashboard,
-  Menu, MessageSquare, Search, Settings, ShieldCheck, Sparkles,
+  Menu, MessageSquare, Search, Settings, ShieldCheck,
   Trophy, UserRound, X, ClipboardList, type LucideIcon,
 } from "lucide-react";
 
