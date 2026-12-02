@@ -1,115 +1,63 @@
-# Spark Stack Academy
+# Spark Stack Academy — Clean Rebuild
 
-A premium, international learning platform by **Spark Stack International Tech Firm**.
+A premium learning platform by **Spark Stack International Tech Firm**.
 
-## Rebuild principles
+## Locked technology stack
 
-- Preserve existing product capabilities through an explicit feature and data audit before replacing functionality.
-- Build five separately deployable portal applications: Founder, Admin, Instructor, Student and Institution.
-- Use a modular monorepo with shared, contract-driven packages.
-- Keep portal-specific routing, page composition, permissions and styles isolated.
-- Enforce security and business rules on trusted backend services, not only in the client.
-- Test each portal and shared component before progressing to the next migration stage.
-- Keep staging and production Firebase projects separate.
+This stack is the approved baseline for the rebuild. Do not substitute technologies without an explicit decision from the project owner.
 
-## Frozen design decisions
+| Layer | Technology | Responsibility |
+|---|---|---|
+| Frontend | Next.js + React + Tailwind CSS | Public website, marketplace, checkout and five portals |
+| Authentication | Firebase Authentication | Google and email identity; role-aware sessions |
+| Database | Supabase PostgreSQL | Academy application data |
+| Backend | Next.js API Routes | Trusted business logic and integrations |
+| Serverless | Supabase Edge Functions | Background and event-driven operations |
+| Payments | Safaricom Daraja API | M-Pesa STK Push, C2B verification and approved payout flows |
+| Hosting | Vercel + Supabase + Firebase | Application hosting and managed services |
+| Source control | GitHub | Source history and collaboration |
 
-| Decision | Specification |
-|---|---|
-| Theme | Light-first with complete dark-mode support |
-| Desktop navigation | Collapsible sidebar |
-| Mobile navigation | Role-specific bottom navigation |
-| Brand personality | Premium international technology brand |
-| Typography | Inter with system sans-serif fallback |
-| Icon system | Lucide |
-| Styling | Centralised design tokens and isolated portal styles |
+### Identity and database boundary
 
-The full visual specification is in [docs/design-system/visual-implementation-blueprint.md](docs/design-system/visual-implementation-blueprint.md).
+Firebase Authentication is the identity provider. Supabase PostgreSQL is the application database. The backend must verify Firebase ID tokens using the Firebase Admin SDK before authorizing protected operations. Database access must be protected by explicit authorization checks and appropriately designed Row Level Security; never trust a client-supplied role or UID.
 
-## Current workspace scaffold
+Daraja credentials and payment callback verification must remain server-side. STK Push, C2B confirmation/validation and B2C payouts are distinct flows; B2C requires the relevant Safaricom product access and configuration.
 
-The first application shells and shared UI foundation are now present on the foundation branch. The portal pages are structural placeholders while legacy features are mapped; they are not feature-complete applications.
+## Product preservation commitment
 
-### Run locally
+This is a clean technical rebuild, not a product or feature reduction.
 
-Requirements: Node.js 20 or later and npm.
+- Preserve all five portals: Founder, Admin, Institution, Instructor and Student.
+- Preserve the public website, authentication pages, marketplace, course learning experience, payments and supporting pages.
+- Preserve approved branding, page purposes, navigation, business rules and user-facing capabilities.
+- Rebuild implementation in Next.js; do not carry forward legacy Firebase/Firestore implementation code by default.
+- Every legacy HTML page must be mapped to a Next.js route or an explicitly documented replacement. No page may be silently dropped.
+- The audited source-page inventory is [docs/legacy-page-preservation-inventory.md](docs/legacy-page-preservation-inventory.md).
 
-```bash
-npm install
-npm run dev:admin
-```
+## Portal and route principles
 
-Other portal commands: `npm run dev:founder`, `npm run dev:instructor`, `npm run dev:student` and `npm run dev:institution`.
+- Keep private Founder and Admin entry points separate from ordinary student/instructor entry points.
+- Enforce role and resource permissions on the server, not only in the UI.
+- Keep page composition and visual styling intentional and page-specific while sharing the approved design tokens and components.
+- Maintain responsive desktop and mobile experiences.
 
-Validate all portal applications with:
+## Delivery sequence
 
-```bash
-npm run typecheck
-npm run build
-```
+1. Legacy route, feature, design and business-rule audit.
+2. Next.js application foundation and environment configuration.
+3. Firebase Auth integration and server-side token verification.
+4. Supabase schema, migrations, RLS policies and typed data access.
+5. Shared design system and public pages.
+6. Portal shells and page-by-page implementation.
+7. Course, enrollment, institutional and instructor workflows.
+8. Daraja payment integration and financial reconciliation.
+9. Security, accessibility, integration and end-to-end testing.
+10. Staging acceptance and controlled production deployment.
 
-## Planned technology direction
+## Development status
 
-- React, TypeScript and Vite
-- npm workspaces
-- Tailwind CSS with centrally managed design tokens
-- React Router
-- Firebase Authentication, Firestore, Storage, Cloud Functions and FCM
-- Node.js and TypeScript for trusted backend functions
-- Vitest, React Testing Library and Playwright
-- GitHub Actions for continuous integration
+This branch is the clean-rebuild foundation. Existing scaffold files are being replaced or reconciled with the locked stack. A documented page inventory is not evidence that all routes or features have already been implemented.
 
-Exact dependency versions and Firebase project configuration will be selected only after the compatibility and existing-system audit.
+## Environment variables
 
-## Planned repository structure
-
-```text
-apps/
-  founder/
-  admin/
-  instructor/
-  student/
-  institution/
-packages/
-  ui/
-  design-tokens/
-  auth/
-  permissions/
-  firebase-client/
-  validation/
-  utilities/
-  domain/
-functions/
-  src/
-firebase/
-docs/
-  architecture/
-  database/
-  design-system/
-  requirements/
-  security/
-  deployment/
-tests/
-  unit/
-  integration/
-  security/
-  e2e/
-scripts/
-.github/
-  workflows/
-```
-
-## Delivery stages
-
-1. Repository and legacy-system audit.
-2. Requirements, feature inventory and data/security mapping.
-3. Shared design tokens and UI foundation.
-4. Responsive application shell and navigation.
-5. Portal-by-portal implementation and functional migration.
-6. Backend integration and security validation.
-7. Cross-portal regression, accessibility and end-to-end testing.
-8. Staging acceptance and controlled production release.
-
-## Important status
-
-This repository is at the foundation stage. Documentation does not imply that portal functionality, Firebase integration, security controls or deployments are already implemented.
+Use `.env.local` for local secrets and configure production secrets in Vercel/Supabase/Firebase as applicable. Never commit credentials. Keep `.env.example` limited to variable names and safe placeholders.
