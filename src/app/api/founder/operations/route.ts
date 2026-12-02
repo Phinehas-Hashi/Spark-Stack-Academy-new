@@ -90,6 +90,18 @@ export async function POST(request:Request){
    await audit(db,actor,"founder_course_status_changed","courses",id,{title:course.title,from:course.status,to:value});
    return NextResponse.json({ok:true,message:"Course status updated."});
   }
+  if(action==="payout-status"){
+   if(!uuid.test(id))return NextResponse.json({error:"Select a valid payout request."},{status:400});
+   const value=String(body.value??"");
+   if(!["under_review","approved","rejected"].includes(value))return NextResponse.json({error:"Unsupported payout review status."},{status:400});
+   const {data:payout,error:lookup}=await db.from("instructor_payout_requests").select("id,status,instructor_id,amount_kes").eq("id",id).maybeSingle();
+   if(lookup||!payout)return NextResponse.json({error:"Payout request not found."},{status:404});
+   if(!["requested","under_review"].includes(payout.status))return NextResponse.json({error:"This payout request has already moved beyond the review stage."},{status:409});
+   const {error}=await db.from("instructor_payout_requests").update({status:value,reviewed_by:actor,reviewed_at:new Date().toISOString()}).eq("id",id);
+   if(error)throw error;
+   await audit(db,actor,"founder_payout_request_"+value,"instructor_payout_requests",id,{instructor_id:payout.instructor_id,amount_kes:payout.amount_kes,previous_status:payout.status});
+   return NextResponse.json({ok:true,message:value==="approved"?"Payout request approved for separate disbursement processing.":value==="rejected"?"Payout request rejected.":"Payout request moved to review."});
+  }
   if(action==="ticket-status"){
    if(!uuid.test(id))return NextResponse.json({error:"Select a valid support case."},{status:400});
    const value=String(body.value??"");
