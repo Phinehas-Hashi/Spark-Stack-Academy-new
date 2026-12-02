@@ -52,7 +52,7 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
   const ids=[...new Set((data??[]).map(x=>x.actor_profile_id).filter(Boolean))] as string[];
   const {data:people}=ids.length?await db.from("profiles").select("id,full_name,email").in("id",ids):{data:[]};
   const names=new Map((people??[]).map(x=>[x.id,x.full_name||x.email]));
-  const rows=(data??[]).map(x=>({...x,actor_name:names.get(x.actor_profile_id)||"System"}));
+  const rows=(data??[]).map(x=>({id:x.id,actor_name:names.get(x.actor_profile_id)||"System",action:x.action,resource_type:x.resource_type,resource_id:x.resource_id,metadata_summary:JSON.stringify(x.metadata??{}),created_at:x.created_at}));
   return <FounderOperations section="security" rows={rows} metrics={[{label:"Audit events loaded",value:rows.length},{label:"Founder actions",value:rows.filter(x=>String(x.action).startsWith("founder_")).length}]}/>;
  }
  if(key==="messages"){
