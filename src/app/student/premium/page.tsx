@@ -34,6 +34,6 @@ export default async function PremiumPage() {
       </StudentPanel>)}
     </div>
     {!plans?.length && <p className="text-xs text-[#77736b]">Premium plans have not yet been published by Academy management.</p>}
-    <p className="mt-5 text-[11px] leading-5 text-[#969086]">Membership access is granted only after the Academy receives and verifies the payment provider confirmation.</p>
+    <p className="mt-5 text-[11px] leading-5 text-[#969086]">Membership access is granted only after the Academy receives and verifies the payment provider confirmation. Monthly and annual plans are one-time payments for the selected term; automatic recurring renewal is not enabled.</p>
   </>;
 }
