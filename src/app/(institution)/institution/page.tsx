@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import InstitutionMemberLinker from "@/components/institution/InstitutionMemberLinker";
+import InstitutionDepartmentManager from "@/components/institution/InstitutionDepartmentManager";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -91,7 +92,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   } else if (view === "communications") {
     section = <><SectionTitle eyebrow="Institution communications" title="Announcements" description="Institution-level notices published for students, instructors and staff."/><Table headers={["Announcement","Audience","Published","Created"]} rows={announcements.map(a=>[a.title,a.audience,date(a.published_at),date(a.created_at)])}/></>;
   } else if (view === "departments") {
-    section = <><SectionTitle eyebrow="Organisation structure" title="Departments" description="Department-level academic and administrative organisation."/><Empty title="Department management is the next operational module" detail="The current database foundation does not yet contain department records. The department schema and scoped assignment workflow need to be added before this section can create real departments."/></>;
+    section = <><SectionTitle eyebrow="Organisation structure" title="Departments" description="Create and maintain institution-specific departments for academic divisions, faculties and administrative teams."/><InstitutionDepartmentManager/></>;
   } else if (view === "reports") {
     section = <><SectionTitle eyebrow="Institution intelligence" title="Reports" description="A live summary of the data currently linked to your institution."/><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Members" value={members.length} note="All institution memberships"/><Stat label="Courses" value={courses.length} note="Institution-linked courses"/><Stat label="Enrolments" value={enrolmentsResult.count ?? enrolments.length} note="Institution enrolment records"/><Stat label="Invoices" value={invoices.length} note="Billing documents"/></div><div className="mt-6"><Table headers={["Course","Status","Price","Created"]} rows={courses.map(c=>[c.title,c.status,money(c.price_kes),date(c.created_at)])}/></div></>;
   } else {
