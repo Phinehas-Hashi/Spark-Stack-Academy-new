@@ -3,7 +3,7 @@ import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export const runtime="nodejs";
-type Body={action?:string;id?:string;value?:string;title?:string;body?:string;audience?:string;expiresAt?:string;email?:string;fullName?:string};
+type Body={action?:string;id?:string;value?:string;title?:string;body?:string;audience?:string;expiresAt?:string;email?:string;fullName?:string;recipientEmail?:string;subject?:string};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 async function audit(db:ReturnType<typeof createSupabaseAdminClient>,actor:string,action:string,resource:string,id:string,metadata:Record<string,unknown>={}) {
  const {error}=await db.from("audit_logs").insert({actor_profile_id:actor,action,resource_type:resource,resource_id:id,metadata});
@@ -132,6 +132,24 @@ export async function POST(request:Request){
    const {error}=await db.from("support_tickets").update({status:value,updated_at:new Date().toISOString()}).eq("id",id);
    if(error)throw error;await audit(db,actor,"founder_support_ticket_status_changed","support_tickets",id,{status:value});
    return NextResponse.json({ok:true,message:"Support case updated."});
+  }
+  if(action==="founder-message-send"){
+   const recipientEmail=String(body.recipientEmail??"").trim().toLowerCase();
+   const subject=String(body.subject??"").trim();
+   const message=String(body.body??"").trim();
+   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(recipientEmail)||subject.length<2||subject.length>160||message.length<2||message.length>5000)return NextResponse.json({error:"Enter a valid recipient email, subject and message."},{status:400});
+   const {data:recipient,error:recipientError}=await db.from("profiles").select("id,full_name,account_status").eq("email",recipientEmail).maybeSingle();
+   if(recipientError)throw recipientError;
+   if(!recipient||recipient.account_status!=="active")return NextResponse.json({error:"No active Academy account exists for this email."},{status:404});
+   if(recipient.id===actor)return NextResponse.json({error:"Choose another Academy account."},{status:400});
+   const {data:conversation,error:conversationError}=await db.from("conversations").insert({subject,created_by:actor}).select("id").single();
+   if(conversationError)throw conversationError;
+   const {error:membersError}=await db.from("conversation_members").insert([{conversation_id:conversation.id,profile_id:actor},{conversation_id:conversation.id,profile_id:recipient.id}]);
+   if(membersError){await db.from("conversations").delete().eq("id",conversation.id);throw membersError;}
+   const {error:messageError}=await db.from("messages").insert({conversation_id:conversation.id,sender_id:actor,body:message});
+   if(messageError){await db.from("conversations").delete().eq("id",conversation.id);throw messageError;}
+   await audit(db,actor,"founder_message_sent","conversations",conversation.id,{recipient_id:recipient.id,recipient_email:recipientEmail,subject});
+   return NextResponse.json({ok:true,message:"Founder message sent to the Academy inbox."},{status:201});
   }
   if(action==="announcement-create"){
    const title=String(body.title??"").trim();const message=String(body.body??"").trim();const audience=String(body.audience??"all");
