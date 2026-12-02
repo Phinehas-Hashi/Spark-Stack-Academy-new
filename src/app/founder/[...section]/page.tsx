@@ -122,6 +122,13 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
   const topCourses=courseRows.map(x=>({id:x.id,title:x.title,status:x.status,enrollments:counts.get(x.id)??0})).sort((a,b)=>b.enrollments-a.enrollments).slice(0,8);
   return <FounderAnalytics students={students.count??0} instructors={instructors.count??0} activeEnrollments={enrolled.filter(x=>x.status==="active").length} completedEnrollments={enrolled.filter(x=>x.status==="completed").length} institutions={institutions.count??0} pendingInstitutions={pendingInstitutions.count??0} publishedCourses={courseRows.filter(x=>x.status==="published").length} draftCourses={courseRows.filter(x=>x.status==="draft").length} revenueKes={revenueKes} revenueUsd={revenueUsd} revenue={revenue} topCourses={topCourses}/>;
  }
+ if(key==="revenue"){
+  const {data}=await db.from("payment_transactions").select("order_type,currency,amount_original,status").eq("status","succeeded").limit(10000);
+  const groups=new Map<string,{order_type:string;currency:string;transactions:number;total:number}>();
+  for(const payment of data??[]){const key=payment.order_type+"|"+payment.currency;const row=groups.get(key)??{order_type:payment.order_type,currency:payment.currency,transactions:0,total:0};row.transactions++;row.total+=Number(payment.amount_original||0);groups.set(key,row)}
+  const rows=[...groups.values()].sort((a,b)=>b.total-a.total);
+  return <FounderOperations section="revenue" rows={rows} metrics={[{label:"Successful payments",value:(data??[]).length},{label:"Product lines",value:rows.length},{label:"KES volume",value:"KSh "+rows.filter(x=>x.currency==="KES").reduce((sum,x)=>sum+x.total,0).toLocaleString("en-KE",{maximumFractionDigits:2})},{label:"USD volume",value:"$ "+rows.filter(x=>x.currency==="USD").reduce((sum,x)=>sum+x.total,0).toLocaleString("en-US",{maximumFractionDigits:2})}]}/>;
+ }
  if(key==="analytics"||key==="command-center"||key==="revenue"||key==="wallets/wallets"||key==="instructor-admissions"){
   const [students,instructors,courses,institutions,payments,payouts]=await Promise.all([
    db.from("profiles").select("id",{count:"exact",head:true}).eq("role","student"),
