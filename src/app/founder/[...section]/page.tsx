@@ -108,12 +108,21 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
    db.from("courses").select("id",{count:"exact",head:true}).eq("status","published"),
    db.from("institutions").select("id",{count:"exact",head:true}),
    db.from("payment_transactions").select("amount_kes,status").eq("status","succeeded").limit(5000),
-   db.from("instructor_payout_requests").select("id,status,amount_kes,requested_at").order("requested_at",{ascending:false}).limit(200)
+   db.from("instructor_payout_requests").select("id,instructor_id,status,amount_kes,period_start,period_end,requested_at").order("requested_at",{ascending:false}).limit(200)
   ]);
   const paid=payments.data??[];const total=paid.reduce((sum,x)=>sum+Number(x.amount_kes||0),0);
   const metrics=[{label:"Students",value:students.count??0},{label:"Instructors",value:instructors.count??0},{label:"Published courses",value:courses.count??0},{label:"Institutions",value:institutions.count??0},{label:"Successful volume",value:"KSh "+total.toLocaleString("en-KE",{maximumFractionDigits:2})}];
-  if(key==="instructor-admissions")return <FounderOperations section="instructors" rows={[]} metrics={[...metrics,{label:"Pending instructor accounts",value:0}]}/>;
-  if(key==="wallets/wallets")return <FounderOperations section="reports" rows={(payouts.data??[]).map(x=>({...x,subject:"Payout request",requester_name:"Instructor",priority:"normal"}))} metrics={[...metrics,{label:"Payout requests",value:payouts.data?.length??0}]}/>;
+  if(key==="instructor-admissions"){
+   const {data:pending}=await db.from("profiles").select("id,full_name,email,account_status,instructor_expertise,country,region,created_at").eq("role","instructor").eq("account_status","pending").order("created_at",{ascending:false}).limit(200);
+   return <FounderOperations section="instructors" rows={pending??[]} metrics={[...metrics,{label:"Pending instructor accounts",value:pending?.length??0}]}/>;
+  }
+  if(key==="wallets/wallets"){
+   const ids=[...new Set((payouts.data??[]).map(x=>x.instructor_id))];
+   const {data:people}=ids.length?await db.from("profiles").select("id,full_name,email").in("id",ids):{data:[]};
+   const names=new Map((people??[]).map(x=>[x.id,x.full_name||x.email]));
+   const rows=(payouts.data??[]).map(x=>({...x,instructor_name:names.get(x.instructor_id)||"Instructor"}));
+   return <FounderOperations section="payouts" rows={rows} metrics={[...metrics,{label:"Payout requests",value:rows.length},{label:"Awaiting review",value:rows.filter(x=>["requested","under_review"].includes(x.status)).length}]}/>;
+  }
   return <FounderOperations section="command-center" rows={[]} metrics={metrics}/>;
  }
  return <main className="space-y-6"><Link href="/founder" className="text-[11px] font-bold text-[#987638]">← Founder command centre</Link><section className="rounded-2xl border border-[#e9e5dc] bg-white p-7 sm:p-9"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">{page.group} · Founder OS</p><h1 className="mt-3 text-3xl font-semibold">{page.title}</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-[#77736b]">{page.description}</p><div className="mt-8 rounded-xl border border-dashed border-[#d9cfbb] bg-[#fbfaf7] p-6"><p className="text-sm font-semibold text-[#4d473c]">This module is being brought online in the founder development pass.</p><p className="mt-2 text-xs leading-6 text-[#888176]">Founder access is enforced by the protected layout and server-side role verification. No unsupported control is presented as operational.</p></div></section></main>;
