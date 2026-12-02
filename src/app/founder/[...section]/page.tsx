@@ -3,6 +3,7 @@ import { FounderOperations } from "@/components/founder/FounderOperations";
 import { FounderPlatformControls } from "@/components/founder/FounderPlatformControls";
 import { FounderAnalytics } from "@/components/founder/FounderAnalytics";
 import { FounderProfileSettings } from "@/components/founder/FounderProfileSettings";
+import { InstitutionInvoiceManager } from "@/components/founder/InstitutionInvoiceManager";
 import { requireAcademyRole } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import Link from "next/link";
@@ -74,7 +75,7 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
   const rows=(data??[]).map(x=>({...x,recipient_name:names.get(x.recipient_id)||"Academy user"}));
   return <FounderOperations section="notifications" rows={rows} metrics={[{label:"Notifications",value:rows.length},{label:"Unread",value:rows.filter(x=>!x.read_at).length}]}/>;
  }
- if(key==="institution-billing")return <main className="space-y-6"><Link href="/founder" className="text-[11px] font-bold text-[#987638]">← Founder command centre</Link><section className="rounded-2xl border border-[#e9e5dc] bg-white p-7 sm:p-9"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Platform monetization · Founder only</p><h1 className="mt-3 text-3xl font-semibold">Institution Billing & Fees</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-[#77736b]">Configure one-time onboarding, monthly or annual platform access, and optional services. Amounts are founder-controlled and not hardcoded in institution accounts.</p></section><InstitutionFeeManager/></main>;
+ if(key==="institution-billing")return <main className="space-y-6"><Link href="/founder" className="text-[11px] font-bold text-[#987638]">← Founder command centre</Link><section className="rounded-2xl border border-[#e9e5dc] bg-white p-7 sm:p-9"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Platform monetization · Founder only</p><h1 className="mt-3 text-3xl font-semibold">Institution Billing & Fees</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-[#77736b]">Configure one-time onboarding, monthly or annual platform access, and optional services. Amounts are founder-controlled and not hardcoded in institution accounts.</p></section><InstitutionInvoiceManager/><InstitutionFeeManager/></main>;
  if(key==="students"||key==="instructors"||key==="admin-management"){
   const role=key==="students"?"student":key==="instructors"?"instructor":"admin";
   const {data}=await db.from("profiles").select("id,full_name,email,role,account_status,instructor_expertise,country,region,created_at").eq("role",role).order("created_at",{ascending:false}).limit(500);
