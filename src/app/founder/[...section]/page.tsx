@@ -1,4 +1,86 @@
 import InstitutionFeeManager from "@/components/founder/InstitutionFeeManager";
+import { FounderOperations } from "@/components/founder/FounderOperations";
+import { requireAcademyRole } from "@/lib/auth/require-user";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import Link from "next/link";
-const pages:Record<string,{title:string;description:string;group:string}>={"command-center":{title:"Platform Command Center",description:"Manage portal availability, planned maintenance and platform-wide operational controls.",group:"Command" },"messages":{title:"Founder Messages",description:"Review platform communications and executive correspondence.",group:"Command"},"reports":{title:"Critical Reports",description:"Review user reports, moderation cases and unresolved support issues.",group:"Command"},"spark-ai":{title:"Spark AI",description:"Founder intelligence and assisted platform analysis.",group:"Intelligence"},"analytics":{title:"Platform Analytics",description:"Monitor learner growth, course performance and institutional activity.",group:"Intelligence"},"revenue":{title:"Revenue",description:"Review successful transactions, revenue trends and financial summaries.",group:"Intelligence"},"payments":{title:"Payments",description:"Review payment records and transaction reconciliation.",group:"Operations"},"students":{title:"Student Management",description:"Review student accounts, enrolment status and learning activity.",group:"Operations"},"courses":{title:"Course Management",description:"Review the Academy catalogue, publication state and course quality.",group:"Operations"},"instructors":{title:"Instructor Management",description:"Review instructor profiles, account status and teaching activity.",group:"Operations"},"instructor-admissions":{title:"Instructor Admissions",description:"Review applications and approve qualified instructor accounts.",group:"Operations"},"announcements":{title:"Announcements",description:"Manage platform-wide and role-targeted announcements.",group:"Operations"},"notifications":{title:"Notifications",description:"Review delivery and notification activity.",group:"Operations"},"monetization":{title:"Monetization",description:"Manage the Academy monetization configuration and financial rules.",group:"Platform"},"marketplace":{title:"Marketplace & Pricing",description:"Configure marketplace presentation and founder-controlled course pricing.",group:"Platform"},"marketplace-products":{title:"Product Management",description:"Manage marketplace products and related catalogue records.",group:"Platform"},"premium-management":{title:"Premium Management",description:"Manage premium plans and founder-controlled pricing.",group:"Platform"},"platform-settings":{title:"Platform Control",description:"Manage approved global Academy settings and service configuration.",group:"Platform"},"academy-profile":{title:"Academy Setup",description:"Manage the Academy public profile and institutional identity.",group:"Platform"},"security":{title:"Security & Maintenance",description:"Review account security, access controls and maintenance status.",group:"Platform"},"settings":{title:"Founder Settings",description:"Manage founder profile and personal workspace preferences.",group:"Platform"},"admin-management":{title:"Admin Management",description:"Invite and manage trusted Academy administrators. Founder approval is required.",group:"Platform"},"institution-billing":{title:"Institution Billing & Fees",description:"Set the one-time onboarding fee, monthly and annual platform fees, and optional service charges for institutions.",group:"Platform"}};
-export default async function FounderSectionPage({params}:{params:Promise<{section:string[]}>}){const {section}=await params;const key=section.join("/");const page=pages[key]??(key==="wallets/wallets"?{title:"Wallets & Payouts",description:"Review platform balances, instructor earnings and payout requests.",group:"Operations"}:null);if(!page)return <main className="rounded-2xl border border-[#e9e5dc] bg-white p-8"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Founder workspace</p><h1 className="mt-3 text-2xl font-semibold">Page not found</h1><Link href="/founder" className="mt-5 inline-flex text-sm font-bold text-[#987638]">Return to command centre →</Link></main>;return <main className="space-y-6"><Link href="/founder" className="text-[11px] font-bold text-[#987638]">← Founder command centre</Link>{key==="institution-billing"?<><section className="rounded-2xl border border-[#e9e5dc] bg-white p-7 sm:p-9"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Platform monetization · Founder only</p><h1 className="mt-3 text-3xl font-semibold">Institution Billing & Fees</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-[#77736b]">Configure the onboarding charge, recurring monthly or annual platform access, and optional services. These amounts are set only by the founder and are never hardcoded in institution accounts.</p></section><InstitutionFeeManager/></>:<section className="rounded-2xl border border-[#e9e5dc] bg-white p-7 sm:p-9"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">{page.group} · Founder OS</p><h1 className="mt-3 text-3xl font-semibold">{page.title}</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-[#77736b]">{page.description}</p><div className="mt-8 rounded-xl border border-dashed border-[#d9cfbb] bg-[#fbfaf7] p-6"><p className="text-sm font-semibold text-[#4d473c]">Module foundation is ready for migration.</p><p className="mt-2 text-xs leading-6 text-[#888176]">This route is preserved and protected by Founder authorization. Its operational tables, actions and page-specific design will be migrated and tested in this module implementation step. No legacy feature is being marked complete prematurely.</p></div></section></main>}
+
+export const dynamic="force-dynamic";
+const pages:Record<string,{title:string;description:string;group:string}>={
+ "command-center":{title:"Platform Command Center",description:"Monitor platform activity and operational priorities.",group:"Command"},
+ "messages":{title:"Founder Messages",description:"Review platform communications and executive correspondence.",group:"Command"},
+ "reports":{title:"Critical Reports",description:"Triage support cases and unresolved operational issues.",group:"Command"},
+ "spark-ai":{title:"Spark AI",description:"Founder intelligence and assisted platform analysis.",group:"Intelligence"},
+ "analytics":{title:"Platform Analytics",description:"Monitor learner growth, course performance and institutional activity.",group:"Intelligence"},
+ "revenue":{title:"Revenue",description:"Review successful transactions and financial summaries.",group:"Intelligence"},
+ "payments":{title:"Payments",description:"Review payment records and transaction reconciliation.",group:"Operations"},
+ "students":{title:"Student Management",description:"Review student accounts, access and enrolment activity.",group:"Operations"},
+ "courses":{title:"Course Management",description:"Review catalogue quality and course publication status.",group:"Operations"},
+ "instructors":{title:"Instructor Management",description:"Review instructor profiles and teaching access.",group:"Operations"},
+ "instructor-admissions":{title:"Instructor Admissions",description:"Review instructor applications and admission decisions.",group:"Operations"},
+ "institutions":{title:"Institution Management",description:"Review institutional applications and onboarding status.",group:"Operations"},
+ "announcements":{title:"Announcements",description:"Publish platform-wide and role-targeted announcements.",group:"Operations"},
+ "notifications":{title:"Notifications",description:"Review notification activity.",group:"Operations"},
+ "monetization":{title:"Monetization",description:"Manage Academy monetization configuration and financial rules.",group:"Platform"},
+ "marketplace":{title:"Marketplace & Pricing",description:"Configure marketplace presentation and commercial rules.",group:"Platform"},
+ "marketplace-products":{title:"Product Management",description:"Manage marketplace products and catalogue records.",group:"Platform"},
+ "premium-management":{title:"Premium Management",description:"Manage Premium plans and founder-controlled pricing.",group:"Platform"},
+ "platform-settings":{title:"Platform Control",description:"Manage approved global Academy settings and service configuration.",group:"Platform"},
+ "academy-profile":{title:"Academy Setup",description:"Manage the Academy public profile and institutional identity.",group:"Platform"},
+ "security":{title:"Security & Maintenance",description:"Review account security, access controls and audit activity.",group:"Platform"},
+ "settings":{title:"Founder Settings",description:"Manage founder profile and workspace preferences.",group:"Platform"},
+ "admin-management":{title:"Admin Management",description:"Manage trusted Academy administrator access.",group:"Platform"},
+ "institution-billing":{title:"Institution Billing & Fees",description:"Set onboarding, recurring platform and optional service charges.",group:"Platform"}
+};
+export default async function FounderSectionPage({params}:{params:Promise<{section:string[]}>}){
+ const {profile}=await requireAcademyRole(["founder"],"/admin-login");
+ const {section}=await params;const key=section.join("/");
+ const page=pages[key]??(key==="wallets/wallets"?{title:"Wallets & Payouts",description:"Review instructor earnings and payout requests.",group:"Operations"}:null);
+ if(!page)return <main className="rounded-2xl border border-[#e9e5dc] bg-white p-8"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Founder workspace</p><h1 className="mt-3 text-2xl font-semibold">Page not found</h1><Link href="/founder" className="mt-5 inline-flex text-sm font-bold text-[#987638]">Return to command centre →</Link></main>;
+ const db=createSupabaseAdminClient();
+ if(key==="institution-billing")return <main className="space-y-6"><Link href="/founder" className="text-[11px] font-bold text-[#987638]">← Founder command centre</Link><section className="rounded-2xl border border-[#e9e5dc] bg-white p-7 sm:p-9"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Platform monetization · Founder only</p><h1 className="mt-3 text-3xl font-semibold">Institution Billing & Fees</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-[#77736b]">Configure one-time onboarding, monthly or annual platform access, and optional services. Amounts are founder-controlled and not hardcoded in institution accounts.</p></section><InstitutionFeeManager/></main>;
+ if(key==="students"||key==="instructors"||key==="admin-management"){
+  const role=key==="students"?"student":key==="instructors"?"instructor":"admin";
+  const {data}=await db.from("profiles").select("id,full_name,email,role,account_status,instructor_expertise,country,region,created_at").eq("role",role).order("created_at",{ascending:false}).limit(500);
+  return <FounderOperations section={key} rows={data??[]} metrics={[{label:"Accounts in view",value:data?.length??0},{label:"Active",value:(data??[]).filter(x=>x.account_status==="active").length},{label:"Suspended",value:(data??[]).filter(x=>x.account_status==="suspended").length}]}/>;
+ }
+ if(key==="institutions"){
+  const {data}=await db.from("institutions").select("id,name,legal_name,registration_number,application_status,created_by,trial_started_at,trial_ends_at,created_at,billing_status,billing_cycle").order("created_at",{ascending:false}).limit(300);
+  return <FounderOperations section={key} rows={data??[]} metrics={[{label:"Applications",value:data?.length??0},{label:"Pending review",value:(data??[]).filter(x=>["pending","under_review"].includes(x.application_status)).length},{label:"Approved",value:(data??[]).filter(x=>x.application_status==="approved").length}]}/>;
+ }
+ if(key==="courses"){
+  const {data}=await db.from("courses").select("id,title,instructor_id,level,price_kes,status,published_at,created_at").order("created_at",{ascending:false}).limit(300);
+  const ids=[...new Set((data??[]).map(x=>x.instructor_id))];
+  const {data:people}=ids.length?await db.from("profiles").select("id,full_name,email").in("id",ids):{data:[]};
+  const names=new Map((people??[]).map(x=>[x.id,x.full_name||x.email]));
+  const rows=(data??[]).map(x=>({...x,instructor_name:names.get(x.instructor_id)||"Instructor"}));
+  return <FounderOperations section={key} rows={rows} metrics={[{label:"Total courses",value:rows.length},{label:"Published",value:rows.filter(x=>x.status==="published").length},{label:"Under review",value:rows.filter(x=>x.status==="under_review"||x.status==="submitted").length},{label:"Drafts",value:rows.filter(x=>x.status==="draft").length}]}/>;
+ }
+ if(key==="reports"){
+  const {data}=await db.from("support_tickets").select("id,requester_id,subject,priority,status,created_at,updated_at").order("created_at",{ascending:false}).limit(300);
+  const ids=[...new Set((data??[]).map(x=>x.requester_id))];
+  const {data:people}=ids.length?await db.from("profiles").select("id,full_name,email").in("id",ids):{data:[]};
+  const names=new Map((people??[]).map(x=>[x.id,x.full_name||x.email]));
+  const rows=(data??[]).map(x=>({...x,requester_name:names.get(x.requester_id)||"Academy user"}));
+  return <FounderOperations section={key} rows={rows} metrics={[{label:"Total cases",value:rows.length},{label:"Open",value:rows.filter(x=>x.status==="open").length},{label:"Urgent",value:rows.filter(x=>x.priority==="urgent"&&x.status!=="resolved"&&x.status!=="closed").length},{label:"Resolved",value:rows.filter(x=>x.status==="resolved").length}]}/>;
+ }
+ if(key==="announcements"){
+  const {data}=await db.from("announcements").select("id,title,audience,published_at,expires_at,created_at").is("institution_id",null).order("created_at",{ascending:false}).limit(200);
+  return <FounderOperations section={key} rows={data??[]} metrics={[{label:"Published notices",value:data?.length??0},{label:"Active",value:(data??[]).filter(x=>!x.expires_at||new Date(x.expires_at)>new Date()).length}]}/>;
+ }
+ if(key==="analytics"||key==="command-center"||key==="revenue"||key==="wallets/wallets"||key==="instructor-admissions"){
+  const [students,instructors,courses,institutions,payments,payouts]=await Promise.all([
+   db.from("profiles").select("id",{count:"exact",head:true}).eq("role","student"),
+   db.from("profiles").select("id",{count:"exact",head:true}).eq("role","instructor"),
+   db.from("courses").select("id",{count:"exact",head:true}).eq("status","published"),
+   db.from("institutions").select("id",{count:"exact",head:true}),
+   db.from("payment_transactions").select("amount_kes,status").eq("status","succeeded").limit(5000),
+   db.from("instructor_payout_requests").select("id,status,amount_kes,requested_at").order("requested_at",{ascending:false}).limit(200)
+  ]);
+  const paid=payments.data??[];const total=paid.reduce((sum,x)=>sum+Number(x.amount_kes||0),0);
+  const metrics=[{label:"Students",value:students.count??0},{label:"Instructors",value:instructors.count??0},{label:"Published courses",value:courses.count??0},{label:"Institutions",value:institutions.count??0},{label:"Successful volume",value:"KSh "+total.toLocaleString("en-KE",{maximumFractionDigits:2})}];
+  if(key==="instructor-admissions")return <FounderOperations section="instructors" rows={[]} metrics={[...metrics,{label:"Pending instructor accounts",value:0}]}/>;
+  if(key==="wallets/wallets")return <FounderOperations section="reports" rows={(payouts.data??[]).map(x=>({...x,subject:"Payout request",requester_name:"Instructor",priority:"normal"}))} metrics={[...metrics,{label:"Payout requests",value:payouts.data?.length??0}]}/>;
+  return <FounderOperations section="command-center" rows={[]} metrics={metrics}/>;
+ }
+ return <main className="space-y-6"><Link href="/founder" className="text-[11px] font-bold text-[#987638]">← Founder command centre</Link><section className="rounded-2xl border border-[#e9e5dc] bg-white p-7 sm:p-9"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">{page.group} · Founder OS</p><h1 className="mt-3 text-3xl font-semibold">{page.title}</h1><p className="mt-4 max-w-2xl text-sm leading-7 text-[#77736b]">{page.description}</p><div className="mt-8 rounded-xl border border-dashed border-[#d9cfbb] bg-[#fbfaf7] p-6"><p className="text-sm font-semibold text-[#4d473c]">This module is being brought online in the founder development pass.</p><p className="mt-2 text-xs leading-6 text-[#888176]">Founder access is enforced by the protected layout and server-side role verification. No unsupported control is presented as operational.</p></div></section></main>;
+}
