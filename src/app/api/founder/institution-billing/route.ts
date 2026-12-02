@@ -34,13 +34,23 @@ export async function POST(request:Request){
   if(recurring)selected.push(recurring);
   const requestedServices=Array.isArray(body.serviceFeeIds)?[...new Set(body.serviceFeeIds)].slice(0,20):[];
   for(const id of requestedServices){const item=active.find(f=>f.id===id&&f.fee_type==="service");if(item)selected.push(item);}
+  const onboarding=selected.find(f=>f.fee_type==="onboarding");
+  if(onboarding){
+   const {data:openInvoices,error:openError}=await db.from("institution_invoices").select("id").eq("institution_id",institutionId).in("status",["draft","issued","partially_paid","overdue"]).limit(100);
+   if(openError)throw openError;
+   const invoiceIds=(openInvoices??[]).map(x=>x.id);
+   if(invoiceIds.length){const {data:existingItems,error:itemLookup}=await db.from("institution_invoice_items").select("id").eq("fee_catalog_id",onboarding.id).in("invoice_id",invoiceIds).limit(1);if(itemLookup)throw itemLookup;if(existingItems?.length)return NextResponse.json({error:"An unpaid onboarding charge is already included on an open invoice."},{status:409});}
+  }
   if(!selected.length)return NextResponse.json({error:"No matching active fees are configured. Configure the fee catalogue first."},{status:409});
   const dueAt=body.dueAt?new Date(body.dueAt+"T23:59:59.000Z"):new Date(Date.now()+14*86400000);
   if(!Number.isFinite(dueAt.getTime())||dueAt.getTime()<Date.now())return NextResponse.json({error:"Invoice due date must be today or later."},{status:400});
   const subtotal=selected.reduce((sum,f)=>sum+Number(f.amount_kes),0);
   if(!Number.isFinite(subtotal)||subtotal<=0)return NextResponse.json({error:"Invoice total must be greater than zero."},{status:400});
-  const now=new Date();const periodStart=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1));
+  const now=new Date();const periodStart=cycle==="monthly"?new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)):new Date(Date.UTC(now.getUTCFullYear(),0,1));
   const periodEnd=cycle==="monthly"?new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,0)):new Date(Date.UTC(now.getUTCFullYear(),11,31));
+  const {data:existingPeriod,error:periodError}=await db.from("institution_invoices").select("id").eq("institution_id",institutionId).eq("period_start",periodStart.toISOString().slice(0,10)).eq("period_end",periodEnd.toISOString().slice(0,10)).in("status",["draft","issued","partially_paid","paid","overdue"]).limit(1).maybeSingle();
+  if(periodError)throw periodError;
+  if(existingPeriod)return NextResponse.json({error:"An invoice already exists for this institution and billing period."},{status:409});
   const invoiceNumber="SSA-INS-"+now.toISOString().slice(0,10).replaceAll("-","")+"-"+randomUUID().slice(0,8).toUpperCase();
   const {data:invoice,error:invoiceError}=await db.from("institution_invoices").insert({institution_id:institutionId,invoice_number:invoiceNumber,status:"issued",currency:"KES",subtotal_kes:subtotal,total_kes:subtotal,issued_at:now.toISOString(),due_at:dueAt.toISOString(),period_start:periodStart.toISOString().slice(0,10),period_end:periodEnd.toISOString().slice(0,10),notes:String(body.notes??"").trim().slice(0,1000),created_by:actor}).select("id,invoice_number,total_kes,status").single();
   if(invoiceError)throw invoiceError;
