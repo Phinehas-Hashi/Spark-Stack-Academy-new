@@ -63,7 +63,7 @@ export async function POST(request:Request){
    const {data:grant}=await db.from("audit_logs").select("metadata").eq("action","founder_admin_granted").eq("resource_type","profiles").eq("resource_id",id).order("created_at",{ascending:false}).limit(1).maybeSingle();
    const metadata=grant?.metadata as {previous_role?:string}|null;
    const restoredRole=metadata?.previous_role;
-   if(!restoredRole||!["student","instructor","institution_owner","institution_staff"].includes(restoredRole))return NextResponse.json({error:"The account's original role cannot be verified. Revoke manually after reviewing its audit history."},{status:409});
+   if(typeof restoredRole!=="string"||!new Set<string>(["student","instructor","institution_owner","institution_staff"]).has(restoredRole))return NextResponse.json({error:"The account's original role cannot be verified. Revoke manually after reviewing its audit history."},{status:409});
    const {error}=await db.from("profiles").update({role:restoredRole,updated_at:new Date().toISOString()}).eq("id",id);
    if(error)throw error;await audit(db,actor,"founder_admin_revoked","profiles",id,{email:target.email,from:"admin",to:restoredRole});
    return NextResponse.json({ok:true,message:"Administrator access revoked. The original account role was restored."});
