@@ -26,9 +26,9 @@ export async function POST(request: NextRequest) {
     const email=identity.email?.trim().toLowerCase();
     if(!email)return NextResponse.json({error:"A valid email address is required."},{status:400});
     const db=createSupabaseAdminClient();
-    const {data:existing,error:lookupError}=await db.from("profiles").select("id").eq("firebase_uid",identity.uid).maybeSingle();
+    const {data:existing,error:lookupError}=await db.from("profiles").select("id,role,account_status").eq("firebase_uid",identity.uid).maybeSingle();
     if(lookupError){console.error("Registration profile lookup failed:",lookupError.message);return NextResponse.json({error:"We could not verify your Academy profile. Please try again."},{status:503});}
-    if(existing)return NextResponse.json({error:"An Academy profile already exists. Please sign in instead."},{status:409});
+    if(existing){if(existing.role!==role)return NextResponse.json({error:"An Academy profile already exists with a different account type. Please sign in instead."},{status:409});if(existing.account_status!=="active")return NextResponse.json({error:"This Academy account is not active. Contact support."},{status:403});return NextResponse.json({ok:true,role:existing.role,accountStatus:existing.account_status,recovered:true},{status:200});}
 
     const {error:insertError}=await db.from("profiles").insert({
       firebase_uid:identity.uid,email,full_name:fullName,role,account_status:"active",
