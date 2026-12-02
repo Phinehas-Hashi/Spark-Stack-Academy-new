@@ -11,7 +11,7 @@ export async function POST(request: Request) {
   const body=await request.json();
   const email=String(body.email??"").trim().toLowerCase();
   const role=String(body.member_role??"");
-  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !["admin","moderator","instructor","staff","student"].includes(role)) return NextResponse.json({error:"Enter a valid account email and institution role."},{status:400});
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !(new Set<string>(["admin","moderator","instructor","staff","student"])).has(role)) return NextResponse.json({error:"Enter a valid account email and institution role."},{status:400});
   if(role==="admin" && membership.member_role!=="owner") return NextResponse.json({error:"Only the institution owner can assign administrator access."},{status:403});
   const {data:target,error:lookupError}=await db.from("profiles").select("id,email,role,account_status,full_name").eq("email",email).maybeSingle();
   if(lookupError) throw lookupError;
