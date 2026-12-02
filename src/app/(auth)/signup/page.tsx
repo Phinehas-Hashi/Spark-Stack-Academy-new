@@ -30,7 +30,6 @@ export default function SignupPage() {
 
   async function handleSignup(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault(); setBusy(true); setError("");
-    let createdUser:Awaited<ReturnType<typeof createUserWithEmailAndPassword>>["user"]|null=null;
     try{
       const cleanName=fullName.trim().replace(/\s+/g," ");
       const cleanExpertise=expertise.trim().replace(/\s+/g," ");
@@ -43,7 +42,6 @@ export default function SignupPage() {
       if(!acceptedTerms||!acceptedPrivacy)throw new Error("You must accept the Terms and Conditions and Privacy Policy.");
       const {auth}=getFirebaseClient();
       const credential=await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
-      createdUser=credential.user;
       await updateProfile(credential.user,{displayName:cleanName});
       const idToken=await credential.user.getIdToken();
       const registration=await fetch("/api/auth/register",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken,fullName:cleanName,role,expertise:role==="instructor"?cleanExpertise:null,country,region:cleanRegion,acceptedTerms,acceptedPrivacy})});
@@ -54,10 +52,11 @@ export default function SignupPage() {
       const {csrfToken}=await csrfResponse.json() as {csrfToken:string};
       const sessionResponse=await fetch("/api/auth/session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},body:JSON.stringify({idToken})});
       if(!sessionResponse.ok)throw new Error("Your account was created, but automatic sign-in failed. Please sign in.");
-      router.replace(role==="instructor"?"/instructor":"/student"); router.refresh();
+      const destination=result.role==="instructor"?"/instructor":"/student";
+      router.replace(destination); router.refresh();
     }catch(cause){
-      if(createdUser){try{const {deleteUser}=await import("firebase/auth");await deleteUser(createdUser)}catch{/* Keep the original registration error. */}}
-      setError(cause instanceof Error?cause.message:"Registration failed. Please try again.");
+      const code=(cause as {code?:string})?.code;
+      const friendly:Record<string,string>={\n        "auth/email-already-in-use":"An account with this email already exists. Sign in instead.",\n        "auth/invalid-email":"Enter a valid email address.",\n        "auth/weak-password":"Choose a stronger password.",\n        "auth/operation-not-allowed":"Email and password registration is not enabled in Firebase Authentication.",\n        "auth/unauthorized-domain":"This website domain is not authorised in Firebase Authentication settings.",\n        "auth/network-request-failed":"Network connection failed. Check your connection and try again."\n      };\n      setError((code&&friendly[code])||(cause instanceof Error?cause.message:"Registration failed. Please try again."));
     }finally{setBusy(false)}
   }
 
