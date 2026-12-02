@@ -3,7 +3,7 @@ import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export const runtime="nodejs";
-type Body={action?:string;id?:string;value?:string;title?:string;body?:string;audience?:string;expiresAt?:string};
+type Body={action?:string;id?:string;value?:string;title?:string;body?:string;audience?:string;expiresAt?:string;email?:string};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 async function audit(db:ReturnType<typeof createSupabaseAdminClient>,actor:string,action:string,resource:string,id:string,metadata:Record<string,unknown>={}) {
  const {error}=await db.from("audit_logs").insert({actor_profile_id:actor,action,resource_type:resource,resource_id:id,metadata});
