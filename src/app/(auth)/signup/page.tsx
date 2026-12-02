@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, type UserCredential } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
 type AccountRole = "student" | "instructor";
@@ -35,18 +35,24 @@ export default function SignupPage() {
       const cleanExpertise=expertise.trim().replace(/\s+/g," ");
       const cleanRegion=region.trim().replace(/\s+/g," ");
       if(cleanName.length<2||cleanName.length>100)throw new Error("Enter your full name (2–100 characters).");
-      if(strength<4)throw new Error("Choose a stronger password using all four requirements.");
       if(password!==confirmPassword)throw new Error("Your passwords do not match.");
       if(role==="instructor"&&(cleanExpertise.length<2||cleanExpertise.length>120))throw new Error("Enter your area of expertise.");
       if(!country||cleanRegion.length<2)throw new Error("Select your country and enter your region, county or state.");
       if(!acceptedTerms||!acceptedPrivacy)throw new Error("You must accept the Terms and Conditions and Privacy Policy.");
       const {auth}=getFirebaseClient();
-      let credential;
+      let credential:UserCredential;
       try {
-        credential=await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
-      } catch (authError) {
-        if((authError as {code?:string})?.code!=="auth/email-already-in-use") throw authError;
         credential=await signInWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
+      } catch (signInError) {
+        const signInCode=(signInError as {code?:string})?.code;
+        if(!["auth/invalid-credential","auth/user-not-found","auth/wrong-password"].includes(signInCode??"")) throw signInError;
+        if(strength<4) throw new Error("Choose a stronger password using all four requirements.");
+        try {
+          credential=await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
+        } catch (createError) {
+          if((createError as {code?:string})?.code==="auth/email-already-in-use") throw new Error("This email already has an account. The password entered was not accepted.");
+          throw createError;
+        }
       }
       await updateProfile(credential.user,{displayName:cleanName});
       const idToken=await credential.user.getIdToken();
