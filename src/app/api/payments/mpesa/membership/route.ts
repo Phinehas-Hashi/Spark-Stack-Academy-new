@@ -28,6 +28,12 @@ export async function POST(request: Request) {
     catch { return NextResponse.json({ error: "Enter a valid Kenyan M-Pesa number, e.g. 0712345678." }, { status: 400 }); }
 
     const db = createSupabaseAdminClient();
+    const { data: revenueStream, error: streamError } = await db.from("commercial_revenue_streams")
+      .select("status,enabled").eq("stream_key","premium_learner_memberships").maybeSingle();
+    if (streamError) return NextResponse.json({ error: "Commercial availability could not be checked." }, { status: 503 });
+    if (!revenueStream || revenueStream.status !== "active" || revenueStream.enabled !== true) {
+      return NextResponse.json({ error: "Premium learner memberships are not yet commercially activated by the Founder." }, { status: 503 });
+    }
     const { data: providerSettings, error: settingsError } = await db.from("commercial_settings")
       .select("value").eq("setting_key", "payment_providers").maybeSingle();
     if (settingsError) return NextResponse.json({ error: "Payment configuration could not be checked." }, { status: 503 });
@@ -71,6 +77,7 @@ export async function POST(request: Request) {
       currency: "KES",
       exchange_rate_kes: 1,
       order_type: "membership",
+      revenue_stream_key: "premium_learner_memberships",
       idempotency_key: idempotencyKey,
       status: "initiated",
       metadata: { phone_number: phone, plan_key: planKey },
