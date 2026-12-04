@@ -33,6 +33,16 @@ Use the sandbox environment first. Never use production M-Pesa credentials for a
 8. Confirm the invite token is stored only as a SHA-256 hash, is never returned in invitation listings, and expires after seven days.
 9. Confirm no email is claimed to have been sent. Until an email provider is integrated, the authorised inviter must share the generated link securely.
 
+## Gate 7 — Institution role permissions
+
+1. Verify the owner can manage all institution areas and is the only role that can grant or revoke institution administrator access.
+2. Verify institution administrators can manage members, departments, courses and student operations, but cannot grant administrator privileges or manage Founder-controlled commercial pricing.
+3. Verify department managers can manage departments and academic operations but cannot manage finance or institution-wide security.
+4. Verify finance managers can access finance and reporting functions but cannot manage academic departments, workforce roles or courses.
+5. Verify instructors, moderators and staff receive only their role-specific capabilities; institution students do not receive workforce-management permissions.
+6. Attempt each protected API with a role lacking its permission. Confirm the server rejects it even if the client UI is manipulated.
+7. Confirm every permission check is evaluated against an active membership in the exact selected institution ID.
+
 ## Gate 1 — Paid assessment
 
 1. Founder opens **Commercial Pricing Catalogue**.
