@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 
 type IncidentUpdate={action:string;created_at:string;actor_name?:string;metadata:Record<string,unknown>};
 type Incident={id:string;title:string;summary:string;severity:"low"|"medium"|"high"|"critical";status:"investigating"|"identified"|"monitoring"|"resolved";impact:string;affected_portals:string[];affected_services:string[];maintenance_id?:string|null;created_at:string;updated_at:string;timeline:IncidentUpdate[]};
@@ -16,6 +16,7 @@ function hoursBetween(start:string,end:string){return Math.max(0,(new Date(end).
 
 export function FounderIncidentCentre({initialIncidents,maintenance}:{initialIncidents:Incident[];maintenance:Maintenance[]}){
  const [incidents,setIncidents]=useState(initialIncidents);
+ useEffect(()=>{let active=true;fetch("/api/founder/control-tower/incidents",{cache:"no-store"}).then(async response=>{const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load incidents.");return data;}).then(data=>{if(active)setIncidents(Array.isArray(data.incidents)?data.incidents:[]);}).catch(error=>{if(active)setError(error instanceof Error?error.message:"Could not load incidents.");});return()=>{active=false};},[]);
  const [title,setTitle]=useState("");const [summary,setSummary]=useState("");const [impact,setImpact]=useState("");
  const [severity,setSeverity]=useState<Incident["severity"]>("high");
  const [affectedPortals,setAffectedPortals]=useState<string[]>(["student"]);
