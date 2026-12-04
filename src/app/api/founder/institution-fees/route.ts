@@ -25,7 +25,8 @@ export async function POST(request: Request) {
     const description = String(body.description ?? "").trim();
     const feeKey = String(body.fee_key ?? name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")).trim();
     const validFeeTypes: string[] = ["onboarding","monthly_platform","annual_platform","service"];
-    if (feeType === "monthly_platform" || feeType === "annual_platform") { return NextResponse.json({ error: "Monthly and annual institution subscription prices are controlled in the Commercial Pricing Catalogue. Approve the matching institution subscription price there." }, { status: 409 }); }\n    if (!name || name.length > 100 || !feeKey || !/^[a-z0-9_]{2,80}$/.test(feeKey) || !validFeeTypes.includes(feeType) || !Number.isFinite(amount) || amount < 0 || amount > 100000000) {
+    if (feeType === "monthly_platform" || feeType === "annual_platform") { return NextResponse.json({ error: "Monthly and annual institution subscription prices are controlled in the Commercial Pricing Catalogue. Approve the matching institution subscription price there." }, { status: 409 }); }
+    if (!name || name.length > 100 || !feeKey || !/^[a-z0-9_]{2,80}$/.test(feeKey) || !validFeeTypes.includes(feeType) || !Number.isFinite(amount) || amount < 0 || amount > 100000000) {
       return NextResponse.json({ error: "Provide a valid fee name, category and non-negative KES amount." }, { status: 400 });
     }
     const db = createSupabaseAdminClient();
