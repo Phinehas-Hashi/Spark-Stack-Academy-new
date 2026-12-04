@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { initiateMpesaStk, normalizeKenyanPhone } from "@/lib/payments/mpesa";
@@ -8,6 +9,8 @@ export const runtime = "nodejs";
 export async function POST(request: Request) {
   try {
     const { profile } = await requireAcademyUser(["student"]);
+    const blocked = await getMaintenanceBlock(profile, "payments", "critical_write");
+    if (blocked) return NextResponse.json({ error: blocked.message, maintenance: blocked }, { status: 503, headers: { "Retry-After": "60" } });
     const body = await request.json() as { courseId?: string; phone?: string; idempotencyKey?: string };
     const courseId = String(body.courseId || "");
     const idempotencyKey = String(body.idempotencyKey || "");
