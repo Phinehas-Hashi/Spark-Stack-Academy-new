@@ -11,6 +11,8 @@ const accessError = (error:unknown) => {
  const message=error instanceof Error?error.message:"";
  if(message==="FORBIDDEN"||message==="INSTITUTION_ACCESS_DENIED"||message==="INSTITUTION_PERMISSION_DENIED")return {status:403,error:"You do not have permission to manage invitations in this workspace."};
  if(message==="INSTITUTION_SELECTION_REQUIRED")return {status:400,error:"Select an institution workspace."};
+ if(message==="UNAUTHENTICATED")return {status:401,error:"Sign in to manage institution invitations."};
+ if(message==="ACCOUNT_NOT_ACTIVE")return {status:403,error:"Your Academy account is not active."};
  return {status:500,error:"The institution invitation service is unavailable."};
 };
 
