@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { requireInstitutionPermission } from "@/lib/institution/permissions";
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
@@ -8,13 +9,10 @@ export async function GET(request: Request) {
     const { profile } = await requireAcademyUser(["institution_owner", "institution_staff"]);
     const institutionId = new URL(request.url).searchParams.get("institutionId") || "";
     if (!/^[0-9a-f-]{36}$/i.test(institutionId)) return NextResponse.json({ error: "Select an institution workspace." }, { status: 400 });
-    const db = createSupabaseAdminClient();
-    const { data: membership } = await db.from("institution_members").select("institution_id,member_role")
-      .eq("profile_id", profile.id).eq("institution_id", institutionId).eq("status", "active").maybeSingle();
-    if (!membership || !["owner", "admin"].includes(membership.member_role)) return NextResponse.json({ error: "Institution finance permission required." }, { status: 403 });
+    const { db } = await requireInstitutionPermission(profile.id, institutionId, "finance.read");
     const { data, error } = await db.from("institution_course_orders")
       .select("id,course_id,student_id,amount_kes,status,provider_reference,created_at,expires_at,settled_at")
-      .eq("institution_id", membership.institution_id).order("created_at", { ascending: false }).limit(100);
+      .eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100);
     if (error) throw error;
     return NextResponse.json({ orders: data || [] });
   } catch { return NextResponse.json({ error: "Institution access could not be verified." }, { status: 403 }); }
