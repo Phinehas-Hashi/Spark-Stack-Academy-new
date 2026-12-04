@@ -7,7 +7,7 @@ import { InstitutionMerchantFinance } from "@/components/institution/Institution
 import { InstitutionInvoiceCheckout } from "@/components/institution/InstitutionInvoiceCheckout";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import { hasInstitutionPermission } from "@/lib/institution/permissions";
+import { hasInstitutionPermission, type InstitutionPermission } from "@/lib/institution/permissions";
 
 const navigation = [
   ["overview", "Overview", "◫"], ["organisation", "Organisation", "▦"],
@@ -43,7 +43,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const db = createSupabaseAdminClient();
   const params = await searchParams;
   const requestedInstitutionId = params.institutionId;
-  const view = navigation.some(item => item[0] === params.view) ? (params.view ?? "overview") : "overview";
+  const requestedView = params.view ?? "overview";
 
   const { data: memberships } = await db.from("institution_members").select("institution_id,member_role,created_at").eq("profile_id", profile.id).eq("status", "active").order("created_at", { ascending: true });
   const membershipRows = memberships ?? [];
@@ -67,6 +67,18 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   }
 
   const activeRole = membership?.member_role ?? "owner";
+  const navPermissions: Partial<Record<string, InstitutionPermission>> = {
+    organisation: "members.read", departments: "departments.read", students: "students.read",
+    staff: "members.read", courses: "courses.read", enrolments: "enrolments.read",
+    finance: "finance.read", reports: "reports.read", communications: "communications.manage",
+    settings: "settings.manage",
+  };
+  const visibleNavigation = navigation.filter(([key]) => {
+    const permission = navPermissions[key];
+    return !permission || (!!membership && hasInstitutionPermission(activeRole, permission));
+  });
+  const view = visibleNavigation.some(item => item[0] === requestedView) ? requestedView : "overview";
+  const currentNav = visibleNavigation.find(item => item[0] === view) ?? navigation[0];
   const [membersResult, coursesResult, enrolmentsResult, invoicesResult, announcementsResult] = await Promise.all([
     membership && hasInstitutionPermission(activeRole, "members.read")
       ? db.from("institution_members").select("profile_id,member_role,status,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100)
@@ -98,7 +110,6 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const outstanding = invoices.filter(i => ["issued","partially_paid","overdue"].includes(i.status)).reduce((sum,i)=>sum+Number(i.total_kes ?? 0),0);
   const activeCourses = courses.filter(c => c.status === "published").length;
   const statusTone = institution.application_status === "approved" ? "bg-[#e8f2e9] text-[#39744a]" : "bg-[#f8f0df] text-[#8d682a]";
-  const currentNav = navigation.find(item => item[0] === view) ?? navigation[0];
 
   let section: ReactNode;
   if (view === "overview") {
@@ -137,12 +148,12 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-[#e8e4dc] bg-[#20211e] text-white lg:flex">
       <div className="border-b border-white/10 px-6 py-6"><div className="flex items-center gap-3"><img src="/brand/academy-mark.svg" alt="" className="h-10 w-10"/><div><p className="text-sm font-semibold tracking-wide">SPARK STACK</p><p className="mt-1 text-[9px] uppercase tracking-[.2em] text-[#aaa99f]">Institution workspace</p></div></div></div>
       <div className="px-5 pb-3 pt-6"><p className="truncate text-sm font-semibold text-[#eeeae0]">{institution.name}</p><p className="mt-1 text-[10px] uppercase tracking-[.15em] text-[#aaa99f]">Organisation console</p></div>
-      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">{navigation.map(([key,label,icon])=><Link key={key} href={key==="overview"?`/institution?institutionId=${institutionId}`:`/institution?view=${key}&institutionId=${institutionId}`} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] transition ${view===key?"bg-[#c4a36a]/15 font-semibold text-[#e2c58d]":"text-[#c4c3bb] hover:bg-white/[.06] hover:text-white"}`}><span className="w-5 text-center text-base">{icon}</span>{label}{view===key&&<span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#d7bb83]"/>}</Link>)}</nav>
+      <nav className="flex-1 space-y-1 overflow-y-auto px-3 py-3">{visibleNavigation.map(([key,label,icon])=><Link key={key} href={key==="overview"?`/institution?institutionId=${institutionId}`:`/institution?view=${key}&institutionId=${institutionId}`} className={`flex items-center gap-3 rounded-xl px-3 py-3 text-[13px] transition ${view===key?"bg-[#c4a36a]/15 font-semibold text-[#e2c58d]":"text-[#c4c3bb] hover:bg-white/[.06] hover:text-white"}`}><span className="w-5 text-center text-base">{icon}</span>{label}{view===key&&<span className="ml-auto h-1.5 w-1.5 rounded-full bg-[#d7bb83]"/>}</Link>)}</nav>
       <div className="grid grid-cols-2 gap-2 px-4 pb-4"><Link href="/help-center" className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-semibold text-white/70 hover:bg-white/5">Help Center</Link><Link href="/faq" className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-semibold text-white/70 hover:bg-white/5">FAQs</Link></div>
       <div className="border-t border-white/10 p-5"><p className="truncate text-xs font-semibold text-[#e7e3d9]">{profile.full_name}</p><p className="mt-1 truncate text-[10px] text-[#9e9d94]">{profile.email}</p><p className="mt-4 text-[9px] text-white/35">Protected institution session</p></div>
     </aside>
     <div className="lg:pl-[264px]"><header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-[#e8e4dc] bg-white/90 px-5 backdrop-blur-xl sm:px-8"><div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#a27e3f]">Spark Stack Academy</p><p className="mt-1 text-sm font-semibold text-[#35362f]">{currentNav[1]}</p></div><div className="flex items-center gap-3"><span className="hidden rounded-full border border-[#e9e4da] px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-[#77766f] sm:inline-flex">Institution account</span>{membershipRows.length>1&&<Link href="/institution" className="text-[10px] font-bold text-[#987638]">Switch workspace</Link>}<div className="grid h-9 w-9 place-items-center rounded-full bg-[#292a25] text-xs font-semibold text-[#e1c58e]">{(profile.full_name||"I").slice(0,1).toUpperCase()}</div></div></header>
-      <main className="mx-auto max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10"><div className="mb-6 flex gap-2 overflow-x-auto pb-2 lg:hidden">{navigation.map(([key,label])=><Link key={key} href={key==="overview"?`/institution?institutionId=${institutionId}`:`/institution?view=${key}&institutionId=${institutionId}`} className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold ${view===key?"bg-[#292a25] text-white":"border border-[#e4dfd5] bg-white text-[#6d6b62]"}`}>{label}</Link>)}</div>{section}<footer className="mt-12 border-t border-[#e8e4dc] pt-5 text-[10px] text-[#99958b]">SPARK STACK ACADEMY · INSTITUTION OPERATIONS · KENYA</footer></main>
+      <main className="mx-auto max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10"><div className="mb-6 flex gap-2 overflow-x-auto pb-2 lg:hidden">{visibleNavigation.map(([key,label])=><Link key={key} href={key==="overview"?`/institution?institutionId=${institutionId}`:`/institution?view=${key}&institutionId=${institutionId}`} className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold ${view===key?"bg-[#292a25] text-white":"border border-[#e4dfd5] bg-white text-[#6d6b62]"}`}>{label}</Link>)}</div>{section}<footer className="mt-12 border-t border-[#e8e4dc] pt-5 text-[10px] text-[#99958b]">SPARK STACK ACADEMY · INSTITUTION OPERATIONS · KENYA</footer></main>
     </div>
   </div>;
 }
