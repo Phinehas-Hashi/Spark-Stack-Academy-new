@@ -50,9 +50,9 @@
 .ssa-locked-link{display:inline-flex;margin-top:22px;padding:11px 17px;border:1px solid rgba(214,183,121,.4);border-radius:10px;color:#e9d5a9;font-size:11px;font-weight:800}
 .ssa-closing-ceremony{position:fixed;z-index:99999;inset:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#25251b 0%,#10120e 58%,#070807 100%);color:#f3e4bf;animation:ssa-closing-fade .35s ease both}
 .ssa-closing-glow{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(214,183,121,.2),transparent 50%);animation:ssa-closing-light 2.4s ease forwards}
-.ssa-closing-door{position:absolute;z-index:2;top:0;bottom:0;width:50.5%;background:linear-gradient(90deg,#171a15,#3c3828 48%,#171a15);border:1px solid rgba(214,183,121,.35);box-shadow:inset 0 0 55px #080907;animation:ssa-door-close 1.35s cubic-bezier(.7,0,.25,1) .15s both}
-.ssa-closing-door-left{left:0;transform-origin:left center;border-right:2px solid #c5a15e}
-.ssa-closing-door-right{right:0;transform-origin:right center;border-left:2px solid #c5a15e}
+.ssa-closing-door{position:absolute;z-index:2;top:0;bottom:0;width:50.5%;background:linear-gradient(90deg,#171a15,#3c3828 48%,#171a15);border:1px solid rgba(214,183,121,.35);box-shadow:inset 0 0 55px #080907;backface-visibility:hidden}
+.ssa-closing-door-left{left:0;transform-origin:left center;border-right:2px solid #c5a15e;transform:perspective(1200px) rotateY(-82deg);animation:ssa-door-close-left 1.35s cubic-bezier(.7,0,.25,1) .15s forwards}
+.ssa-closing-door-right{right:0;transform-origin:right center;border-left:2px solid #c5a15e;transform:perspective(1200px) rotateY(82deg);animation:ssa-door-close-right 1.35s cubic-bezier(.7,0,.25,1) .15s forwards}
 .ssa-closing-panel{position:absolute;inset:5%;border:1px solid rgba(214,183,121,.35);box-shadow:inset 0 0 30px rgba(0,0,0,.65)}
 .ssa-closing-content{position:relative;z-index:3;width:min(90%,540px);text-align:center;opacity:0;animation:ssa-closing-message .5s ease 1.05s forwards}
 .ssa-closing-seal{display:grid;place-items:center;width:78px;height:78px;margin:0 auto 20px;border:2px solid #d6b779;border-radius:50%;color:#e5ca8e;font-family:Georgia,serif;font-size:40px;box-shadow:0 0 28px rgba(214,183,121,.25)}
@@ -60,7 +60,8 @@
 .ssa-closing-content h2{margin:14px 0;font-family:Georgia,serif;font-size:clamp(24px,5vw,38px);font-weight:500;letter-spacing:.02em}
 .ssa-closing-content span{color:#c6c0b1;font-size:13px}
 .ssa-closing-content small{display:block;margin-top:25px;color:#a79c83;font-size:8px;font-weight:800;letter-spacing:.16em}
-@keyframes ssa-door-close{from{transform:perspective(1200px) rotateY(0)}to{transform:perspective(1200px) rotateY(0)}}
+@keyframes ssa-door-close-left{to{transform:perspective(1200px) rotateY(0)}}
+@keyframes ssa-door-close-right{to{transform:perspective(1200px) rotateY(0)}}
 @keyframes ssa-closing-fade{from{opacity:0}to{opacity:1}}
 @keyframes ssa-closing-light{0%{opacity:1}65%{opacity:.45}100%{opacity:.18}}
 @keyframes ssa-closing-message{to{opacity:1}}
