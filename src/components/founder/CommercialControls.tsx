@@ -50,7 +50,7 @@ export function CommercialControls({ initialStreams, initialEvents, institutionF
     <section className="rounded-2xl border border-[#eadfc8] bg-[#fffaf0] p-5">
       <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#98743b]">Institution transaction fee</p><h2 className="mt-1 text-lg font-semibold text-[#292820]">Founder approval required</h2></div><span className="rounded-full border border-amber-200 bg-white px-3 py-1 text-[10px] font-bold text-amber-800">Disabled</span></div>
       <p className="mt-3 text-sm text-[#6f685a]">Current applied rate: {Number(fee.rate_percent ?? 0)}%. Proposed reference rate: {Number(fee.proposed_rate_percent ?? 2)}%. The proposed 2% fee is not approved and cannot be applied to institution transactions.</p>
-      <p className="mt-2 text-[11px] text-[#8b806c]">Institution-owned course proceeds remain payable directly to the institution's configured merchant account. No fee is collected by this control.</p>
+      <p className="mt-2 text-[11px] text-[#8b806c]">Institution-owned course proceeds remain payable directly to the institution&apos;s configured merchant account. No fee is collected by this control.</p>
     </section>
     {grouped.map(group=><section key={group.phase} className="space-y-3">
       <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">{group.phase}</p><h2 className="mt-1 text-xl font-semibold text-[#292820]">{phaseLabels[group.phase]}</h2></div>
