@@ -26,10 +26,10 @@ export default function HomePage() {
       </div>
     </header>
 
-    <section className="relative isolate border-b border-[#e5e0d4] bg-[#f1efe8]">
+    <section className="ssa-landing-hero relative isolate overflow-hidden border-b border-[#e5e0d4] bg-[#f1efe8]"><div className="ssa-landing-hero__image" aria-hidden="true"/>
       <div className="pointer-events-none absolute inset-0 opacity-[.22]" style={{backgroundImage:"linear-gradient(rgba(128,112,80,.12) 1px, transparent 1px),linear-gradient(90deg,rgba(128,112,80,.12) 1px, transparent 1px)",backgroundSize:"54px 54px"}}/>
       <div className="pointer-events-none absolute -right-40 top-[-240px] h-[650px] w-[650px] rounded-full border border-[#d7cbb2]"/>
-      <div className="ssa-container relative grid min-h-[620px] items-center gap-14 py-20 lg:grid-cols-[1.12fr_.88fr] lg:py-24">
+      <div className="ssa-container relative z-10 grid min-h-[620px] items-center gap-14 py-20 lg:grid-cols-[1.12fr_.88fr] lg:py-24">
         <div className="max-w-[660px]">
           <div className="mb-7 inline-flex items-center gap-2 border border-[#d9cfba] bg-[#f8f6ef] px-3 py-2 text-[9px] font-extrabold tracking-[.19em] text-[#8a6c38]"><span className="h-1.5 w-1.5 rounded-full bg-[#b08a4c]"/> SPARK STACK INTERNATIONAL TECH FIRM</div>
           <h1 className="text-[46px] font-semibold leading-[1.04] tracking-[-.055em] sm:text-6xl lg:text-[70px]">Education built for<br/><span className="font-serif font-normal italic text-[#9a7840]">what comes next.</span></h1>

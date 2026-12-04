@@ -42,7 +42,7 @@ export default async function InstructorPage() {
     { label: "Recorded earnings", value: `KSh ${earned.toLocaleString("en-KE")}`, note: "Your 70% instructor share" },
   ];
 
-  return <>
+  return <div className="ssa-dashboard ssa-dashboard-instructor">
     <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
       <InstructorPageHeader
         eyebrow="Teaching command centre"
@@ -129,5 +129,5 @@ export default async function InstructorPage() {
         </div>
       </div>
     </div>
-  </>;
+  </div>;
 }
