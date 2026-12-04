@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, signInWithEmailAndPassword, sendEmailVerification, reload, updateProfile } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
@@ -12,11 +11,12 @@ type FormState = { name:string; legalName:string; registrationNumber:string; ins
 const initial:FormState = { name:"",legalName:"",registrationNumber:"",institutionType:"school",country:"Kenya",region:"",address:"",officialEmail:"",phone:"",website:"",representativeName:"",representativeTitle:"" };
 
 export default function InstitutionApplicationForm() {
-  const router = useRouter();
   const [values,setValues] = useState(initial);
   const [email,setEmail] = useState("");
   const [password,setPassword] = useState("");
-  const [step,setStep] = useState<"account"|"verify"|"application"|"submitted"|"status">("account");\n  const [applicationStatus,setApplicationStatus] = useState("");\n  const [requestedInformation,setRequestedInformation] = useState("");\n  const [trialEndsAt,setTrialEndsAt] = useState("");
+  const [step,setStep] = useState<"account"|"verify"|"application"|"submitted"|"status">("account");
+  const [applicationStatus,setApplicationStatus] = useState("");
+  const [trialEndsAt,setTrialEndsAt] = useState("");
   const [registrationFile,setRegistrationFile] = useState<File|null>(null);
   const [accreditationFile,setAccreditationFile] = useState<File|null>(null);
   const [terms,setTerms] = useState(false);
@@ -112,7 +112,8 @@ export default function InstitutionApplicationForm() {
         </div>
       </>}
       {step==="verify"&&<><h2 className="mt-3 text-3xl font-semibold">Verify your email</h2><p className="mt-3 text-sm leading-7 text-[#77736b]">{notice||"Open the verification link sent to your email address."}</p><button disabled={busy} onClick={confirmEmail} className="ssa-button mt-6 w-full">{busy?"Checking verification…":"I've verified my email"}</button><p className="mt-4 text-xs text-[#8a867c]">If the link has expired, sign in again and request a new verification email.</p></>}
-      {step==="status"&&<div className="mt-8 rounded-2xl border border-[#e5ddcc] bg-[#fbf8f0] p-6"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#987638]">Application status</p><h2 className="mt-3 text-2xl font-semibold text-[#222]">{applicationStatus==="approved"?"Institution approved":applicationStatus==="rejected"?"Application not approved":applicationStatus==="under_review"?"Application under review":"Application received"}</h2><p className="mt-3 text-sm leading-6 text-[#716c62]">{applicationStatus==="approved"?"Your institution workspace has been approved. Your 14-day trial details are available in the institution portal.":applicationStatus==="rejected"?"The Academy has not approved this application. Contact support if you need clarification.":"The Academy review team will notify your owner account when the status changes."}</p><p className="mt-5 rounded-xl bg-white p-4 font-mono text-lg font-bold tracking-wide text-[#292a25]">{reference || "Application reference pending"}</p>{trialEndsAt&&<p className="mt-3 text-xs text-[#716c62]">Trial ends {new Date(trialEndsAt).toLocaleDateString("en-KE")}</p>}<Link href="/institution" className="mt-6 inline-flex rounded-xl bg-[#292a25] px-5 py-3 text-sm font-semibold text-white">Open institution portal</Link></div>}\n      {step==="application"&&<><h2 className="mt-3 text-3xl font-semibold">Institution details</h2><p className="mt-2 text-sm leading-6 text-[#77736b]">Provide accurate legal and contact information. Your application remains private while under review.</p>
+      {step==="status"&&<div className="mt-8 rounded-2xl border border-[#e5ddcc] bg-[#fbf8f0] p-6"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#987638]">Application status</p><h2 className="mt-3 text-2xl font-semibold text-[#222]">{applicationStatus==="approved"?"Institution approved":applicationStatus==="rejected"?"Application not approved":applicationStatus==="under_review"?"Application under review":"Application received"}</h2><p className="mt-3 text-sm leading-6 text-[#716c62]">{applicationStatus==="approved"?"Your institution workspace has been approved. Your 14-day trial details are available in the institution portal.":applicationStatus==="rejected"?"The Academy has not approved this application. Contact support if you need clarification.":"The Academy review team will notify your owner account when the status changes."}</p><p className="mt-5 rounded-xl bg-white p-4 font-mono text-lg font-bold tracking-wide text-[#292a25]">{reference || "Application reference pending"}</p>{trialEndsAt&&<p className="mt-3 text-xs text-[#716c62]">Trial ends {new Date(trialEndsAt).toLocaleDateString("en-KE")}</p>}<Link href="/institution" className="mt-6 inline-flex rounded-xl bg-[#292a25] px-5 py-3 text-sm font-semibold text-white">Open institution portal</Link></div>}
+      {step==="application"&&<><h2 className="mt-3 text-3xl font-semibold">Institution details</h2><p className="mt-2 text-sm leading-6 text-[#77736b]">Provide accurate legal and contact information. Your application remains private while under review.</p>
         <form onSubmit={submitApplication} className="mt-7 space-y-5">
           <div className="grid gap-4 sm:grid-cols-2">{field("name","Institution / trading name","Name used publicly")}{field("legalName","Registered legal name","Name on registration certificate")}</div>
           <div className="grid gap-4 sm:grid-cols-2">{field("registrationNumber","Registration / licence number","Official registration number")}<label className={labelClass}>Institution type<select value={values.institutionType} onChange={e=>change("institutionType",e.target.value)} className={inputClass}><option value="school">School</option><option value="college">College</option><option value="university">University</option><option value="training_centre">Training centre</option><option value="corporate">Corporate training provider</option><option value="nonprofit">Non-profit / NGO</option><option value="other">Other</option></select></label></div>
