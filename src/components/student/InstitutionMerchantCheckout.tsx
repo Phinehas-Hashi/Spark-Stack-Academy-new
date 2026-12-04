@@ -2,7 +2,6 @@
 import { useState } from "react";
 type Checkout = { order: { id: string; amount_kes: number; status: string; expires_at: string }; settlement: { recipient: string; provider: string; accountType: string; merchantNumber: string; accountReference: string | null; amountKes: number; paymentReference: string; instructions: string }; note: string };
 export function InstitutionMerchantCheckout({ courseId, institutionName }: { courseId: string; institutionName: string }) {
-  const [phone, setPhone] = useState("");
   const [checkout, setCheckout] = useState<Checkout | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
