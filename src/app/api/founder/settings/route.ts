@@ -7,7 +7,7 @@ export const dynamic="force-dynamic";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const sectionKeys=new Set<string>(FOUNDER_CONFIG_SECTIONS.map(section=>section.key));
 const sensitiveKeys=new Set<string>(FOUNDER_CONFIG_SECTIONS.filter(section=>section.sensitive).map(section=>section.key));
-function fail(error:unknown){const message=error instanceof Error?error.message:"";return NextResponse.json({error:message==="UNAUTHENTICATED"?"Sign in with the Founder account.":"Founder settings access is unavailable."},{status:message==="UNAUTHENTICATED"?401:403});}
+function fail(error:unknown){const message=error instanceof Error?error.message:"";const status=message==="UNAUTHENTICATED"?401:message==="FORBIDDEN"?403:500;return NextResponse.json({error:status===401?"Sign in with the Founder account.":status===403?"Founder authorization is required.":"Founder settings service is temporarily unavailable."},{status});}
 async function founder(){return requireAcademyUser(["founder"]);}
 async function audit(db:ReturnType<typeof createSupabaseAdminClient>,actor:string,action:string,resource:string,id:string,metadata:Record<string,unknown>={}){
  const {error}=await db.from("audit_logs").insert({actor_profile_id:actor,action,resource_type:resource,resource_id:id,metadata});
@@ -106,10 +106,10 @@ export async function POST(request:Request){
   }
   if(action==="restore_snapshot"){
    const snapshotId=String(body.snapshotId??"");const reason=String(body.reason??"").trim();
-   if(!uuid.test(snapshotId)||reason.length<10||reason.length>500)return NextResponse.json({error:"Select a snapshot and provide a restore reason of at least 10 characters."},{status:400});
+   if(!uuid.test(snapshotId)||reason.length<10||reason.length>500)return NextResponse.json({error:"Select a snapshot and provide a restore reason between 10 and 500 characters."},{status:400});
    const {data:snapshot,error}=await db.from("founder_configuration_snapshots").select("snapshot,label").eq("id",snapshotId).maybeSingle();
    if(error)throw error;if(!snapshot)return NextResponse.json({error:"Snapshot not found."},{status:404});
-   const {data,error:insertError}=await db.from("founder_configuration_change_requests").insert({config_key:"*",proposed_value:snapshot.snapshot,reason:"Snapshot restore: "+reason,requested_by:profile.id}).select("id").single();
+   const {data,error:insertError}=await db.from("founder_configuration_change_requests").insert({config_key:"*",proposed_value:snapshot.snapshot,reason,requested_by:profile.id}).select("id").single();
    if(insertError)throw insertError;
    await audit(db,profile.id,"founder_configuration_restore_requested","founder_configuration_change_requests",data.id,{snapshot_id:snapshotId,label:snapshot.label});
    return NextResponse.json({success:true,pendingApproval:true,requestId:data.id,message:"Snapshot restoration submitted for explicit approval."},{status:202});
