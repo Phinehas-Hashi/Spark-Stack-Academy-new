@@ -114,7 +114,7 @@ export function StudentShell({ children, name, avatarUrl }: { children: ReactNod
         </div>
         <div className="h-px bg-gradient-to-r from-transparent via-[#d7b66f]/50 to-transparent"/>
       </header>
-      <AcademyMaintenanceBanner portal="student"/>
+      <AcademyMaintenanceBanner/>
       <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 sm:py-8 xl:px-9 xl:py-9">{children}</div>
     </main>
   </div>;
