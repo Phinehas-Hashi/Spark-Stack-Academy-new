@@ -91,3 +91,31 @@ This implementation does not activate any revenue stream, pricing configuration 
 - Certificate verification and replacement have catalogue entries but do not yet have their own customer-facing checkout or verification API.
 - Assessment retake catalogue pricing is reserved but the current access grant uses the standard assessment or proctored-exam price selected by the quiz.
 - Production payment testing remains blocked until M-Pesa credentials, callback verification and Founder stream activation are completed.
+
+
+## Institution subscriptions and direct merchant settlement — December 2026
+
+- Added institution subscription records with monthly/annual plan snapshots, trial state, billing period, next billing date and last successful payment.
+- Added Founder-controlled catalogue keys for monthly and annual institution subscriptions. Approving either price synchronizes the invoice fee catalogue; the legacy fee editor cannot override recurring subscription rates.
+- Institution applications start the 14-day trial at provisional onboarding. Approval preserves the trial state; paid subscription callback moves the account to current.
+- Founder billing invoices snapshot the approved subscription line amount and billing period. Institution owners/administrators can initiate M-Pesa payment against an issued invoice. The verified callback checks invoice ownership, outstanding amount and institution billing authority before recording the payment, activating the subscription and posting Academy subscription revenue.
+- Added institution merchant account registration for M-Pesa Paybill/Till details. Founder verification is required before the details can be used for course checkout.
+- Institution-owned course checkout creates an order and displays the institution's verified merchant details and exact amount. The learner pays the institution merchant directly; no Academy payment transaction or Academy clearing/revenue journal is created for that sale.
+- Institution finance owners/administrators reconcile the merchant receipt and exact amount against their own merchant statement. Confirmation activates the institution enrolment and is audited. Merchant credentials are not stored by the Academy.
+- Institution fee changes are recorded in append-only fee history. Merchant verification, subscription billing and institution order reconciliation are tenant-scoped to an explicit institution ID.
+
+## Refunds, reversals and instructor payouts — December 2026
+
+- Students can request a full or partial refund against their own successful KES payment. The database locks the original payment and reserves outstanding refund requests so cumulative requests cannot exceed the original payment amount.
+- Founder finance can approve/reject refund requests and record a provider reference after the external refund has been sent. Completion creates a separate refund transaction and balanced, append-only financial journal entries; original payment and ledger rows are not edited.
+- Course refunds allocate the reversal between Academy revenue and the instructor share using the original payment split. If the instructor share was already paid, the accounting records an instructor recovery receivable and reduces future available earnings. A fully refunded course enrolment is marked refunded.
+- Instructor payout requests are created atomically from settled instructor earnings, less refund adjustments and all reserved/paid payout requests. Advisory transaction locking prevents concurrent requests from reserving the same earnings.
+- Founder payout controls support approval, rejection, processing and reconciliation of a completed provider transfer. A confirmed payout creates a payout transaction and debits instructor payable while crediting provider clearing.
+- Refund and payout events, instructor refund adjustments and fee history are append-only. Financial journal entries remain append-only.
+
+### Operational launch gates
+
+- Institution subscription M-Pesa checkout remains blocked until the Founder activates the `institution_subscriptions` revenue stream and M-Pesa is enabled for the current environment.
+- Institution-owned course payments are paid directly to the institution merchant. The current reconciliation step is institution finance confirmation against its merchant statement; automated merchant callbacks/provider APIs are not connected yet.
+- Refunds and instructor payouts are accounted for only after a provider reference is supplied. Automated M-Pesa B2C payout and provider refund APIs are not connected yet. No money is transferred by the Founder review UI.
+- No institution accounts, merchant accounts, subscriptions, institution orders, refund requests or payout events existed in the database at the time of this implementation. No commercial prices or revenue streams were activated by this work.
