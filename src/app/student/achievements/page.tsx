@@ -1,8 +1,9 @@
 import { Trophy, Star, Medal, Flame, BookOpenCheck, LockKeyhole } from "lucide-react";
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
+import type { LucideIcon } from "lucide-react";
 const LEVEL_XP=250;
-const milestones=[{name:"First Steps",detail:"Earn 50 XP",threshold:50,icon:Star},{name:"Learning Rhythm",detail:"Record 5 reward events",events:5,icon:Flame},{name:"Momentum",detail:"Reach 250 XP",threshold:250,icon:Medal},{name:"Dedicated Scholar",detail:"Reach 1,000 XP",threshold:1000,icon:BookOpenCheck}];
+const milestones: {name:string;detail:string;threshold?:number;events?:number;icon:LucideIcon}[]=[{name:"First Steps",detail:"Earn 50 XP",threshold:50,icon:Star},{name:"Learning Rhythm",detail:"Record 5 reward events",events:5,icon:Flame},{name:"Momentum",detail:"Reach 250 XP",threshold:250,icon:Medal},{name:"Dedicated Scholar",detail:"Reach 1,000 XP",threshold:1000,icon:BookOpenCheck}];
 export default async function AchievementsPage(){
  const {db,profile}=await getStudentData();
  const {data,error}=await db.from("student_reward_ledger").select("id,event_key,points,source_type,created_at").eq("student_id",profile.id).order("created_at",{ascending:false});
