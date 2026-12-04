@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
+import { requireInstitutionPermission } from "@/lib/institution/permissions";
 export const runtime = "nodejs";
 
 async function institutionContext(institutionId: string) {
@@ -18,10 +19,14 @@ async function institutionContext(institutionId: string) {
 export async function GET(request: Request) {
   try {
     const institutionId = new URL(request.url).searchParams.get("institutionId") || "";
-    const { db, membership } = await institutionContext(institutionId);
+    const { db } = await requireInstitutionPermission(
+      (await requireAcademyUser(["institution_owner", "institution_staff"])).profile.id,
+      institutionId,
+      "finance.read",
+    );
     const { data, error } = await db.from("institution_merchant_accounts")
       .select("id,provider,account_type,merchant_name,merchant_number,account_reference,status,verification_note,verified_at,created_at")
-      .eq("institution_id", membership.institution_id).order("created_at", { ascending: false });
+      .eq("institution_id", institutionId).order("created_at", { ascending: false });
     if (error) throw error;
     return NextResponse.json({ accounts: data || [] });
   } catch (error) {
