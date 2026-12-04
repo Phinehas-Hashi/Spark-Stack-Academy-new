@@ -10,7 +10,7 @@ export async function POST(request:Request){
   const token=String(body.token||"");
   if(!/^[A-Za-z0-9_-]{40,60}$/.test(token))return NextResponse.json({error:"This invitation link is invalid."},{status:400});
   const email=identity.email?.trim().toLowerCase();
-  if(!email||email!==profile.email?.trim().toLowerCase())return NextResponse.json({error:"Your verified sign-in email could not be confirmed."},{status:403});
+  if(identity.email_verified!==true||!email||email!==profile.email?.trim().toLowerCase())return NextResponse.json({error:"Verify your Academy email address and sign in with the invited account."},{status:403});
   const tokenHash=createHash("sha256").update(token).digest("hex");
   const db=createSupabaseAdminClient();
   const {data,error}=await db.rpc("accept_institution_invitation",{p_token_hash:tokenHash,p_profile_id:profile.id,p_email:email});
@@ -19,6 +19,7 @@ export async function POST(request:Request){
   const messages:Record<string,string>={
    invalid_token:"This invitation link is invalid.",
    already_accepted:"This invitation has already been accepted.",
+   already_member:"Your account is already an active member of this institution.",
    revoked:"This invitation was revoked by the institution.",
    expired:"This invitation has expired. Ask the institution owner for a new one.",
    email_mismatch:"Sign in with the exact email address that received this invitation.",
