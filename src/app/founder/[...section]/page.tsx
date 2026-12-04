@@ -7,6 +7,7 @@ import { InstitutionInvoiceManager } from "@/components/founder/InstitutionInvoi
 import { FounderIntelligence } from "@/components/founder/FounderIntelligence";
 import { FounderInvitationList } from "@/components/founder/FounderInvitationList";
 import { FounderControlTower } from "@/components/founder/FounderControlTower";
+import { FounderIncidentCentre } from "@/components/founder/FounderIncidentCentre";
 import { requireAcademyRole } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import Link from "next/link";
@@ -108,7 +109,7 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
   const grouped=new Map<string,typeof jobs>();
   for(const job of jobs??[]){const list=grouped.get(job.maintenance_id)??[];list.push(job);grouped.set(job.maintenance_id,list);}
   const initialEvents=(events??[]).map(event=>({...event,jobs:grouped.get(event.id)??[]}));
-  return <FounderControlTower initialEvents={initialEvents}/>;
+  return <div className="space-y-8"><FounderControlTower initialEvents={initialEvents}/><FounderIncidentCentre initialIncidents={[]} maintenance={initialEvents.map(event=>({id:event.id,title:event.title,status:event.status,starts_at:event.starts_at,ends_at:event.ends_at,scope:event.scope,mode:event.mode}))}/></div>;
  }
  if(key==="settings")return <FounderProfileSettings fullName={profile.full_name||"Founder"} email={profile.email}/>;
  if(key==="platform-settings"||key==="monetization"){
