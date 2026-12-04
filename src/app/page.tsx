@@ -12,7 +12,7 @@ const principles = [
   ["Accountable by design", "Clear account controls, payment records and learner support pathways."],
 ];
 export default function HomePage() {
-  return <main className="min-h-screen overflow-hidden bg-[#f7f6f2] text-[#171915]">
+  return <main className="min-h-screen overflow-hidden bg-[#f7f6f2] text-[#171915]"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@type":"EducationalOrganization","name":"Spark Stack Academy","parentOrganization":{"@type":"Organization","name":"Spark Stack International Tech Firm"},"description":"A connected learning ecosystem for learners, educators and institutions.","url":(process.env.NEXT_PUBLIC_SITE_URL||"https://spark-stack-academy-new-emv9.vercel.app"),"sameAs":[],"areaServed":["Kenya","Worldwide"],"availableLanguage":["English"]})}}/>
     <header className="relative z-20 border-b border-[#e7e3d9] bg-[#fbfaf7]">
       <div className="ssa-container flex h-[78px] items-center justify-between gap-5">
         <Link href="/" aria-label="Spark Stack Academy home" className="flex shrink-0 items-center gap-3">
