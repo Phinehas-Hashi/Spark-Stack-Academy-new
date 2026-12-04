@@ -4,7 +4,8 @@ import { BookOpen, Clock3, GraduationCap } from "lucide-react";
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
 import { MpesaCheckout } from "@/components/student/mpesa-checkout";
-import { CourseReviewPanel } from "@/components/student/CourseReviewPanel";\nimport { InstitutionMerchantCheckout } from "@/components/student/InstitutionMerchantCheckout";
+import { CourseReviewPanel } from "@/components/student/CourseReviewPanel";
+import { InstitutionMerchantCheckout } from "@/components/student/InstitutionMerchantCheckout";
 
 export default async function CourseDetailsPage({searchParams}:{searchParams:Promise<{courseId?:string;error?:string}>}) {
   const {courseId,error}=await searchParams;
