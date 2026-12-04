@@ -48,7 +48,7 @@ export async function PATCH(request: Request) {
   let enabled = false;
   let approvedBy = current.approved_by;
   let approvedAt = current.approved_at;
-  let eventType: string = action;
+  let eventType: string = String(action);
 
   if (action === "approve") {
     if (current.status === "active") return NextResponse.json({ error: "Pause the stream before changing its approval." }, { status: 409 });
