@@ -14,11 +14,10 @@ export async function POST(request:Request){
   if(!/^[0-9a-f-]{36}$/i.test(quizId)||!/^[0-9a-f-]{36}$/i.test(key))return NextResponse.json({error:"Invalid assessment checkout."},{status:400});
   let phone:string;try{phone=normalizeKenyanPhone(String(body.phone||""));}catch{return NextResponse.json({error:"Enter a valid Kenyan M-Pesa number."},{status:400});}
   const db=createSupabaseAdminClient();
-  const [{data:quiz},{data:stream,error:streamError},{data:providerSetting},{data:enrollment},{data:prior}] = await Promise.all([
+  const [{data:quiz},{data:stream,error:streamError},{data:providerSetting},{data:prior}] = await Promise.all([
    db.from("quizzes").select("id,title,course_id,is_paid,pricing_key,status").eq("id",quizId).eq("status","published").maybeSingle(),
    db.from("commercial_revenue_streams").select("status,enabled").eq("stream_key","assessments_examinations").maybeSingle(),
    db.from("commercial_settings").select("value").eq("setting_key","payment_providers").maybeSingle(),
-   db.from("enrollments").select("id").eq("student_id",profile.id).eq("course_id",(body as {courseId?:string}).courseId||"00000000-0000-0000-0000-000000000000").maybeSingle(),
    db.from("payment_transactions").select("id,status,provider_checkout_id").eq("idempotency_key",key).eq("payer_id",profile.id).maybeSingle()
   ]);
   if(!quiz||!quiz.is_paid||!quiz.pricing_key)return NextResponse.json({error:"This assessment is not configured for paid access."},{status:409});
