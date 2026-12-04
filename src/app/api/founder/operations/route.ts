@@ -36,17 +36,6 @@ export async function POST(request:Request){
    await audit(db,actor,"founder_commission_updated","commercial_settings","marketplace_commission",{previous_rate:previous?.rate??null,new_rate:percent/100});
    return NextResponse.json({ok:true,message:"Marketplace commission updated."});
   }
-  if(action==="admin-grant-by-email"){
-   const email=String(body.email??"").trim().toLowerCase();
-   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return NextResponse.json({error:"Enter a valid existing Academy account email."},{status:400});
-   const {data:target,error:lookup}=await db.from("profiles").select("id,role,account_status,email").eq("email",email).maybeSingle();
-   if(lookup||!target)return NextResponse.json({error:"No Academy profile exists for this email. The person must register first."},{status:404});
-   if(target.role==="founder"||target.id===actor)return NextResponse.json({error:"Founder access cannot be changed here."},{status:403});
-   if(target.account_status!=="active")return NextResponse.json({error:"Only active Academy accounts can be granted administrator access."},{status:409});
-   const {error}=await db.from("profiles").update({role:"admin",updated_at:new Date().toISOString()}).eq("id",target.id);
-   if(error)throw error;await audit(db,actor,"founder_admin_granted","profiles",target.id,{email:target.email,previous_role:target.role});
-   return NextResponse.json({ok:true,message:"Administrator access granted to the existing account."});
-  }
   if(action==="account-status"||action==="admin-role"){
    if(!uuid.test(id))return NextResponse.json({error:"Select a valid account."},{status:400});
    const {data:target,error:lookup}=await db.from("profiles").select("id,role,account_status,email").eq("id",id).maybeSingle();
@@ -60,12 +49,6 @@ export async function POST(request:Request){
     return NextResponse.json({ok:true,message:"Account status updated."});
    }
    const requestedRole=String(body.value??"");
-   if(requestedRole==="admin"){
-    if(target.role==="admin")return NextResponse.json({error:"This account is already an administrator."},{status:409});
-    const {error}=await db.from("profiles").update({role:"admin",updated_at:new Date().toISOString()}).eq("id",id);
-    if(error)throw error;await audit(db,actor,"founder_admin_granted","profiles",id,{email:target.email,previous_role:target.role});
-    return NextResponse.json({ok:true,message:"Administrator access granted."});
-   }
    if(requestedRole!=="student"||target.role!=="admin")return NextResponse.json({error:"Unsupported administrator role change."},{status:400});
    const {data:grant}=await db.from("audit_logs").select("metadata").eq("action","founder_admin_granted").eq("resource_type","profiles").eq("resource_id",id).order("created_at",{ascending:false}).limit(1).maybeSingle();
    const metadata=grant?.metadata as {previous_role?:string}|null;
