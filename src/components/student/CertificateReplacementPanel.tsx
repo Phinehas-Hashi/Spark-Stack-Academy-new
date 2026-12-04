@@ -18,9 +18,9 @@ export function CertificateReplacementPanel({ certificateId, amountKes, canCheck
   }catch(e){setError(e instanceof Error?e.message:"Could not submit replacement request.");}
   finally{setBusy(false);}
  }
- if(request?.status==="completed")return <p className="mt-3 text-[10px] font-semibold text-emerald-700">Replacement completed. Your current certificate is available above.</p>;
+
  return <div className="mt-4 border-t border-[#eeeae2] pt-4">
-  <p className="text-xs font-semibold">Need a replacement?</p>
+  <p className="text-xs font-semibold">{request?.status==="completed"?"Request another replacement":"Need a replacement?"}</p>{request?.status==="completed"&&<p className="mt-2 text-[10px] text-emerald-700">Your previous replacement is complete. You can submit another request if needed.</p>}
   {request?.status==="requested"?<div className="mt-2"><p className="text-[10px] text-[#77736b]">Replacement request submitted. The new certificate will be issued after payment confirmation.</p>
    {canCheckout?<MpesaPaidServiceCheckout serviceType="certificate_replacement" itemId={request.id} amountKes={amountKes} successHref="/student/certificates" label="replacement certificate"/>:<p className="mt-2 text-[10px] text-[#898377]">Replacement checkout is awaiting Founder approval and activation.</p>}
   </div>:<form onSubmit={submit} className="mt-2 space-y-2">
