@@ -2,12 +2,76 @@ import "server-only";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-export async function PortalMaintenanceGate({portal,role,children}:{portal:"student"|"instructor"|"admin"|"founder"|"institution";role:string;children:ReactNode}){
- if(role==="founder")return children;
- const now=new Date().toISOString(),db=createSupabaseAdminClient();
- const {data,error}=await db.from("maintenance_windows").select("id,title,description,mode,starts_at,ends_at,scope,target_portals").in("status",["scheduled","active"]).eq("mode","maintenance").lte("starts_at",now).gt("ends_at",now).order("starts_at",{ascending:true}).limit(50);
- if(error){console.error("Portal maintenance gate lookup failed:",error.message);return children;}
- const event=(data??[]).find(x=>x.scope==="platform"||(x.scope==="portals"&&(x.target_portals??[]).includes(portal)));
- if(!event)return children;
- return <main className="flex min-h-[70vh] items-center justify-center bg-[#f6f5f1] px-5 py-16"><section className="w-full max-w-xl rounded-3xl border border-[#e8ddc8] bg-white p-8 text-center shadow-[0_20px_70px_rgba(35,30,20,.07)]"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f8f1e3] text-[#98763c]"><span className="text-2xl">⏳</span></div><p className="mt-5 text-[10px] font-extrabold uppercase tracking-[.2em] text-[#98763c]">Spark Stack Academy · Maintenance</p><h1 className="mt-3 text-2xl font-bold tracking-tight text-[#25241f]">{event.title}</h1><p className="mt-3 text-sm leading-6 text-[#77736b]">{event.description||"This portal is temporarily unavailable while scheduled maintenance is in progress."}</p><p className="mt-5 rounded-xl bg-[#fbf8f0] px-4 py-3 text-xs font-semibold text-[#806b45]">Expected restoration: {new Intl.DateTimeFormat("en-KE",{dateStyle:"medium",timeStyle:"short",timeZone:"Africa/Nairobi"}).format(new Date(event.ends_at))} EAT</p><Link href="/notifications" className="mt-6 inline-flex rounded-xl bg-[#24241f] px-5 py-3 text-xs font-bold text-white">View Academy updates</Link></section></main>;
+
+type Portal = "student" | "instructor" | "admin" | "founder" | "institution";
+
+function LockedAcademyDoor({ title, message, endsAt, security = false }: {
+  title: string; message: string; endsAt?: string; security?: boolean;
+}) {
+  const restoration = endsAt
+    ? new Intl.DateTimeFormat("en-KE", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Africa/Nairobi",
+      }).format(new Date(endsAt)) + " EAT"
+    : null;
+
+  return (
+    <main className="ssa-locked-screen">
+      <section className="ssa-locked-card" aria-labelledby="ssa-lock-title">
+        <div className="ssa-locked-door" aria-hidden="true">
+          <div className="ssa-locked-door-panel"><span className="ssa-locked-emblem">S</span><span className="ssa-locked-handle" /></div>
+          <span className="ssa-locked-bolt ssa-locked-bolt-top" />
+          <span className="ssa-locked-bolt ssa-locked-bolt-bottom" />
+        </div>
+        <p className="ssa-locked-kicker">SPARK STACK INTERNATIONAL TECH FIRM</p>
+        <p className="ssa-locked-label">{security ? "PROTECTIVE ACCESS LOCK" : "OFFICIAL ACADEMY NOTICE"}</p>
+        <h1 id="ssa-lock-title">{title}</h1>
+        <p className="ssa-locked-message">{message}</p>
+        {restoration && <p className="ssa-locked-restoration">EXPECTED RESTORATION · {restoration}</p>}
+        <p className="ssa-locked-foot">SPARK STACK ACADEMY <span>•</span> LEARN. CONNECT. BUILD. WORK. PAY. LAUNCH.</p>
+        <Link href="/notifications" className="ssa-locked-link">View Academy updates</Link>
+      </section>
+    </main>
+  );
+}
+
+export async function PortalMaintenanceGate({
+  portal, role, children,
+}: { portal: Portal; role: string; children: ReactNode }) {
+  if (role === "founder") return children;
+
+  try {
+    const now = new Date().toISOString();
+    const db = createSupabaseAdminClient();
+    const { data, error } = await db
+      .from("maintenance_windows")
+      .select("id,title,description,mode,starts_at,ends_at,scope,target_portals")
+      .in("status", ["scheduled", "active"])
+      .eq("mode", "maintenance")
+      .lte("starts_at", now)
+      .gt("ends_at", now)
+      .order("starts_at", { ascending: true })
+      .limit(50);
+
+    if (error) throw error;
+    const event = (data ?? []).find((item) =>
+      item.scope === "platform" ||
+      (item.scope === "portals" && (item.target_portals ?? []).includes(portal))
+    );
+    if (!event) return children;
+
+    return <LockedAcademyDoor
+      title={event.title}
+      message={event.description || "This portal is temporarily closed while scheduled maintenance is in progress."}
+      endsAt={event.ends_at}
+    />;
+  } catch (error) {
+    console.error("Portal maintenance gate failed closed:", error);
+    return <LockedAcademyDoor
+      title="Portal access temporarily secured"
+      message="The Academy access-control service could not be reached. This portal has been locked temporarily to protect Academy accounts and data. Please check Academy updates shortly."
+      security
+    />;
+  }
 }
