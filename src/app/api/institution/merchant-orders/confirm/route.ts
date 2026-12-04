@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
+import { requireInstitutionPermission } from "@/lib/institution/permissions";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
@@ -18,10 +19,7 @@ export async function POST(request: Request) {
         reference.length < 5 || reference.length > 80 || !Number.isFinite(amount) || amount <= 0) {
       return NextResponse.json({ error: "Provide the institution, order, M-Pesa receipt reference and exact amount received." }, { status: 400 });
     }
-    const db = createSupabaseAdminClient();
-    const { data: member } = await db.from("institution_members").select("institution_id,member_role")
-      .eq("profile_id", profile.id).eq("institution_id", institutionId).eq("status", "active").maybeSingle();
-    if (!member || !["owner", "admin"].includes(member.member_role)) return NextResponse.json({ error: "Institution finance permission required." }, { status: 403 });
+    const { db } = await requireInstitutionPermission(profile.id, institutionId, "finance.manage");
     const { data: order } = await db.from("institution_course_orders").select("id,institution_id,status,amount_kes")
       .eq("id", orderId).eq("institution_id", institutionId).maybeSingle();
     if (!order) return NextResponse.json({ error: "Order not found in this institution." }, { status: 404 });
