@@ -6,6 +6,7 @@ import { FounderProfileSettings } from "@/components/founder/FounderProfileSetti
 import { InstitutionInvoiceManager } from "@/components/founder/InstitutionInvoiceManager";
 import { FounderIntelligence } from "@/components/founder/FounderIntelligence";
 import { FounderInvitationList } from "@/components/founder/FounderInvitationList";
+import { FounderControlTower } from "@/components/founder/FounderControlTower";
 import { requireAcademyRole } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import Link from "next/link";
@@ -13,6 +14,7 @@ import Link from "next/link";
 export const dynamic="force-dynamic";
 const pages:Record<string,{title:string;description:string;group:string}>={
  "command-center":{title:"Platform Command Center",description:"Monitor platform activity and operational priorities.",group:"Command"},
+ "control-tower":{title:"Control Tower",description:"Schedule portal and service maintenance, coordinate notifications and review operational windows.",group:"Command"},
  "messages":{title:"Founder Messages",description:"Review platform communications and executive correspondence.",group:"Command"},
  "reports":{title:"Critical Reports",description:"Triage support cases and unresolved operational issues.",group:"Command"},
  "spark-ai":{title:"Spark AI",description:"Founder intelligence and assisted platform analysis.",group:"Intelligence"},
@@ -96,6 +98,17 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
    return <FounderIntelligence section="spark-ai" metrics={metrics} insights={insightList} generatedAt={new Date().toISOString()}/>;
   }
   return <FounderIntelligence section="command-center" metrics={[...metrics,{label:"Urgent cases",value:urgentTickets.length},{label:"Payout value awaiting review",value:"KSh "+pendingPayouts.toLocaleString("en-KE")}]} insights={signals} generatedAt={new Date().toISOString()}/>;
+ }
+ if(key==="control-tower"){
+  const [{data:events,error:eventsError},{data:jobs,error:jobsError}]=await Promise.all([
+   db.from("maintenance_windows").select("*").order("created_at",{ascending:false}).limit(100),
+   db.from("maintenance_notification_jobs").select("id,maintenance_id,event_key,scheduled_for,status").order("scheduled_for",{ascending:false}).limit(500)
+  ]);
+  if(eventsError||jobsError)return <main className="rounded-2xl border border-[#e9e5dc] bg-white p-8"><h1 className="text-xl font-semibold">Control Tower unavailable</h1><p className="mt-2 text-sm text-[#77736b]">The maintenance records could not be loaded. Check the database migration and try again.</p></main>;
+  const grouped=new Map<string,typeof jobs>();
+  for(const job of jobs??[]){const list=grouped.get(job.maintenance_id)??[];list.push(job);grouped.set(job.maintenance_id,list);}
+  const initialEvents=(events??[]).map(event=>({...event,jobs:grouped.get(event.id)??[]}));
+  return <FounderControlTower initialEvents={initialEvents}/>;
  }
  if(key==="settings")return <FounderProfileSettings fullName={profile.full_name||"Founder"} email={profile.email}/>;
  if(key==="platform-settings"||key==="monetization"){
