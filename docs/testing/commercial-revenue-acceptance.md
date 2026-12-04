@@ -21,6 +21,18 @@ Use the sandbox environment first. Never use production M-Pesa credentials for a
 7. Confirm an owner can assign institution administrator access, while an institution administrator cannot assign another administrator or approve Academy verification.
 8. Confirm document review links are short-lived signed URLs and application evidence has no public URL.
 
+## Gate 6 — Institution workforce invitations
+
+1. As an approved institution owner, create an invitation for an existing active Academy instructor, staff account, moderator, administrator or student. Confirm the invitation is tied to the selected institution and email.
+2. Confirm only the institution owner can invite an institution administrator. Institution admins may invite other permitted roles but cannot grant administrator access.
+3. Confirm a second pending invitation to the same email replaces and revokes the previous link, regardless of the selected role.
+4. Open the invitation link while signed out. Sign in in a separate tab with the invited account, verify its email, then accept the invitation.
+5. Confirm a mismatched email, unverified email, expired token, revoked token, wrong Academy account type and already-active member are rejected.
+6. Confirm acceptance is single-use and commits the membership activation, audit event and inviter notification in one database transaction.
+7. Confirm a non-member, suspended member, institution student or instructor cannot create, list or revoke workforce invitations.
+8. Confirm the invite token is stored only as a SHA-256 hash, is never returned in invitation listings, and expires after seven days.
+9. Confirm no email is claimed to have been sent. Until an email provider is integrated, the authorised inviter must share the generated link securely.
+
 ## Gate 1 — Paid assessment
 
 1. Founder opens **Commercial Pricing Catalogue**.
