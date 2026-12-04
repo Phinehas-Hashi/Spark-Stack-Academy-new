@@ -13,7 +13,7 @@ function statusStyle(s:string){return s==="active"?"border-amber-200 bg-amber-50
 export function FounderControlTower({initialEvents}:{initialEvents:EventRow[]}){
  const [events,setEvents]=useState(initialEvents),[title,setTitle]=useState(""),[description,setDescription]=useState("");
  const [scope,setScope]=useState("portals"),[mode,setMode]=useState("maintenance");
- const [selectedPortals,setSelectedPortals]=useState<string[]>(roles.map(x=>x[0])),[selectedServices,setSelectedServices]=useState<string[]>([]);
+ const [selectedPortals,setSelectedPortals]=useState<string[]>(["student"]),[selectedServices,setSelectedServices]=useState<string[]>([]);
  const [audience,setAudience]=useState<string[]>(["student"]),[startsAt,setStartsAt]=useState(localTime(60)),[endsAt,setEndsAt]=useState(localTime(120));
  const [busy,setBusy]=useState(false),[busyId,setBusyId]=useState(""),[notice,setNotice]=useState(""),[error,setError]=useState("");
  const scheduled=useMemo(()=>events.filter(x=>x.status==="scheduled").length,[events]);
