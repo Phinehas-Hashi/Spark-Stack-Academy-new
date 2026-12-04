@@ -69,7 +69,7 @@ export function StudentShell({ children, name, avatarUrl }: { children: ReactNod
   return <div className="ssa-student min-h-screen bg-[#f1f0ec] text-[#20201d]">
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-[272px] flex-col border-r border-white/[.07] bg-[#151614] px-4 py-5 text-white lg:flex">
       <Link href="/student" className="flex items-center gap-3 px-2 pb-6">
-        <span className="flex h-11 w-11 items-center justify-center rounded-xl border border-[#d7b66f]/30 bg-[#d7b66f]/10 text-[#e4c984]"><GraduationCap size={23}/></span>
+        <img src="/brand/academy-mark.svg" alt="" className="h-11 w-11"/>
         <span><span className="block text-[13px] font-black tracking-[.13em]">SPARK STACK</span><span className="mt-0.5 block text-[9px] font-bold tracking-[.3em] text-[#d7b66f]">ACADEMY</span></span>
       </Link>
       <div className="mx-2 mb-5 rounded-xl border border-white/[.08] bg-white/[.035] px-3 py-3">
@@ -88,7 +88,7 @@ export function StudentShell({ children, name, avatarUrl }: { children: ReactNod
     {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden">
       <button aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm"/>
       <aside className="relative flex h-full w-[min(86vw,320px)] flex-col overflow-y-auto border-r border-white/10 bg-[#151614] px-4 py-5 text-white shadow-2xl">
-        <div className="mb-7 flex items-center justify-between"><Link href="/student" onClick={() => setMobileOpen(false)} className="flex items-center gap-3"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#d7b66f]/10 text-[#e4c984]"><GraduationCap size={22}/></span><span className="text-xs font-black tracking-widest">SPARK STACK<br/><span className="text-[9px] text-[#d7b66f]">ACADEMY</span></span></Link><button onClick={() => setMobileOpen(false)} aria-label="Close menu" className="rounded-lg p-2 text-white/70 hover:bg-white/10"><X size={19}/></button></div>
+        <div className="mb-7 flex items-center justify-between"><Link href="/student" onClick={() => setMobileOpen(false)} className="flex items-center gap-3"><img src="/brand/academy-mark.svg" alt="" className="h-10 w-10"/><span className="text-xs font-black tracking-widest">SPARK STACK<br/><span className="text-[9px] text-[#d7b66f]">ACADEMY</span></span></Link><button onClick={() => setMobileOpen(false)} aria-label="Close menu" className="rounded-lg p-2 text-white/70 hover:bg-white/10"><X size={19}/></button></div>
         <Navigation mobile />
       </aside>
     </div>}
