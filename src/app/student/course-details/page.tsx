@@ -18,6 +18,7 @@ export default async function CourseDetailsPage({searchParams}:{searchParams:Pro
     db.from("course_modules").select("id,title,position").eq("course_id",courseId).order("position")
   ]);
   if(!course)notFound();
+  const {data:institution}=course.institution_id?await db.from("institutions").select("id,name,application_status").eq("id",course.institution_id).maybeSingle():{data:null};
   const {data:lessons}=await db.from("course_lessons").select("id,module_id,title,position,is_preview,content_type")
     .eq("course_id",courseId).order("position");
   const price=Number(course.price_kes);
