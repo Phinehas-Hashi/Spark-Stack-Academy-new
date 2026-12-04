@@ -49,7 +49,7 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
   ]);
   const split=commission?.value as {rate?:number}|null;
   const payment=providers?.value as {mpesa?:{enabled?:boolean;environment?:string;production_enabled?:boolean}}|null;
-  return <FounderPlatformControls commissionRate={Number(split?.rate??0.3)} mpesaEnabled={Boolean(payment?.mpesa?.enabled)} mpesaEnvironment={payment?.mpesa?.environment??"sandbox"} productionEnabled={Boolean(payment?.mpesa?.production_enabled)}/>;
+  return <FounderPlatformControls commissionRate={Number(split?.rate??0.25)} mpesaEnabled={Boolean(payment?.mpesa?.enabled)} mpesaEnvironment={payment?.mpesa?.environment??"sandbox"} productionEnabled={Boolean(payment?.mpesa?.production_enabled)}/>;
  }
  if(key==="security"){
   const {data}=await db.from("audit_logs").select("id,actor_profile_id,action,resource_type,resource_id,metadata,created_at").order("created_at",{ascending:false}).limit(250);
