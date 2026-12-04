@@ -1,5 +1,6 @@
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, EmptyState } from "@/components/student/student-shell";
+import Link from "next/link";
 
 const planNames: Record<string,string> = {premium_monthly:"Premium monthly membership",premium_annual:"Premium annual membership"};
 
@@ -28,7 +29,7 @@ export default async function PaymentsPage() {
             <p className="mt-1 text-[10px] text-[#969086]">{new Date(p.created_at).toLocaleString("en-KE")}{p.provider_receipt?" · "+p.provider_receipt:""}</p>
             <p className="mt-1 text-[10px] uppercase text-[#969086]">{p.provider}</p>
           </div>
-          <span className="h-fit rounded-full bg-[#f5f1e8] px-3 py-1.5 text-[10px] font-semibold capitalize text-[#80602c]">{p.status}</span>
+          <div className="flex items-center gap-3"><span className="h-fit rounded-full bg-[#f5f1e8] px-3 py-1.5 text-[10px] font-semibold capitalize text-[#80602c]">{p.status}</span>{p.status==="succeeded"&&<Link href={"/student/receipt?paymentId="+p.id} className="text-[10px] font-bold text-[#8b6a36]">View receipt →</Link>}</div>
         </article>;
       })}
     </div>
