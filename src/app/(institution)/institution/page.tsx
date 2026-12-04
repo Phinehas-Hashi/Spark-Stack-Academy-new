@@ -14,6 +14,8 @@ const navigation = [
   ["settings", "Settings", "⚙"],
 ] as const;
 
+// Supabase select results are dynamically shaped by each section's projection.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 type Row = Record<string, any>;
 const money = (value: number | string | null | undefined) =>
   new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(Number(value ?? 0));
