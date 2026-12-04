@@ -33,9 +33,9 @@ export async function PATCH(request: Request) {
   catch { return NextResponse.json({ error: "Invalid commercial control request." }, { status: 400 }); }
 
   const streamKey = String(body.streamKey ?? "");
-  const action = body.action;
+  const action = body.action as Action;
   const note = String(body.note ?? "").trim().slice(0, 500);
-  if (!/^[a-z0-9_]{3,80}$/.test(streamKey) || !actions.includes(action as Action)) {
+  if (!/^[a-z0-9_]{3,80}$/.test(streamKey) || !actions.includes(action)) {
     return NextResponse.json({ error: "Select a valid revenue stream and action." }, { status: 400 });
   }
 
