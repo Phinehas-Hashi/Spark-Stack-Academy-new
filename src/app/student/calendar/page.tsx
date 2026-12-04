@@ -1,3 +1,14 @@
 import { getStudentData } from "@/lib/student/data";
-import { StudentPageHeader, EmptyState } from "@/components/student/student-shell";
-export default async function CalendarPage(){const {db,profile}=await getStudentData();const {data:enrollments}=await db.from("enrollments").select("course_id").eq("student_id",profile.id).in("status",["active","completed"]);const ids=(enrollments??[]).map(e=>e.course_id);const {data}=ids.length?await db.from("assignments").select("id,title,due_at").in("course_id",ids).eq("status","published").not("due_at","is",null).order("due_at"):{data:[]};return <><StudentPageHeader eyebrow="Schedule" title="Learning calendar" description="Keep track of upcoming assignment deadlines."/><div className="space-y-2">{!data?.length?<EmptyState title="No upcoming deadlines" description="Assignment due dates from enrolled courses appear here."/>:data.map(a=><article key={a.id} className="flex items-center justify-between rounded-xl border border-[#e9e4da] bg-white p-4"><div><p className="text-sm font-semibold">{a.title}</p><p className="mt-1 text-[10px] text-[#9b7a3e]">Assignment deadline</p></div><time className="text-xs font-semibold">{new Date(a.due_at!).toLocaleString("en-KE")}</time></article>)}</div></>}
+import { StudentPageHeader } from "@/components/student/student-shell";
+import { AcademicCalendar } from "@/components/calendar/AcademicCalendar";
+export default async function CalendarPage(){
+ const {db,profile}=await getStudentData();
+ const {data:enrollments}=await db.from("enrollments").select("course_id").eq("student_id",profile.id).in("status",["active","completed"]);
+ const ids=(enrollments??[]).map(e=>e.course_id);
+ const {data:assignments,error}=ids.length?await db.from("assignments").select("id,title,due_at,course_id").in("course_id",ids).eq("status","published").not("due_at","is",null).order("due_at"):{data:[],error:null};
+ const courseIds=[...new Set((assignments??[]).map(a=>a.course_id))];
+ const {data:courses}=courseIds.length?await db.from("courses").select("id,title").in("id",courseIds):{data:[]};
+ const names=new Map((courses??[]).map(c=>[c.id,c.title]));
+ const events=(assignments??[]).map(a=>({id:a.id,title:a.title,dueAt:a.due_at!,context:names.get(a.course_id)??"Enrolled course",kind:"Assignment deadline"}));
+ return <><StudentPageHeader eyebrow="Schedule" title="Learning calendar" description="Plan around assignment deadlines from your enrolled courses."/>{error?<p className="mb-4 rounded-xl bg-amber-50 p-4 text-xs text-amber-800">Calendar data could not be loaded.</p>:<AcademicCalendar events={events} emptyMessage="Assignment deadlines from your enrolled courses will appear here."/>}<p className="mt-4 text-[10px] leading-5 text-[#8b877d]">This calendar currently displays published assignment deadlines. Live sessions, quizzes and personal events are not yet connected.</p></>;
+}
