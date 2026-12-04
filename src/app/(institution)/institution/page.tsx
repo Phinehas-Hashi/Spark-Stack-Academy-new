@@ -81,7 +81,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const { data: profiles } = memberIds.length ? await db.from("profiles").select("id,full_name,email,role,account_status").in("id", memberIds) : { data: [] };
   const profileMap: Record<string, Row> = Object.fromEntries((profiles ?? []).map((p: Row) => [p.id, p]));
   const studentCount = members.filter(m => m.member_role === "student" && m.status === "active").length;
-  const staffCount = members.filter(m => ["owner","admin","moderator","staff"].includes(m.member_role) && m.status === "active").length;
+  const staffCount = members.filter(m => ["owner","admin","department_manager","finance_manager","moderator","staff"].includes(m.member_role) && m.status === "active").length;
   const instructorCount = members.filter(m => m.member_role === "instructor" && m.status === "active").length;
   const outstanding = invoices.filter(i => ["issued","partially_paid","overdue"].includes(i.status)).reduce((sum,i)=>sum+Number(i.total_kes ?? 0),0);
   const activeCourses = courses.filter(c => c.status === "published").length;
@@ -103,7 +103,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     section = <><SectionTitle eyebrow="People directory" title={view === "students" ? "Student register" : "Staff & instructor directory"} description="Institution-linked accounts and their assigned institution roles. Membership access is scoped to this organisation."/>
       {view === "staff" && (membership?.member_role === "owner" || membership?.member_role === "admin") ? <InstitutionInvitationManager institutionId={institutionId} canInviteAdmin={membership.member_role === "owner"}/> : null}
       {view === "students" ? <InstitutionMemberLinker kind="student" institutionId={institutionId}/> : null}
-      <Table headers={["Member","Email","Institution role","Account","Joined"]} rows={subset.map(m=>{const p=profileMap[m.profile_id];return [p?.full_name ?? "Pending profile",p?.email ?? "—",m.member_role,m.status,date(m.created_at)]})}/>
+      <Table headers={["Member","Email","Institution role","Account","Joined"]} rows={subset.map(m=>{const p=profileMap[m.profile_id];return [p?.full_name ?? "Pending profile",p?.email ?? "—",({owner:"Owner",admin:"Administrator",department_manager:"Department manager",finance_manager:"Finance manager",moderator:"Moderator",instructor:"Instructor",staff:"Staff",student:"Student"} as Record<string,string>)[m.member_role] ?? m.member_role,m.status,date(m.created_at)]})}/>
       <p className="mt-4 text-xs text-[#858177]">Institution access is activated only after a verified invitation is accepted. The owner alone can assign administrator privileges.</p></>;
   } else if (view === "courses") {
     section = <><SectionTitle eyebrow="Academic catalogue" title="Institution courses" description="Courses explicitly linked to this institution. Instructor-owned marketplace courses remain separate unless assigned to the institution."/><Table headers={["Course","Status","Price","Instructor profile","Created"]} rows={courses.map(c=>[c.title,c.status,money(c.price_kes),String(c.instructor_id).slice(0,8)+"…",date(c.created_at)])}/></>;
