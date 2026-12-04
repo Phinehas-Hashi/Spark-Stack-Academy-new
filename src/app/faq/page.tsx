@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowLeft, ArrowUpRight } from "lucide-react";
 import { FAQContent } from "@/components/public/FAQContent";
 
-const groups = [
+const groups: {title:string;items:[string,string][]}[] = [
   { title: "Accounts & access", items: [
     ["How do I create an account?","Choose Create account and register as a student or instructor. Provide accurate information and verify your email address when prompted. Institution access follows the institution application process."],
     ["Can I register as an administrator or Founder?","No. Privileged roles are provisioned through controlled invitation or Founder-only processes. They are not available through public signup."],
