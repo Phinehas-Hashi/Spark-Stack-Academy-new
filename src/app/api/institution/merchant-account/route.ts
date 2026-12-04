@@ -4,35 +4,39 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 export const runtime = "nodejs";
 
-async function institutionContext() {
+async function institutionContext(institutionId: string) {
+  if (!/^[0-9a-f-]{36}$/i.test(institutionId)) throw new Error("INSTITUTION_SELECTION_REQUIRED");
   const { profile } = await requireAcademyUser(["institution_owner", "institution_staff"]);
   const db = createSupabaseAdminClient();
   const { data: membership, error } = await db.from("institution_members")
-    .select("institution_id,member_role").eq("profile_id", profile.id).eq("status", "active").limit(1).maybeSingle();
+    .select("institution_id,member_role").eq("profile_id", profile.id).eq("institution_id", institutionId)
+    .eq("status", "active").maybeSingle();
   if (error || !membership) throw new Error("INSTITUTION_NOT_LINKED");
   return { profile, db, membership };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const { db, membership } = await institutionContext();
+    const institutionId = new URL(request.url).searchParams.get("institutionId") || "";
+    const { db, membership } = await institutionContext(institutionId);
     const { data, error } = await db.from("institution_merchant_accounts")
       .select("id,provider,account_type,merchant_name,merchant_number,account_reference,status,verification_note,verified_at,created_at")
       .eq("institution_id", membership.institution_id).order("created_at", { ascending: false });
     if (error) throw error;
     return NextResponse.json({ accounts: data || [] });
-  } catch {
-    return NextResponse.json({ error: "Institution access could not be verified." }, { status: 403 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    return NextResponse.json({ error: message === "INSTITUTION_SELECTION_REQUIRED" ? "Select an institution workspace." : "Institution access could not be verified." }, { status: 403 });
   }
 }
 
 export async function POST(request: Request) {
   try {
-    const { profile, db, membership } = await institutionContext();
+    const body = await request.json() as { institutionId?: string; accountType?: string; merchantName?: string; merchantNumber?: string; accountReference?: string };
+    const { profile, db, membership } = await institutionContext(String(body.institutionId || ""));
     const blocked = await getMaintenanceBlock(profile, "institution_finance", "critical_write");
     if (blocked) return NextResponse.json({ error: blocked.message }, { status: 503 });
     if (membership.member_role !== "owner") return NextResponse.json({ error: "Only the institution owner can register its merchant account." }, { status: 403 });
-    const body = await request.json() as { accountType?: string; merchantName?: string; merchantNumber?: string; accountReference?: string };
     const accountType = String(body.accountType || "");
     const merchantName = String(body.merchantName || "").trim();
     const merchantNumber = String(body.merchantNumber || "").replace(/\\s/g, "");
@@ -54,7 +58,8 @@ export async function POST(request: Request) {
       metadata: { institution_id: membership.institution_id, account_type: accountType, merchant_number: merchantNumber },
     });
     return NextResponse.json({ account: data, message: "Merchant details submitted for Founder verification." }, { status: 201 });
-  } catch {
-    return NextResponse.json({ error: "Merchant account could not be registered." }, { status: 400 });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    return NextResponse.json({ error: message === "INSTITUTION_SELECTION_REQUIRED" ? "Select an institution workspace." : "Merchant account could not be registered." }, { status: 400 });
   }
 }
