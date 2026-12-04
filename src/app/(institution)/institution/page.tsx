@@ -40,6 +40,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const { profile } = await requireAcademyUser(["institution_owner", "institution_staff"]);
   const db = createSupabaseAdminClient();
   const params = await searchParams;
+  const requestedInstitutionId = params.institutionId;
   const view = navigation.some(item => item[0] === params.view) ? (params.view ?? "overview") : "overview";
 
   const { data: memberships } = await db.from("institution_members").select("institution_id,member_role,created_at").eq("profile_id", profile.id).eq("status", "active").order("created_at", { ascending: true });
