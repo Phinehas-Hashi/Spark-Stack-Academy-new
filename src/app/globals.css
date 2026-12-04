@@ -1,2 +1,19 @@
 @import "tailwindcss";
 :root{--ssa-gold:#c9a45c;--ssa-gold-bright:#e3c47d;--ssa-ink:#101114;--ssa-paper:#fff;--ssa-muted:#737780;--ssa-line:#e9e5dc;--ssa-canvas:#f8f8f6}*{box-sizing:border-box}html{min-height:100%;background:var(--ssa-canvas)}body{margin:0;color:var(--ssa-ink);background:var(--ssa-canvas);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}a{color:inherit;text-decoration:none}button,input,select,textarea{font:inherit}::selection{color:#17130b;background:#ead7a8}.ssa-container{width:min(1160px,calc(100% - 40px));margin-inline:auto}.ssa-eyebrow{color:#987638;font-size:11px;font-weight:800;letter-spacing:.18em;text-transform:uppercase}.ssa-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:0 20px;border:1px solid #b8914d;border-radius:8px;color:#17130b;background:linear-gradient(135deg,#e8d19b,#c6a15d);font-size:13px;font-weight:750;transition:transform .18s ease,filter .18s ease}.ssa-button:hover{transform:translateY(-1px);filter:brightness(1.04)}.ssa-button-secondary{border-color:#e3dfd6;color:#262626;background:#fff}
+
+/* Academy-wide motion language */
+.ssa-route-transition{min-height:100%;animation:ssa-route-enter .28s cubic-bezier(.2,.7,.25,1) both}
+@keyframes ssa-route-enter{from{opacity:.72}to{opacity:1}}
+:where(a,button,[role="button"],input,select,textarea):focus-visible{outline:2px solid var(--ssa-gold-bright);outline-offset:3px}
+:where(button,[role="button"]){-webkit-tap-highlight-color:transparent}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .ssa-motion-surface{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+  .ssa-motion-surface:hover{transform:translateY(-2px);border-color:rgba(201,164,92,.55);box-shadow:0 12px 30px rgba(22,20,14,.07)}
+  .ssa-motion-control{transition:transform .16s ease,filter .16s ease}
+  .ssa-motion-control:hover{filter:brightness(1.035)}
+}
+:where(button,[role="button"]):active{transform:scale(.985)}
+@media(prefers-reduced-motion:reduce){
+  .ssa-route-transition{animation:none!important}
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
