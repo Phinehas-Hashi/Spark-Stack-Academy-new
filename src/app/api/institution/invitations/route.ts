@@ -1,34 +1,32 @@
 import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
+import { requireInstitutionPermission, hasInstitutionPermission } from "@/lib/institution/permissions";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 export const runtime = "nodejs";
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const roles = new Set(["admin","moderator","instructor","staff","student"]);
+const roles = new Set(["admin","department_manager","finance_manager","moderator","instructor","staff","student"]);
+const accessError = (error:unknown) => {
+ const message=error instanceof Error?error.message:"";
+ if(message==="FORBIDDEN"||message==="INSTITUTION_ACCESS_DENIED"||message==="INSTITUTION_PERMISSION_DENIED")return {status:403,error:"You do not have permission to manage invitations in this workspace."};
+ if(message==="INSTITUTION_SELECTION_REQUIRED")return {status:400,error:"Select an institution workspace."};
+ return {status:500,error:"The institution invitation service is unavailable."};
+};
 
-async function authorize(profileId:string,institutionId:string){
- const db=createSupabaseAdminClient();
- const {data:membership,error}=await db.from("institution_members").select("member_role").eq("institution_id",institutionId).eq("profile_id",profileId).eq("status","active").maybeSingle();
- if(error)throw error;
- if(!membership||!["owner","admin"].includes(membership.member_role))return {db,role:null};
- return {db,role:membership.member_role as string};
-}
 export async function GET(request:Request){
  try{
   const {profile}=await requireAcademyUser(["institution_owner","institution_staff"]);
   const institutionId=new URL(request.url).searchParams.get("institutionId")||"";
-  if(!/^[0-9a-f-]{36}$/i.test(institutionId))return NextResponse.json({error:"Select an institution workspace."},{status:400});
-  const {db,role}=await authorize(profile.id,institutionId);
-  if(!role)return NextResponse.json({error:"You cannot manage invitations for this institution."},{status:403});
-  const {data,error}=await db.from("institution_invitations").select("id,email,member_role,invited_by,expires_at,accepted_at,revoked_at,created_at").eq("institution_id",institutionId).order("created_at",{ascending:false}).limit(100);
+  const {db}=await requireInstitutionPermission(profile.id,institutionId,"members.read");
+  const {data,error}=await db.from("institution_invitations")
+    .select("id,email,member_role,invited_by,expires_at,accepted_at,revoked_at,created_at")
+    .eq("institution_id",institutionId).order("created_at",{ascending:false}).limit(100);
   if(error)throw error;
   return NextResponse.json({invitations:data??[]});
- }catch(error){
-  const message=error instanceof Error?error.message:"";
-  return NextResponse.json({error:message==="FORBIDDEN"?"Institution access is required.":"Invitations could not be loaded."},{status:message==="FORBIDDEN"?403:401});
- }
+ }catch(error){const result=accessError(error);return NextResponse.json({error:result.error},{status:result.status});}
 }
+
 export async function POST(request:Request){
  try{
   const {profile}=await requireAcademyUser(["institution_owner","institution_staff"]);
@@ -41,9 +39,10 @@ export async function POST(request:Request){
   if(!/^[0-9a-f-]{36}$/i.test(institutionId)||!emailPattern.test(email)||email.length>254||!roles.has(memberRole)){
    return NextResponse.json({error:"Enter a valid email, choose an institution role and select a workspace."},{status:400});
   }
-  const {db,role}=await authorize(profile.id,institutionId);
-  if(!role)return NextResponse.json({error:"You cannot invite members to this institution."},{status:403});
-  if(memberRole==="admin"&&role!=="owner")return NextResponse.json({error:"Only the institution owner can invite an administrator."},{status:403});
+  const {db,membership}=await requireInstitutionPermission(profile.id,institutionId,"members.invite");
+  if(memberRole==="admin"&&!hasInstitutionPermission(membership.member_role,"members.invite_admin")){
+   return NextResponse.json({error:"Only the institution owner can invite an administrator."},{status:403});
+  }
   const token=randomBytes(32).toString("base64url");
   const tokenHash=createHash("sha256").update(token).digest("hex");
   const expiresAt=new Date(Date.now()+7*24*60*60*1000).toISOString();
@@ -67,11 +66,12 @@ export async function POST(request:Request){
   inviteUrl.searchParams.set("token",token);
   return NextResponse.json({success:true,invitationId:result.invitation_id,email,memberRole,expiresAt,inviteUrl:inviteUrl.toString()},{status:201});
  }catch(error){
-  const message=error instanceof Error?error.message:"";
-  console.error("Institution invitation creation failed:",message||"Unknown error");
-  return NextResponse.json({error:message==="FORBIDDEN"?"Institution access is required.":"The invitation could not be created."},{status:message==="FORBIDDEN"?403:500});
+  const result=accessError(error);
+  console.error("Institution invitation creation failed:",error instanceof Error?error.message:"Unknown error");
+  return NextResponse.json({error:result.error},{status:result.status});
  }
 }
+
 export async function DELETE(request:Request){
  try{
   const {profile}=await requireAcademyUser(["institution_owner","institution_staff"]);
@@ -81,19 +81,23 @@ export async function DELETE(request:Request){
   const institutionId=String(body.institutionId||"");
   const invitationId=String(body.invitationId||"");
   if(!/^[0-9a-f-]{36}$/i.test(institutionId)||!/^[0-9a-f-]{36}$/i.test(invitationId))return NextResponse.json({error:"Select a valid invitation."},{status:400});
-  const {db,role}=await authorize(profile.id,institutionId);
-  if(!role)return NextResponse.json({error:"You cannot revoke invitations for this institution."},{status:403});
-  const {data: selectedInvitation,error: selectedError}=await db.from("institution_invitations").select("id").eq("id",invitationId).eq("institution_id",institutionId).maybeSingle();
+  const {db}=await requireInstitutionPermission(profile.id,institutionId,"members.revoke");
+  const {data:selectedInvitation,error:selectedError}=await db.from("institution_invitations")
+    .select("id,member_role").eq("id",invitationId).eq("institution_id",institutionId).maybeSingle();
   if(selectedError)throw selectedError;
   if(!selectedInvitation)return NextResponse.json({error:"This invitation does not belong to the selected institution workspace."},{status:404});
+  if(selectedInvitation.member_role==="admin"){
+   const {membership}=await requireInstitutionPermission(profile.id,institutionId,"members.invite_admin");
+   if(!hasInstitutionPermission(membership.member_role,"members.invite_admin"))return NextResponse.json({error:"Only the owner can revoke an administrator invitation."},{status:403});
+  }
   const {data,error}=await db.rpc("revoke_institution_invitation",{p_invitation_id:invitationId,p_actor_profile_id:profile.id});
   if(error)throw error;
   const result=data as {status?:string};
   if(result.status!=="revoked")return NextResponse.json({error:result.status==="forbidden_role"?"Only the owner can revoke an administrator invitation.":result.status==="not_pending"?"This invitation is no longer pending.":"Invitation not found or access denied."},{status:409});
   return NextResponse.json({success:true});
  }catch(error){
-  const message=error instanceof Error?error.message:"";
-  console.error("Institution invitation revocation failed:",message||"Unknown error");
-  return NextResponse.json({error:message==="FORBIDDEN"?"Institution access is required.":"The invitation could not be revoked."},{status:message==="FORBIDDEN"?403:500});
+  const result=accessError(error);
+  console.error("Institution invitation revocation failed:",error instanceof Error?error.message:"Unknown error");
+  return NextResponse.json({error:result.error},{status:result.status});
  }
 }
