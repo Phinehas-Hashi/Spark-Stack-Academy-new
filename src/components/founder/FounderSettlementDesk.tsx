@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Mode = "payouts" | "refunds";
 type Row = Record<string, unknown> & { id: string; status: string; amount_kes: number; reason?: string; provider_reference?: string | null; created_at?: string };
@@ -15,7 +15,7 @@ export function FounderSettlementDesk({ mode }: { mode: Mode }) {
   const endpoint = mode === "payouts" ? "/api/founder/instructor-payouts" : "/api/founder/refunds";
   const title = mode === "payouts" ? "Instructor payouts" : "Customer refunds";
 
-  async function load() {
+  const load = useCallback(async () => {
     setError("");
     try {
       const response = await fetch(endpoint, { cache: "no-store" });
