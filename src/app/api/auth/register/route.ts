@@ -12,7 +12,7 @@ export async function POST(request: NextRequest) {
   if(!country||country.length>80||region.length<2||region.length>100)return NextResponse.json({error:"A valid country and region are required."},{status:400});
   if(role==="instructor"&&(expertise.length<2||expertise.length>120))return NextResponse.json({error:"Instructor area of expertise is required."},{status:400});
   if(body.acceptedTerms!==true||body.acceptedPrivacy!==true)return NextResponse.json({error:"You must accept the Terms and Conditions and Privacy Policy."},{status:400});
-  const identity=await verifyFirebaseIdToken(body.idToken),email=identity.email?.trim().toLowerCase();
+  const identity=await verifyFirebaseIdToken(body.idToken),email=identity.email?.trim().toLowerCase();\n  if(role==="institution_owner"&&identity.email_verified!==true)return NextResponse.json({error:"Verify your email address before creating an institution owner profile."},{status:403});
   if(!email)return NextResponse.json({error:"A valid email address is required."},{status:400});
   const db=createSupabaseAdminClient();const{data:existing,error:lookupError}=await db.from("profiles").select("id,role,account_status").eq("firebase_uid",identity.uid).maybeSingle();
   if(lookupError){console.error("Registration profile lookup failed:",lookupError.message);return NextResponse.json({error:"We could not verify your Academy profile. Please try again."},{status:503});}
