@@ -67,8 +67,9 @@ export async function POST(request:Request){
   inviteUrl.searchParams.set("token",token);
   return NextResponse.json({success:true,invitationId:result.invitation_id,email,memberRole,expiresAt,inviteUrl:inviteUrl.toString()},{status:201});
  }catch(error){
-  console.error("Institution invitation creation failed:",error instanceof Error?error.message:"Unknown error");
-  return NextResponse.json({error:"The invitation could not be created."},{status:500});
+  const message=error instanceof Error?error.message:"";
+  console.error("Institution invitation creation failed:",message||"Unknown error");
+  return NextResponse.json({error:message==="FORBIDDEN"?"Institution access is required.":"The invitation could not be created."},{status:message==="FORBIDDEN"?403:500});
  }
 }
 export async function DELETE(request:Request){
@@ -88,7 +89,8 @@ export async function DELETE(request:Request){
   if(result.status!=="revoked")return NextResponse.json({error:result.status==="forbidden_role"?"Only the owner can revoke an administrator invitation.":result.status==="not_pending"?"This invitation is no longer pending.":"Invitation not found or access denied."},{status:409});
   return NextResponse.json({success:true});
  }catch(error){
-  console.error("Institution invitation revocation failed:",error instanceof Error?error.message:"Unknown error");
-  return NextResponse.json({error:"The invitation could not be revoked."},{status:500});
+  const message=error instanceof Error?error.message:"";
+  console.error("Institution invitation revocation failed:",message||"Unknown error");
+  return NextResponse.json({error:message==="FORBIDDEN"?"Institution access is required.":"The invitation could not be revoked."},{status:message==="FORBIDDEN"?403:500});
  }
 }
