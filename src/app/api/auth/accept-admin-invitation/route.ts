@@ -5,85 +5,72 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
+type AcceptanceBody = {
+  idToken?: string;
+  token?: string;
+  fullName?: string;
+  country?: string;
+  region?: string;
+  acceptedTerms?: boolean;
+  acceptedPrivacy?: boolean;
+};
+
 export async function POST(request: Request) {
-  let body: { idToken?: string; token?: string };
+  let body: AcceptanceBody;
   try {
-    body = await request.json() as { idToken?: string; token?: string };
+    body = await request.json() as AcceptanceBody;
   } catch {
     return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
   }
-  if (!body.idToken || !body.token || body.token.length < 32 || body.token.length > 200) {
-    return NextResponse.json({ error: "A signed-in Academy account and valid invitation are required." }, { status: 400 });
+  const token = body.token ?? "";
+  const fullName = (body.fullName ?? "").trim().replace(/\s+/g, " ");
+  const country = (body.country ?? "").trim();
+  const region = (body.region ?? "").trim().replace(/\s+/g, " ");
+  if (!body.idToken || token.length < 32 || token.length > 200) {
+    return NextResponse.json({ error: "A valid private administrator invitation is required." }, { status: 400 });
+  }
+  if (fullName.length < 2 || fullName.length > 100 || country.length < 2 || country.length > 80 || region.length < 2 || region.length > 100) {
+    return NextResponse.json({ error: "Complete your name, country and region before activating the account." }, { status: 400 });
+  }
+  if (body.acceptedTerms !== true || body.acceptedPrivacy !== true) {
+    return NextResponse.json({ error: "You must accept the Terms and Conditions and Privacy Policy." }, { status: 400 });
   }
 
   try {
     const identity = await verifyFirebaseIdToken(body.idToken);
     const email = identity.email?.trim().toLowerCase();
-    if (!identity.uid || !email) {
-      return NextResponse.json({ error: "Sign in with the exact email address that received this invitation." }, { status: 403 });
+    if (!identity.uid || !email || identity.email_verified !== true) {
+      return NextResponse.json({ error: "Verify the invited email address before activating administrator access." }, { status: 403 });
     }
 
+    const tokenHash = createHash("sha256").update(token).digest("hex");
     const db = createSupabaseAdminClient();
-    const { data: profile, error: profileError } = await db
-      .from("profiles")
-      .select("id,role,account_status,email")
-      .eq("firebase_uid", identity.uid)
-      .maybeSingle();
-    if (profileError) throw profileError;
-    if (!profile || profile.email.trim().toLowerCase() !== email || profile.account_status !== "active") {
-      return NextResponse.json({ error: "No active Academy profile matches this verified account." }, { status: 403 });
-    }
-    if (profile.role === "founder" || profile.role === "admin") {
-      return NextResponse.json({ error: "This account already has privileged access." }, { status: 409 });
-    }
-
-    const tokenHash = createHash("sha256").update(body.token).digest("hex");
-    const now = new Date().toISOString();
-    const { data: invitation, error: claimError } = await db
-      .from("admin_invitations")
-      .update({ accepted_at: now, accepted_profile_id: profile.id })
-      .eq("token_hash", tokenHash)
-      .eq("email", email)
-      .eq("role", "admin")
-      .is("accepted_at", null)
-      .is("revoked_at", null)
-      .gt("expires_at", now)
-      .select("id,invited_by")
-      .maybeSingle();
-    if (claimError) throw claimError;
-    if (!invitation) {
-      return NextResponse.json({ error: "This invitation is invalid, expired, revoked, or already used." }, { status: 410 });
-    }
-
-    const { error: updateError } = await db
-      .from("profiles")
-      .update({ role: "admin", updated_at: now })
-      .eq("id", profile.id)
-      .eq("role", profile.role)
-      .eq("account_status", "active");
-    if (updateError) throw updateError;
-
-    const { error: grantAuditError } = await db.from("audit_logs").insert({
-      actor_profile_id: invitation.invited_by,
-      action: "founder_admin_granted",
-      resource_type: "profiles",
-      resource_id: profile.id,
-      metadata: { email, previous_role: profile.role, invitation_id: invitation.id },
+    const { data, error } = await db.rpc("accept_admin_invitation", {
+      p_token_hash: tokenHash,
+      p_firebase_uid: identity.uid,
+      p_email: email,
+      p_full_name: fullName,
+      p_country: country,
+      p_region: region,
+      p_terms_accepted: body.acceptedTerms,
+      p_privacy_accepted: body.acceptedPrivacy,
     });
-    if (grantAuditError) console.error("Founder admin grant audit failed:", grantAuditError.message);
-
-    const { error: auditError } = await db.from("audit_logs").insert({
-      actor_profile_id: profile.id,
-      action: "admin_invitation_accepted",
-      resource_type: "profiles",
-      resource_id: profile.id,
-      metadata: { invitation_id: invitation.id, email },
-    });
-    if (auditError) console.error("Invitation acceptance audit failed:", auditError.message);
-
-    return NextResponse.json({ ok: true, message: "Administrator access activated. Sign in through private staff access." });
+    if (error) {
+      const message = error.message ?? "";
+      if (message.includes("ADMIN_INVITATION_INVALID")) {
+        return NextResponse.json({ error: "This invitation is invalid, expired, revoked or already used. Ask the Founder for a new invitation." }, { status: 410 });
+      }
+      if (message.includes("ACADEMY_PROFILE_ALREADY_EXISTS")) {
+        return NextResponse.json({ error: "This email or Firebase account is already linked to an Academy profile. Contact the Founder for assistance." }, { status: 409 });
+      }
+      if (message.includes("INVALID_ADMIN_PROFILE")) {
+        return NextResponse.json({ error: "Check your profile details and required agreements." }, { status: 400 });
+      }
+      throw error;
+    }
+    return NextResponse.json({ ok: true, profile: data, message: "Administrator account created and activated. Your private staff session is being established." }, { status: 201 });
   } catch (error) {
-    console.error("Admin invitation acceptance failed:", error instanceof Error ? error.message : "Unknown error");
-    return NextResponse.json({ error: "The invitation could not be accepted. Verify your sign-in and try again." }, { status: 401 });
+    console.error("Administrator invitation provisioning failed:", error instanceof Error ? error.message : "Unknown error");
+    return NextResponse.json({ error: "Administrator account setup could not be completed. Verify your invitation and email, then try again." }, { status: 401 });
   }
 }

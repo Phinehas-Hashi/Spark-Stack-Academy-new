@@ -28,20 +28,14 @@ export async function POST(request: Request) {
 
   const db = createSupabaseAdminClient();
   try {
-    const { data: target, error: lookupError } = await db
+    const { data: existingProfile, error: lookupError } = await db
       .from("profiles")
-      .select("id,role,account_status,email")
-      .eq("email", email)
+      .select("id,role")
+      .ilike("email", email)
       .maybeSingle();
     if (lookupError) throw lookupError;
-    if (!target) {
-      return NextResponse.json({ error: "The invitee must first create an Academy account, then sign in with this email." }, { status: 404 });
-    }
-    if (target.role === "founder" || target.role === "admin") {
-      return NextResponse.json({ error: "This account already has privileged access." }, { status: 409 });
-    }
-    if (target.account_status !== "active") {
-      return NextResponse.json({ error: "Only active Academy accounts can be invited." }, { status: 409 });
+    if (existingProfile) {
+      return NextResponse.json({ error: "This email is already linked to an Academy profile. Use a new administrator email address." }, { status: 409 });
     }
 
     const token = randomBytes(32).toString("base64url");
