@@ -19,8 +19,8 @@ export async function POST(request: Request) {
   try {
     const identity = await verifyFirebaseIdToken(body.idToken);
     const email = identity.email?.trim().toLowerCase();
-    if (!identity.uid || !email || identity.email_verified !== true) {
-      return NextResponse.json({ error: "Sign in with the verified email address that received this invitation." }, { status: 403 });
+    if (!identity.uid || !email) {
+      return NextResponse.json({ error: "Sign in with the exact email address that received this invitation." }, { status: 403 });
     }
 
     const db = createSupabaseAdminClient();
