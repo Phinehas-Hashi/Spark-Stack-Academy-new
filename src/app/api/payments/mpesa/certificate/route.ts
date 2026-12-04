@@ -1,0 +1,40 @@
+import {NextResponse} from "next/server";
+import {getMaintenanceBlock} from "@/lib/maintenance/guard";
+import {requireAcademyUser} from "@/lib/auth/require-user";
+import {createSupabaseAdminClient} from "@/lib/supabase/server";
+import {initiateMpesaStk,normalizeKenyanPhone} from "@/lib/payments/mpesa";
+export const runtime="nodejs";
+export async function POST(request:Request){
+ try{
+  const {profile}=await requireAcademyUser(["student"]);
+  const blocked=await getMaintenanceBlock(profile,"payments","critical_write");if(blocked)return NextResponse.json({error:blocked.message},{status:503});
+  const body=await request.json() as {enrollmentId?:string;phone?:string;idempotencyKey?:string};
+  const enrollmentId=String(body.enrollmentId||""),key=String(body.idempotencyKey||"");
+  if(!/^[0-9a-f-]{36}$/i.test(enrollmentId)||!/^[0-9a-f-]{36}$/i.test(key))return NextResponse.json({error:"Invalid certificate checkout."},{status:400});
+  let phone:string;try{phone=normalizeKenyanPhone(String(body.phone||""));}catch{return NextResponse.json({error:"Enter a valid Kenyan M-Pesa number."},{status:400});}
+  const db=createSupabaseAdminClient();
+  const [{data:enrollment},{data:stream,error:streamError},{data:providerSetting},{data:existingCert},{data:prior}]=await Promise.all([
+   db.from("enrollments").select("id,course_id,status").eq("id",enrollmentId).eq("student_id",profile.id).eq("status","completed").maybeSingle(),
+   db.from("commercial_revenue_streams").select("status,enabled").eq("stream_key","certificates_verification").maybeSingle(),
+   db.from("commercial_settings").select("value").eq("setting_key","payment_providers").maybeSingle(),
+   db.from("certificates").select("id").eq("enrollment_id",enrollmentId).maybeSingle(),
+   db.from("payment_transactions").select("id,status,provider_checkout_id").eq("idempotency_key",key).eq("payer_id",profile.id).maybeSingle()
+  ]);
+  if(!enrollment)return NextResponse.json({error:"A completed course is required before certificate purchase."},{status:403});
+  if(existingCert)return NextResponse.json({error:"A certificate has already been issued for this course."},{status:409});
+  if(streamError||!stream||stream.status!=="active"||!stream.enabled)return NextResponse.json({error:"Certificate payments have not been activated by the Founder."},{status:503});
+  const provider=(providerSetting?.value as {mpesa?:{enabled?:boolean;environment?:string;production_enabled?:boolean}}|null)?.mpesa;const env=process.env.MPESA_ENVIRONMENT||"sandbox";
+  if(!provider?.enabled||provider.environment!==env||(env==="production"&&provider.production_enabled!==true))return NextResponse.json({error:"M-Pesa is not enabled for this environment."},{status:503});
+  const {data:price,error:priceError}=await db.from("commercial_price_catalogue").select("amount_kes,status").eq("price_key","certificate_completion").maybeSingle();
+  if(priceError||!price||price.status!=="approved"||!price.amount_kes)return NextResponse.json({error:"The Founder has not approved a certificate price."},{status:409});
+  if(prior){if(prior.provider_checkout_id)return NextResponse.json({status:prior.status,checkoutRequestId:prior.provider_checkout_id,reused:true});return NextResponse.json({error:"This checkout key has already been used."},{status:409});}
+  const amount=Number(price.amount_kes);
+  const {data:payment,error}=await db.from("payment_transactions").insert({payer_id:profile.id,enrollment_id:enrollment.id,course_id:enrollment.course_id,provider:"mpesa",amount_kes:amount,amount_original:amount,currency:"KES",exchange_rate_kes:1,order_type:"certificate",revenue_stream_key:"certificates_verification",idempotency_key:key,status:"initiated",metadata:{phone_number:phone,enrollment_id:enrollment.id,price_key:"certificate_completion"}}).select("id").single();
+  if(error||!payment)return NextResponse.json({error:"Could not create certificate payment."},{status:409});
+  try{const result=await initiateMpesaStk({phone,amountKes:amount,accountReference:"SSA"+payment.id.slice(0,8)});
+   const {error:updateError}=await db.from("payment_transactions").update({status:"pending",provider_checkout_id:result.CheckoutRequestID,provider_payment_id:result.MerchantRequestID||null,provider_payload:result,updated_at:new Date().toISOString()}).eq("id",payment.id);
+   if(updateError)throw new Error("PAYMENT_REFERENCE_SAVE_FAILED");
+   return NextResponse.json({status:"pending",checkoutRequestId:result.CheckoutRequestID,message:result.CustomerMessage||"Approve the M-Pesa prompt on your phone."});
+  }catch{await db.from("payment_transactions").update({status:"failed",failure_code:"MPESA_REQUEST_FAILED",updated_at:new Date().toISOString()}).eq("id",payment.id);return NextResponse.json({error:"M-Pesa could not start this payment."},{status:502});}
+ }catch{return NextResponse.json({error:"Your session could not be verified."},{status:401});}
+}
