@@ -1,6 +1,7 @@
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, EmptyState } from "@/components/student/student-shell";
-import Link from "next/link";\nimport { StudentRefundRequest } from "@/components/student/StudentRefundRequest";
+import Link from "next/link";
+import { StudentRefundRequest } from "@/components/student/StudentRefundRequest";
 
 const planNames: Record<string,string> = {premium_monthly:"Premium monthly membership",premium_annual:"Premium annual membership"};
 
