@@ -72,7 +72,7 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
   const metrics=[{label:"Active students",value:students.count??0},{label:"Active instructors",value:instructors.count??0},{label:"Active administrators",value:admins.count??0},{label:"Published courses",value:courseRows.filter(x=>x.status==="published").length},{label:"Pending decisions",value:submitted.length+pendingInstitutions.length+urgentTickets.length+payoutRows.length}];
   if(key==="system-health"){
    const dbOk=!courses.error&&!students.error&&!provider.error;
-   const firebaseConfigured=Boolean(process.env.FIREBASE_PROJECT_ID||process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
+   const firebaseConfigured=Boolean(process.env.FIREBASE_ADMIN_PROJECT_ID&&process.env.FIREBASE_ADMIN_CLIENT_EMAIL&&process.env.FIREBASE_ADMIN_PRIVATE_KEY);
    const mpesaConfigured=Boolean(mpesa?.enabled);
    const health=[
     {level:dbOk?"positive" as const:"attention" as const,title:"Supabase database",detail:dbOk?"Server-side query completed successfully.":"One or more diagnostic database queries failed.",action:"",href:""},
