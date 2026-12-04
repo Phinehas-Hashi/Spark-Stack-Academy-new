@@ -1,0 +1,5 @@
+import { CertificateVerificationForm } from "@/components/student/CertificateVerificationForm";
+export default async function VerifyCertificatePage({searchParams}:{searchParams:Promise<{code?:string}>}){
+ const {code=""}=await searchParams;
+ return <main className="min-h-screen bg-[#f6f5f1] px-5 py-14 sm:px-8"><div className="mx-auto max-w-2xl"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a27e3f]">Spark Stack Academy · Credential verification</p><h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#22231f]">Verify a certificate</h1><p className="mt-3 mb-7 max-w-xl text-sm leading-6 text-[#77766f]">Enter the verification code printed on a Spark Stack Academy certificate. The result confirms whether the credential is active, has been replaced, or cannot be found in the Academy register.</p><CertificateVerificationForm initialCode={code}/><p className="mt-5 text-[10px] text-[#898377]">Only credential details required for verification are displayed. Contact the Academy if a record appears incorrect.</p></div></main>;
+}
