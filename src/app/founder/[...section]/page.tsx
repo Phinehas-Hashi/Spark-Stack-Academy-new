@@ -32,6 +32,7 @@ const pages:Record<string,{title:string;description:string;group:string}>={
  "platform-settings":{title:"Platform Control",description:"Manage approved global Academy settings and service configuration.",group:"Platform"},
  "academy-profile":{title:"Academy Setup",description:"Manage the Academy public profile and institutional identity.",group:"Platform"},
  "security":{title:"Security & Maintenance",description:"Review account security, access controls and audit activity.",group:"Platform"},
+ "system-health":{title:"System Health",description:"Inspect connected service signals and payment configuration readiness.",group:"Platform"},
  "settings":{title:"Founder Settings",description:"Manage founder profile and workspace preferences.",group:"Platform"},
  "admin-management":{title:"Admin Management",description:"Manage trusted Academy administrator access.",group:"Platform"},
  "institution-billing":{title:"Institution Billing & Fees",description:"Set onboarding, recurring platform and optional service charges.",group:"Platform"}
