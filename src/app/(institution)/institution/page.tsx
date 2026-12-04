@@ -7,6 +7,7 @@ import { InstitutionMerchantFinance } from "@/components/institution/Institution
 import { InstitutionInvoiceCheckout } from "@/components/institution/InstitutionInvoiceCheckout";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { hasInstitutionPermission } from "@/lib/institution/permissions";
 
 const navigation = [
   ["overview", "Overview", "◫"], ["organisation", "Organisation", "▦"],
@@ -65,12 +66,23 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     return <main className="min-h-screen bg-[#f6f5f1] px-6 py-16"><div className="mx-auto max-w-3xl rounded-3xl border border-[#e8e1d5] bg-white p-10"><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#a27e3f]">Institution workspace</p><h1 className="mt-3 text-3xl font-semibold text-[#24241f]">Your institution is not linked yet</h1><p className="mt-3 max-w-xl text-sm leading-7 text-[#77766f]">Submit an institution application or contact the Academy team to connect your approved organisation to this account.</p><Link href="/institution/register" className="mt-7 inline-flex rounded-xl bg-[#292a25] px-5 py-3 text-sm font-semibold text-white">Start institution application</Link></div></main>;
   }
 
+  const activeRole = membership?.member_role ?? "owner";
   const [membersResult, coursesResult, enrolmentsResult, invoicesResult, announcementsResult] = await Promise.all([
-    db.from("institution_members").select("profile_id,member_role,status,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100),
-    db.from("courses").select("id,title,status,price_kes,created_at,instructor_id").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100),
-    db.from("enrollments").select("id,status,student_id,course_id,enrolled_at", { count: "exact" }).eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100),
-    db.from("institution_invoices").select("id,invoice_number,status,total_kes,due_at,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(50),
-    db.from("announcements").select("id,title,audience,published_at,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(30),
+    membership && hasInstitutionPermission(activeRole, "members.read")
+      ? db.from("institution_members").select("profile_id,member_role,status,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100)
+      : Promise.resolve({ data: [] as Row[] }),
+    membership && hasInstitutionPermission(activeRole, "courses.read")
+      ? db.from("courses").select("id,title,status,price_kes,created_at,instructor_id").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100)
+      : Promise.resolve({ data: [] as Row[] }),
+    membership && hasInstitutionPermission(activeRole, "enrolments.read")
+      ? db.from("enrollments").select("id,status,student_id,course_id,enrolled_at", { count: "exact" }).eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100)
+      : Promise.resolve({ data: [] as Row[], count: 0 }),
+    membership && hasInstitutionPermission(activeRole, "finance.read")
+      ? db.from("institution_invoices").select("id,invoice_number,status,total_kes,due_at,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(50)
+      : Promise.resolve({ data: [] as Row[] }),
+    membership && hasInstitutionPermission(activeRole, "communications.manage")
+      ? db.from("announcements").select("id,title,audience,published_at,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(30)
+      : Promise.resolve({ data: [] as Row[] }),
   ]);
   const members: Row[] = membersResult.data ?? [];
   const courses: Row[] = coursesResult.data ?? [];
@@ -102,7 +114,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     const subset = members.filter(m => view === "students" ? m.member_role === "student" : m.member_role !== "student");
     section = <><SectionTitle eyebrow="People directory" title={view === "students" ? "Student register" : "Staff & instructor directory"} description="Institution-linked accounts and their assigned institution roles. Membership access is scoped to this organisation."/>
       {view === "staff" && (membership?.member_role === "owner" || membership?.member_role === "admin") ? <InstitutionInvitationManager institutionId={institutionId} canInviteAdmin={membership.member_role === "owner"}/> : null}
-      {view === "students" ? <InstitutionMemberLinker kind="student" institutionId={institutionId}/> : null}
+      {view === "students" && membership && hasInstitutionPermission(activeRole, "students.link") ? <InstitutionMemberLinker kind="student" institutionId={institutionId}/> : null}
       <Table headers={["Member","Email","Institution role","Account","Joined"]} rows={subset.map(m=>{const p=profileMap[m.profile_id];return [p?.full_name ?? "Pending profile",p?.email ?? "—",({owner:"Owner",admin:"Administrator",department_manager:"Department manager",finance_manager:"Finance manager",moderator:"Moderator",instructor:"Instructor",staff:"Staff",student:"Student"} as Record<string,string>)[m.member_role] ?? m.member_role,m.status,date(m.created_at)]})}/>
       <p className="mt-4 text-xs text-[#858177]">Institution access is activated only after a verified invitation is accepted. The owner alone can assign administrator privileges.</p></>;
   } else if (view === "courses") {
@@ -114,7 +126,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   } else if (view === "communications") {
     section = <><SectionTitle eyebrow="Institution communications" title="Announcements" description="Institution-level notices published for students, instructors and staff."/><Table headers={["Announcement","Audience","Published","Created"]} rows={announcements.map(a=>[a.title,a.audience,date(a.published_at),date(a.created_at)])}/></>;
   } else if (view === "departments") {
-    section = <><SectionTitle eyebrow="Organisation structure" title="Departments" description="Create and maintain institution-specific departments for academic divisions, faculties and administrative teams."/><InstitutionDepartmentManager institutionId={institutionId}/></>;
+    section = <><SectionTitle eyebrow="Organisation structure" title="Departments" description="Create and maintain institution-specific departments for academic divisions, faculties and administrative teams."/>{membership && hasInstitutionPermission(activeRole, "departments.read") ? <InstitutionDepartmentManager institutionId={institutionId}/> : <Empty title="Department access restricted" detail="Your institution role does not include department management access."/>}</>;
   } else if (view === "reports") {
     section = <><SectionTitle eyebrow="Institution intelligence" title="Reports" description="A live summary of the data currently linked to your institution."/><div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><Stat label="Members" value={members.length} note="All institution memberships"/><Stat label="Courses" value={courses.length} note="Institution-linked courses"/><Stat label="Enrolments" value={enrolmentsResult.count ?? enrolments.length} note="Institution enrolment records"/><Stat label="Invoices" value={invoices.length} note="Billing documents"/></div><div className="mt-6"><Table headers={["Course","Status","Price","Created"]} rows={courses.map(c=>[c.title,c.status,money(c.price_kes),date(c.created_at)])}/></div></>;
   } else {
