@@ -41,7 +41,6 @@ export async function PATCH(request: Request) {
         p_refund_request_id: id, p_actor_id: profile.id, p_provider_reference: reference,
       });
       if (error) throw error;
-      await db.from("payment_refund_events").insert({ refund_request_id: id, actor_profile_id: profile.id, event_type: "paid", previous_status: "approved", new_status: "paid", note: "Provider refund reference reconciled", provider_reference: reference, refund_transaction_id: data?.refund_transaction_id });
       await db.from("audit_logs").insert({ actor_profile_id: profile.id, action: "payment_refund_paid", resource_type: "payment_refund_requests", resource_id: id, metadata: { provider_reference: reference, refund_transaction_id: data?.refund_transaction_id } });
       return NextResponse.json({ success: true, ...data });
     }
