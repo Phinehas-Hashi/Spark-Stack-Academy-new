@@ -48,7 +48,7 @@ export async function POST(request: Request) {
       .is("accepted_at", null)
       .is("revoked_at", null)
       .gt("expires_at", now)
-      .select("id")
+      .select("id,invited_by")
       .maybeSingle();
     if (claimError) throw claimError;
     if (!invitation) {
@@ -62,6 +62,15 @@ export async function POST(request: Request) {
       .eq("role", profile.role)
       .eq("account_status", "active");
     if (updateError) throw updateError;
+
+    const { error: grantAuditError } = await db.from("audit_logs").insert({
+      actor_profile_id: invitation.invited_by,
+      action: "founder_admin_granted",
+      resource_type: "profiles",
+      resource_id: profile.id,
+      metadata: { email, previous_role: profile.role, invitation_id: invitation.id },
+    });
+    if (grantAuditError) console.error("Founder admin grant audit failed:", grantAuditError.message);
 
     const { error: auditError } = await db.from("audit_logs").insert({
       actor_profile_id: profile.id,
