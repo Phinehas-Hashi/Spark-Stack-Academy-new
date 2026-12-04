@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft,ArrowRight,BookOpen,Clock3,GraduationCap } from "lucide-react";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 export const metadata={title:"Course overview"};
+export const dynamic="force-dynamic";
 export default async function PublicCoursePage({params}:{params:Promise<{courseId:string}>}){
  const {courseId}=await params;const db=createSupabaseAdminClient();
  const {data:course}=await db.from("courses").select("id,title,description,level,delivery_mode,price_kes,instructor_id").eq("id",courseId).eq("status","published").maybeSingle();
