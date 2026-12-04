@@ -4,6 +4,7 @@ import { FounderPlatformControls } from "@/components/founder/FounderPlatformCon
 import { FounderAnalytics } from "@/components/founder/FounderAnalytics";
 import { FounderProfileSettings } from "@/components/founder/FounderProfileSettings";
 import { InstitutionInvoiceManager } from "@/components/founder/InstitutionInvoiceManager";
+import { FounderIntelligence } from "@/components/founder/FounderIntelligence";
 import { requireAcademyRole } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import Link from "next/link";
@@ -41,6 +42,59 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
  const page=pages[key]??(key==="wallets/wallets"?{title:"Wallets & Payouts",description:"Review instructor earnings and payout requests.",group:"Operations"}:null);
  if(!page)return <main className="rounded-2xl border border-[#e9e5dc] bg-white p-8"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Founder workspace</p><h1 className="mt-3 text-2xl font-semibold">Page not found</h1><Link href="/founder" className="mt-5 inline-flex text-sm font-bold text-[#987638]">Return to command centre →</Link></main>;
  const db=createSupabaseAdminClient();
+ if(key==="spark-ai"||key==="command-center"||key==="system-health"){
+  const [students,instructors,admins,courses,institutions,tickets,payouts,payments,provider]=await Promise.all([
+   db.from("profiles").select("id",{count:"exact",head:true}).eq("role","student").eq("account_status","active"),
+   db.from("profiles").select("id",{count:"exact",head:true}).eq("role","instructor").eq("account_status","active"),
+   db.from("profiles").select("id",{count:"exact",head:true}).eq("role","admin").eq("account_status","active"),
+   db.from("courses").select("id,title,status").in("status",["submitted","under_review","published","draft","rejected"]).order("created_at",{ascending:false}).limit(1000),
+   db.from("institutions").select("id,name,application_status").in("application_status",["pending","under_review","approved","rejected"]).order("created_at",{ascending:false}).limit(500),
+   db.from("support_tickets").select("id,subject,priority,status").in("status",["open","in_progress","waiting"]).order("created_at",{ascending:false}).limit(500),
+   db.from("instructor_payout_requests").select("id,status,amount_kes").in("status",["requested","under_review"]).limit(500),
+   db.from("payment_transactions").select("id,status,created_at").order("created_at",{ascending:false}).limit(1000),
+   db.from("commercial_settings").select("value").eq("setting_key","payment_providers").maybeSingle()
+  ]);
+  const courseRows=courses.data??[];const institutionRows=institutions.data??[];const ticketRows=tickets.data??[];const payoutRows=payouts.data??[];const paymentRows=payments.data??[];
+  const submitted=courseRows.filter(x=>["submitted","under_review"].includes(x.status));
+  const pendingInstitutions=institutionRows.filter(x=>["pending","under_review"].includes(x.application_status));
+  const urgentTickets=ticketRows.filter(x=>x.priority==="urgent");
+  const pendingPayouts=payoutRows.reduce((sum,x)=>sum+Number(x.amount_kes||0),0);
+  const providerConfig=provider.data?.value as {mpesa?:{enabled?:boolean;environment?:string;production_enabled?:boolean}}|null;
+  const mpesa=providerConfig?.mpesa;
+  const signals=[];
+  if(submitted.length)signals.push({level:"attention" as const,title:"Course moderation queue",detail:submitted.length+" course(s) are awaiting review. Check curriculum completeness and quality before marketplace publication.",action:"Review courses",href:"/founder/courses"});
+  if(pendingInstitutions.length)signals.push({level:"attention" as const,title:"Institution applications pending",detail:pendingInstitutions.length+" institution application(s) need a decision. Approval starts the configured 14-day trial.",action:"Review institutions",href:"/founder/institutions"});
+  if(urgentTickets.length)signals.push({level:"attention" as const,title:"Urgent support cases",detail:urgentTickets.length+" urgent support case(s) remain open or in progress.",action:"Open reports",href:"/founder/reports"});
+  if(payoutRows.length)signals.push({level:"watch" as const,title:"Instructor payout requests",detail:payoutRows.length+" payout request(s) worth KSh "+pendingPayouts.toLocaleString("en-KE")+" are awaiting review. Approval is not a disbursement.",action:"Review payouts",href:"/founder/wallets/wallets"});
+  if(!admins.count)signals.push({level:"attention" as const,title:"No administrator accounts",detail:"There are currently no active administrator profiles. Establish Founder access first, then invite trusted administrators through the single-use invitation workflow.",action:"Admin governance",href:"/founder/admin-management"});
+  if(!submitted.length&&!pendingInstitutions.length&&!urgentTickets.length&&!payoutRows.length)signals.push({level:"positive" as const,title:"No critical operational queue detected",detail:"The current records contain no submitted courses, pending institution decisions, urgent tickets or payout requests."});
+  const metrics=[{label:"Active students",value:students.count??0},{label:"Active instructors",value:instructors.count??0},{label:"Active administrators",value:admins.count??0},{label:"Published courses",value:courseRows.filter(x=>x.status==="published").length},{label:"Pending decisions",value:submitted.length+pendingInstitutions.length+urgentTickets.length+payoutRows.length}];
+  if(key==="system-health"){
+   const dbOk=!courses.error&&!students.error&&!provider.error;
+   const firebaseConfigured=Boolean(process.env.FIREBASE_PROJECT_ID||process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID);
+   const mpesaConfigured=Boolean(mpesa?.enabled);
+   const health=[
+    {level:dbOk?"positive" as const:"attention" as const,title:"Supabase database",detail:dbOk?"Server-side query completed successfully.":"One or more diagnostic database queries failed.",action:"",href:""},
+    {level:firebaseConfigured?"positive" as const:"attention" as const,title:"Firebase project configuration",detail:firebaseConfigured?"A Firebase project identifier is present in the server environment. This checks configuration presence, not a live token exchange.":"No Firebase project identifier was detected in the server environment.",action:"",href:""},
+    {level:mpesaConfigured?"watch" as const:"attention" as const,title:"M-Pesa provider",detail:mpesaConfigured?"Provider is marked enabled in commercial settings. Verify credentials and perform a sandbox checkout before enabling production settlement.":"M-Pesa is not marked enabled in provider settings. Checkout should remain unavailable until configured.",action:"Payment controls",href:"/founder/platform-settings"},
+    {level:mpesa?.production_enabled?"attention" as const:"positive" as const,title:"Production payment switch",detail:mpesa?.production_enabled?"Production checkout is marked enabled. Confirm live Daraja credentials, callback verification and reconciliation before accepting real payments.":"Production checkout remains locked; keep it locked until live provider verification and reconciliation tests are complete.",action:"Payment controls",href:"/founder/platform-settings"},
+    {level:"positive" as const,title:"Invitation security",detail:"Administrator invitations are stored as SHA-256 token hashes, email-bound, single-use and time-limited.",action:"Admin governance",href:"/founder/admin-management"}
+   ];
+   return <FounderIntelligence section="system-health" metrics={[{label:"Database check",value:dbOk?"Passed":"Needs review"},{label:"Firebase config",value:firebaseConfigured?"Present":"Missing"},{label:"M-Pesa",value:mpesaConfigured?"Enabled":"Not enabled"},{label:"Recent payment records",value:paymentRows.length}]} insights={health} generatedAt={new Date().toISOString()}/>;
+  }
+  if(key==="spark-ai"){
+   const insightList=[
+    {level:"positive" as const,title:"Learner and teaching capacity",detail:(students.count??0)+" active students and "+(instructors.count??0)+" active instructors are currently recorded."},
+    {level:submitted.length?"attention" as const:"positive" as const,title:"Catalogue readiness",detail:submitted.length?submitted.length+" courses require moderation before publication. Review curriculum and lesson completeness.":"No submitted courses are waiting for moderation.",action:"Course governance",href:"/founder/courses"},
+    {level:pendingInstitutions.length?"attention" as const:"positive" as const,title:"Institution onboarding",detail:pendingInstitutions.length?pendingInstitutions.length+" institution applications are awaiting decisions.":"No institution applications are awaiting a decision.",action:"Institution management",href:"/founder/institutions"},
+    {level:urgentTickets.length?"attention" as const:"positive" as const,title:"Learner experience risk",detail:urgentTickets.length?urgentTickets.length+" urgent support cases need attention.":"No urgent open support cases were found.",action:"Support desk",href:"/founder/reports"},
+    {level:payoutRows.length?"watch" as const:"positive" as const,title:"Instructor settlement queue",detail:payoutRows.length?payoutRows.length+" payout requests representing KSh "+pendingPayouts.toLocaleString("en-KE")+" are awaiting review.":"No instructor payout requests are awaiting review.",action:"Payout oversight",href:"/founder/wallets/wallets"},
+    {level:paymentRows.length?"watch" as const:"positive" as const,title:"Payment record coverage",detail:paymentRows.length+" recent payment records were sampled. Use reconciliation controls to investigate pending, failed or unmatched provider callbacks.",action:"Payment oversight",href:"/founder/payments"}
+   ];
+   return <FounderIntelligence section="spark-ai" metrics={metrics} insights={insightList} generatedAt={new Date().toISOString()}/>;
+  }
+  return <FounderIntelligence section="command-center" metrics={[...metrics,{label:"Urgent cases",value:urgentTickets.length},{label:"Payout value awaiting review",value:"KSh "+pendingPayouts.toLocaleString("en-KE")}]} insights={signals} generatedAt={new Date().toISOString()}/>;
+ }
  if(key==="settings")return <FounderProfileSettings fullName={profile.full_name||"Founder"} email={profile.email}/>;
  if(key==="platform-settings"||key==="monetization"){
   const [{data:commission},{data:providers}]=await Promise.all([
