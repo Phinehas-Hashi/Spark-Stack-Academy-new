@@ -126,7 +126,7 @@ export default function SignupPage() {
             <button disabled={busy} className="ssa-button w-full disabled:cursor-not-allowed disabled:opacity-60">{busy?"Creating account…":`Create ${role} account`}</button>
           </form>
           {error&&<p role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-700">{error}</p>}
-          <p className="mt-6 text-center text-sm text-[#77736b]">Already have an account? <Link href="/login" className="font-bold text-[#987638]">Sign in</Link></p>
+          <p className="mt-6 text-center text-sm text-[#77736b]">Already have an account? <Link href="/login" className="font-bold text-[#987638]">Sign in</Link></p><p className="mt-3 text-center text-xs text-[#8b867d]">Representing a school, college or organisation? <Link href="/institution/register" className="font-bold text-[#987638] underline">Apply as an institution →</Link></p>
         </section>
       </div>
     </div>
