@@ -1,5 +1,6 @@
 "use client";
 import { AcademyNotificationBell, AcademyMaintenanceBanner } from "@/components/notifications/AcademySignals";
+import { PortalLogoutButton } from "@/components/auth/PortalLogoutButton";
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -82,14 +83,16 @@ export function StudentShell({ children, name, avatarUrl }: { children: ReactNod
         <p className="mt-3 text-[11px] font-bold text-white">Your space. Your progress.</p>
         <p className="mt-1 text-[10px] leading-4 text-white/50">Learn with focus. Build skills that move you forward.</p>
       </div>
-      <p className="px-2 pt-4 text-[9px] tracking-wide text-white/30">SPARK STACK ACADEMY · STUDENT</p>
+      <p className="px-2 pt-4 pb-3 text-[9px] tracking-wide text-white/30">SPARK STACK ACADEMY · STUDENT</p>
+      <PortalLogoutButton />
     </aside>
 
     {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden">
       <button aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm"/>
-      <aside className="relative flex h-full w-[min(86vw,320px)] flex-col overflow-y-auto border-r border-white/10 bg-[#151614] px-4 py-5 text-white shadow-2xl">
+      <aside className="relative flex h-full w-[min(86vw,320px)] flex-col overflow-hidden border-r border-white/10 bg-[#151614] px-4 py-5 text-white shadow-2xl">
         <div className="mb-7 flex items-center justify-between"><Link href="/student" onClick={() => setMobileOpen(false)} className="flex items-center gap-3"><img src="/brand/academy-mark.svg" alt="" className="h-10 w-10"/><span className="text-xs font-black tracking-widest">SPARK STACK<br/><span className="text-[9px] text-[#d7b66f]">ACADEMY</span></span></Link><button onClick={() => setMobileOpen(false)} aria-label="Close menu" className="rounded-lg p-2 text-white/70 hover:bg-white/10"><X size={19}/></button></div>
-        <Navigation mobile />
+        <div className="min-h-0 flex-1 overflow-y-auto pr-1"><Navigation mobile /></div>
+        <div className="mt-4 border-t border-white/10 pt-4"><PortalLogoutButton /></div>
       </aside>
     </div>}
 
