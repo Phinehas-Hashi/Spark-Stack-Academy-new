@@ -1,6 +1,6 @@
 import {
-  Trophy, Star, Medal, Flame, BookOpenCheck, LockKeyhole, Crown,
-  Sparkles, Target, Zap, ShieldCheck, Award,
+  Trophy, Medal, Flame, LockKeyhole, Crown,
+  Sparkles, Zap, ShieldCheck, Award,
 } from "lucide-react";
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
