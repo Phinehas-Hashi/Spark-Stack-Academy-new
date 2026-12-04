@@ -27,12 +27,16 @@ const pathService=(portal:string,path:string):string|null=>{
   if(path==="/student/courses"||path.startsWith("/student/courses/"))return "marketplace";
   if(path==="/student/payments"||path.startsWith("/student/payments")||path.startsWith("/student/premium"))return "payments";
   if(["/student/course-player","/student/my-courses","/student/learning-progress","/student/assignments","/student/quizzes","/student/certificates"].some(x=>path===x||path.startsWith(x+"/")))return "course_access";
+  if(path.startsWith("/student/messages"))return "messaging";
+  if(path.startsWith("/student/profile"))return "profile_management";
+  if(path.startsWith("/student/report")||path.startsWith("/student/support"))return "support";
  }
  if(portal==="instructor"){
   if(path==="/instructor/earnings"||path.startsWith("/instructor/earnings/"))return "instructor_payouts";
-  if(["/instructor/courses","/instructor/course-content","/instructor/quizzes"].some(x=>path===x||path.startsWith(x+"/")))return "course_publishing";
+  if(["/instructor/courses","/instructor/course-content","/instructor/quizzes","/instructor/assignments","/instructor/grading"].some(x=>path===x||path.startsWith(x+"/")))return "course_publishing";
  }
  if(portal==="institution"){
+  if(path.startsWith("/institution/members")||path.startsWith("/institution/departments"))return "institution_management";
   if(path.startsWith("/institution"))return "course_access";
  }
  if(portal==="admin"){
