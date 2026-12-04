@@ -24,15 +24,17 @@ export async function POST(request: Request) {
     const db = createSupabaseAdminClient();
     const [{ data: invoice, error: invoiceError }, { data: stream, error: streamError }, { data: providerSetting }, { data: prior }] = await Promise.all([
       db.from("institution_invoices").select("id,institution_id,invoice_number,status,total_kes,period_start,period_end").eq("id", invoiceId).maybeSingle(),
-      db.from("institution_members").select("institution_id,member_role").eq("profile_id", profile.id).eq("status", "active").in("member_role", ["owner", "admin"]).limit(1).maybeSingle(),
       db.from("commercial_revenue_streams").select("status,enabled").eq("stream_key", "institution_subscriptions").maybeSingle(),
       db.from("commercial_settings").select("value").eq("setting_key", "payment_providers").maybeSingle(),
       db.from("payment_transactions").select("id,status,provider_checkout_id").eq("payer_id", profile.id).eq("idempotency_key", key).maybeSingle(),
     ]);
-    if (invoiceError || memberError || streamError) throw invoiceError || memberError || streamError;
-    if (!invoice || !member || member.institution_id !== invoice.institution_id) {
-      return NextResponse.json({ error: "You do not have billing authority for this institution invoice." }, { status: 403 });
-    }
+    if (invoiceError || streamError) throw invoiceError || streamError;
+    if (!invoice) return NextResponse.json({ error: "Institution invoice not found." }, { status: 404 });
+    const { data: member, error: memberError } = await db.from("institution_members").select("institution_id,member_role")
+      .eq("profile_id", profile.id).eq("institution_id", invoice.institution_id).eq("status", "active")
+      .in("member_role", ["owner", "admin"]).maybeSingle();
+    if (memberError) throw memberError;
+    if (!member) return NextResponse.json({ error: "You do not have billing authority for this institution invoice." }, { status: 403 });
     if (!["issued", "overdue", "partially_paid"].includes(invoice.status)) {
       return NextResponse.json({ error: "This institution invoice is not payable." }, { status: 409 });
     }
