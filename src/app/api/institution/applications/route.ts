@@ -8,7 +8,20 @@ const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png"]);
 const clean = (value: FormDataEntryValue | null, max = 180) =>
   typeof value === "string" ? value.trim().replace(/\s+/g, " ").slice(0, max) : "";
 
-export async function GET() {\n  try {\n    const { profile } = await requireAcademyUser(["institution_owner"]);\n    const db = createSupabaseAdminClient();\n    const { data, error } = await db.from("institutions").select("id,name,legal_name,registration_number,institution_type,country,region,physical_address,official_email,official_phone,website,representative_name,representative_title,application_reference,application_status,requested_information,application_submitted_at,trial_ends_at").eq("created_by", profile.id).order("created_at", { ascending: false }).limit(1).maybeSingle();\n    if (error) throw error;\n    return NextResponse.json({ application: data });\n  } catch (error) {\n    const message = error instanceof Error ? error.message : "";\n    return NextResponse.json({ error: message === "UNAUTHENTICATED" ? "Sign in required." : "Application status unavailable." }, { status: message === "UNAUTHENTICATED" ? 401 : 403 });\n  }\n}\n\nexport async function POST(request: Request) {
+export async function GET() {
+  try {
+    const { profile } = await requireAcademyUser(["institution_owner"]);
+    const db = createSupabaseAdminClient();
+    const { data, error } = await db.from("institutions").select("id,name,legal_name,registration_number,institution_type,country,region,physical_address,official_email,official_phone,website,representative_name,representative_title,application_reference,application_status,requested_information,application_submitted_at,trial_ends_at").eq("created_by", profile.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw error;
+    return NextResponse.json({ application: data });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "";
+    return NextResponse.json({ error: message === "UNAUTHENTICATED" ? "Sign in required." : "Application status unavailable." }, { status: message === "UNAUTHENTICATED" ? 401 : 403 });
+  }
+}
+
+export async function POST(request: Request) {
   const uploadedPaths: string[] = [];
   try {
     const { profile } = await requireAcademyUser(["institution_owner"]);
