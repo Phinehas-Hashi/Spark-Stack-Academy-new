@@ -2,7 +2,7 @@
 import { type FormEvent, useMemo, useState } from "react";
 
 type Job={id:string;event_key:string;scheduled_for:string;status:string};
-type EventRow={id:string;title:string;description:string;scope:string;target_portals:string[];target_services:string[];mode:string;status:string;starts_at:string;ends_at:string;notify_roles:string[];created_at:string;jobs?:Job[]};
+type EventRow={id:string;title:string;description:string;scope:string;target_portals:string[];target_services:string[];mode:string;status:string;starts_at:string;ends_at:string;notify_roles:string[];created_at:string;jobs?:Job[];severity?:string};
 const portals=[["student","Student"],["instructor","Instructor"],["admin","Admin"],["institution","Institution"],["founder","Founder"]];
 const services=[["authentication","Authentication"],["course_access","Course access"],["marketplace","Marketplace"],["course_publishing","Course publishing"],["enrollment","Enrolment"],["payments","Payments"],["mpesa","M-Pesa"],["instructor_payouts","Instructor payouts"],["institution_onboarding","Institution onboarding"]];
 const roles=[["student","Students"],["instructor","Instructors"],["admin","Administrators"],["institution_owner","Institution owners"],["institution_staff","Institution staff"],["founder","Founder"]];
@@ -12,7 +12,7 @@ function statusStyle(s:string){return s==="active"?"border-amber-200 bg-amber-50
 
 export function FounderControlTower({initialEvents}:{initialEvents:EventRow[]}){
  const [events,setEvents]=useState(initialEvents),[title,setTitle]=useState(""),[description,setDescription]=useState("");
- const [scope,setScope]=useState("portals"),[mode,setMode]=useState("maintenance");
+ const [scope,setScope]=useState("portals"),[mode,setMode]=useState("maintenance"),[severity,setSeverity]=useState("medium"),[emergency,setEmergency]=useState(false);
  const [selectedPortals,setSelectedPortals]=useState<string[]>(["student"]),[selectedServices,setSelectedServices]=useState<string[]>([]);
  const [audience,setAudience]=useState<string[]>(["student"]),[startsAt,setStartsAt]=useState(localTime(60)),[endsAt,setEndsAt]=useState(localTime(120));
  const [busy,setBusy]=useState(false),[busyId,setBusyId]=useState(""),[notice,setNotice]=useState(""),[error,setError]=useState("");
@@ -23,7 +23,7 @@ export function FounderControlTower({initialEvents}:{initialEvents:EventRow[]}){
  async function create(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   try{
-   const r=await fetch("/api/founder/control-tower",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,description,scope,mode,targetPortals:scope==="platform"?portals.map(x=>x[0]):selectedPortals,targetServices:selectedServices,notifyRoles:audience,startsAt:new Date(startsAt).toISOString(),endsAt:new Date(endsAt).toISOString()})});
+   const r=await fetch("/api/founder/control-tower",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,description,scope,mode,severity,targetPortals:scope==="platform"?portals.map(x=>x[0]):selectedPortals,targetServices:selectedServices,notifyRoles:audience,startsAt:new Date(startsAt).toISOString(),endsAt:new Date(endsAt).toISOString()})});
    const data=await r.json();if(!r.ok)throw new Error(data.error||"Could not schedule maintenance.");
    setEvents(x=>[data.event,...x]);setTitle("");setDescription("");setNotice("Maintenance scheduled. Notification jobs are queued for the selected audiences.");
   }catch(e){setError(e instanceof Error?e.message:"Could not schedule maintenance.");}finally{setBusy(false)}
@@ -46,12 +46,14 @@ export function FounderControlTower({initialEvents}:{initialEvents:EventRow[]}){
      <label className="block text-xs font-semibold text-[#514c42]">Maintenance title<input required minLength={5} maxLength={120} value={title} onChange={e=>setTitle(e.target.value)} placeholder="Student learning system upgrade" className="mt-2 h-11 w-full rounded-lg border border-[#e4dfd4] bg-[#fbfaf7] px-3 text-sm"/></label>
      <label className="block text-xs font-semibold text-[#514c42]">User-facing explanation<textarea value={description} onChange={e=>setDescription(e.target.value)} maxLength={2000} rows={3} placeholder="Explain what is changing and what users should expect." className="mt-2 w-full rounded-lg border border-[#e4dfd4] bg-[#fbfaf7] px-3 py-3 text-sm"/></label>
      <div className="grid gap-3 sm:grid-cols-2">
+      <label className="block text-xs font-semibold text-[#514c42]">Incident severity<select value={severity} onChange={e=>setSeverity(e.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[#e4dfd4] bg-[#fbfaf7] px-3 text-sm"><option value="low">Low · routine</option><option value="medium">Medium · service impact</option><option value="high">High · major disruption</option><option value="critical">Critical · emergency response</option></select></label>
       <label className="block text-xs font-semibold text-[#514c42]">Maintenance scope<select value={scope} onChange={e=>setScope(e.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[#e4dfd4] bg-[#fbfaf7] px-3 text-sm"><option value="platform">Entire Academy</option><option value="portals">Selected portals</option><option value="services">Selected services</option></select></label>
       <label className="block text-xs font-semibold text-[#514c42]">Operating mode<select value={mode} onChange={e=>setMode(e.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[#e4dfd4] bg-[#fbfaf7] px-3 text-sm"><option value="maintenance">Unavailable during maintenance</option><option value="read_only">Read-only access</option><option value="limited">Limited functionality</option></select></label>
      </div>
      {scope==="portals"&&<fieldset className="rounded-xl border border-[#eee9df] p-4"><legend className="px-1 text-xs font-bold text-[#514c42]">Affected portals</legend><CheckGroup items={portals as string[][]} values={selectedPortals} setter={setSelectedPortals}/></fieldset>}
      {scope==="services"&&<fieldset className="rounded-xl border border-[#eee9df] p-4"><legend className="px-1 text-xs font-bold text-[#514c42]">Affected services</legend><CheckGroup items={services as string[][]} values={selectedServices} setter={setSelectedServices}/></fieldset>}
      <fieldset className="rounded-xl border border-[#eee9df] p-4"><legend className="px-1 text-xs font-bold text-[#514c42]">Notify these user groups</legend><CheckGroup items={roles as string[][]} values={audience} setter={setAudience}/><p className="mt-3 text-[10px] leading-4 text-[#8b8579]">Only active accounts in selected roles receive notices.</p></fieldset>
+     <label className="flex items-center gap-2 rounded-lg border border-[#eadfca] bg-[#fbf8f0] p-3 text-xs font-semibold text-[#755f38]"><input type="checkbox" checked={emergency} onChange={e=>{setEmergency(e.target.checked);setStartsAt(localTime(e.target.checked?0:60));}} className="accent-[#9b7b42]"/>Emergency window · begin immediately</label>
      <div className="grid gap-3 sm:grid-cols-2"><label className="block text-xs font-semibold text-[#514c42]">Starts · device local time<input required type="datetime-local" value={startsAt} onChange={e=>setStartsAt(e.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[#e4dfd4] bg-[#fbfaf7] px-3 text-sm"/></label><label className="block text-xs font-semibold text-[#514c42]">Ends · device local time<input required type="datetime-local" value={endsAt} onChange={e=>setEndsAt(e.target.value)} className="mt-2 h-11 w-full rounded-lg border border-[#e4dfd4] bg-[#fbfaf7] px-3 text-sm"/></label></div>
      {error&&<p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-xs text-red-700">{error}</p>}{notice&&<p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-xs text-emerald-800">{notice}</p>}
      <button disabled={busy} type="submit" className="w-full rounded-lg bg-[#1b1b18] px-4 py-3.5 text-xs font-bold text-white hover:bg-[#343229] disabled:opacity-50">{busy?"Scheduling…":"Schedule maintenance window"}</button>
