@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import InstitutionMemberLinker from "@/components/institution/InstitutionMemberLinker";
-import InstitutionDepartmentManager from "@/components/institution/InstitutionDepartmentManager";\nimport { InstitutionMerchantFinance } from "@/components/institution/InstitutionMerchantFinance";\nimport { InstitutionInvoiceCheckout } from "@/components/institution/InstitutionInvoiceCheckout";
+import InstitutionDepartmentManager from "@/components/institution/InstitutionDepartmentManager";
+import { InstitutionMerchantFinance } from "@/components/institution/InstitutionMerchantFinance";
+import { InstitutionInvoiceCheckout } from "@/components/institution/InstitutionInvoiceCheckout";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
