@@ -46,6 +46,7 @@ export async function POST(request:Request){
  if(!["platform","portals","services"].includes(scope))return NextResponse.json({error:"Choose a valid maintenance scope."},{status:400});
  if(!["maintenance","read_only","limited"].includes(mode))return NextResponse.json({error:"Choose a valid operating mode."},{status:400});
  if(!["low","medium","high","critical"].includes(severity))return NextResponse.json({error:"Choose a valid maintenance severity."},{status:400});
+ if(severity==="critical"&&body.criticalApprovalConfirmed!==true)return NextResponse.json({error:"Explicit Founder approval is required for critical maintenance."},{status:403});
  if(!Number.isFinite(startsAt.getTime())||!Number.isFinite(endsAt.getTime())||endsAt<=startsAt)return NextResponse.json({error:"Enter valid start and end times. End must be after start."},{status:400});
  if(startsAt.getTime()<now.getTime()-60000)return NextResponse.json({error:"Start time cannot be in the past. Use the current time for emergency maintenance."},{status:400});
  if(endsAt<=now)return NextResponse.json({error:"Maintenance end time must be in the future."},{status:400});
@@ -67,7 +68,7 @@ export async function POST(request:Request){
  if(untilStart>=3600000)jobs.push({event_key:"reminder_1h",scheduled_for:new Date(startsAt.getTime()-3600000).toISOString()});
  const {error:queueError}=await db.from("maintenance_notification_jobs").insert(jobs.map(job=>({...job,maintenance_id:event.id,audience_roles:notifyRoles})));
  if(queueError){await db.from("maintenance_windows").delete().eq("id",event.id);console.error("Control Tower queue failed:",queueError.message);return NextResponse.json({error:"Notification jobs could not be queued. No schedule was retained."},{status:500});}
- await writeAudit(db,actor,"founder_maintenance_scheduled",event.id,{scope,mode,severity,target_portals:allPortals,target_services:allServices,notify_roles:notifyRoles,starts_at:startsAt.toISOString(),ends_at:endsAt.toISOString()});
+ await writeAudit(db,actor,"founder_maintenance_scheduled",event.id,{scope,mode,severity,critical_approval_confirmed:severity==="critical",approved_by:severity==="critical"?actor:null,approved_at:severity==="critical"?new Date().toISOString():null,target_portals:allPortals,target_services:allServices,notify_roles:notifyRoles,starts_at:startsAt.toISOString(),ends_at:endsAt.toISOString()});
  return NextResponse.json({event:{...event,jobs:jobs.map((job,index)=>({...job,id:"pending-"+index,status:"pending"}))}},{status:201});
 }
 
