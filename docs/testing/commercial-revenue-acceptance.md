@@ -10,6 +10,17 @@ Use the sandbox environment first. Never use production M-Pesa credentials for a
 - [ ] No amount is prefilled or assumed. The Founder explicitly chooses each test amount.
 - [ ] Revenue streams remain disabled until separately approved by the Founder.
 
+## Gate 5 — Institution onboarding and tenant isolation
+
+1. Register a dedicated institution-owner account and complete Firebase email verification.
+2. Submit an institution application with a required registration certificate and optional accreditation evidence. Confirm the combined upload limit is enforced at 4 MB and the Storage bucket remains private.
+3. Confirm the owner can see the application reference and status but cannot enter institution operations before approval.
+4. As an Academy administrator, move the application from **Pending** to **Under Review**, then request more information. Confirm the owner receives an in-app notification and can resubmit the requested details.
+5. Review the resubmission and approve it. Confirm the approval, 14-day trial start, owner membership, audit event and owner notification are committed together. A failed membership or notification write must roll back the approval.
+6. Create two test institutions with distinct owners and memberships. Verify that member linking and department reads/writes require the selected `institutionId`, and that a member of Institution A cannot read or mutate Institution B by changing the request ID.
+7. Confirm an owner can assign institution administrator access, while an institution administrator cannot assign another administrator or approve Academy verification.
+8. Confirm document review links are short-lived signed URLs and application evidence has no public URL.
+
 ## Gate 1 — Paid assessment
 
 1. Founder opens **Commercial Pricing Catalogue**.
