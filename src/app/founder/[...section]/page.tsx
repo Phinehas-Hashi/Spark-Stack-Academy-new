@@ -1,4 +1,5 @@
-import InstitutionFeeManager from "@/components/founder/InstitutionFeeManager";\nimport { InstitutionMerchantAccountManager } from "@/components/founder/InstitutionMerchantAccountManager";
+import InstitutionFeeManager from "@/components/founder/InstitutionFeeManager";
+import { InstitutionMerchantAccountManager } from "@/components/founder/InstitutionMerchantAccountManager";
 import { FounderOperations } from "@/components/founder/FounderOperations";
 import { FounderPlatformControls } from "@/components/founder/FounderPlatformControls";
 import { FounderAnalytics } from "@/components/founder/FounderAnalytics";
