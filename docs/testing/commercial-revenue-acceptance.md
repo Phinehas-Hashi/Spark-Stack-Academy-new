@@ -1,0 +1,53 @@
+# Commercial revenue acceptance checklist
+
+Use the sandbox environment first. Never use production M-Pesa credentials for acceptance testing.
+
+## Gate 0 — Build and schema
+
+- [ ] GitHub Actions validates the exact latest `main` commit: dependency install, TypeScript, lint and Next.js build all pass.
+- [ ] Supabase migration history includes the matching repository migrations.
+- [ ] Founder pricing catalogue loads and writes an append-only history row.
+- [ ] No amount is prefilled or assumed. The Founder explicitly chooses each test amount.
+- [ ] Revenue streams remain disabled until separately approved by the Founder.
+
+## Gate 1 — Paid assessment
+
+1. Founder opens **Commercial Pricing Catalogue**.
+2. Founder chooses a sandbox test amount for `assessment_standard` and records a reason.
+3. Founder explicitly activates `assessments_examinations` for sandbox testing.
+4. Instructor creates a paid standard assessment and publishes it.
+5. Student opens the assessment, initiates M-Pesa STK and approves the sandbox prompt.
+6. Confirm the payment callback, access grant, assessment attempt and balanced financial ledger entries.
+7. Repeat with a failed/cancelled callback and confirm no access grant or revenue posting is created.
+
+## Gate 2 — Certificate issue and verification
+
+1. Complete an eligible course as a student.
+2. Founder approves a sandbox amount for `certificate_completion` and confirms the certificate revenue stream is active for sandbox testing.
+3. Student pays using M-Pesa sandbox.
+4. Confirm exactly one certificate is issued for the completed enrolment.
+5. Copy its verification code and open `/verify-certificate` in a signed-out/private browser.
+6. Confirm the current code returns an active credential with the correct learner, course and issue date.
+
+## Gate 3 — Certificate replacement
+
+1. Founder approves a separate sandbox amount for `certificate_replacement`.
+2. Student submits a replacement request with a reason.
+3. Student completes the M-Pesa sandbox payment.
+4. Confirm the callback rotates the certificate number and verification code, preserves the previous code in verification history, completes the request and posts balanced ledger entries.
+5. Verify the old code returns **replaced** and the new code returns **valid**.
+
+## Gate 4 — Refunds, instructor payouts and institution settlement
+
+- [ ] Use a sandbox course purchase to verify instructor payout accrual.
+- [ ] Exercise a full and partial refund; verify the original payment is unchanged, refund journal is balanced and instructor recovery is recorded when applicable.
+- [ ] Verify payout reservation prevents concurrent requests from reserving the same earnings.
+- [ ] Verify institution subscription invoices use Founder-approved price snapshots.
+- [ ] Verify institution-owned course sales settle to the verified institution merchant and do not post Academy course revenue.
+
+## Release controls
+
+- Keep all proposed prices and institution transaction fees subject to Founder approval.
+- Keep the proposed 2% institution transaction fee disabled unless the Founder explicitly approves it.
+- Do not enable a revenue stream or production payment provider as a side effect of setting a price.
+- Sandbox callback tests do not prove live Safaricom settlement. Production requires a separate controlled release and reconciliation review.
