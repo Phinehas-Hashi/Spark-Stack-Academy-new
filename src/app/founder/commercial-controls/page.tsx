@@ -17,7 +17,7 @@ export default async function CommercialControlsPage() {
     <header className="rounded-2xl bg-[#191a1b] px-6 py-7 text-white sm:px-8">
       <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-[#dfc17e]">Founder · Commercial governance</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight">Commercial control centre</h1>
-      <p className="mt-3 max-w-2xl text-sm leading-6 text-white/60">Govern the Academy's twelve revenue streams, record approvals and control activation. Prices, fees and revenue-sharing policies remain separately subject to Founder approval.</p>
+      <p className="mt-3 max-w-2xl text-sm leading-6 text-white/60">Govern the Academy&apos;s twelve revenue streams, record approvals and control activation. Prices, fees and revenue-sharing policies remain separately subject to Founder approval.</p>
     </header>
     <CommercialControls initialStreams={streams??[]} initialEvents={events??[]} institutionFee={feeSetting?.value??{enabled:false,rate_percent:0,proposed_rate_percent:2,requires_founder_approval:true}}/>
   </main>;
