@@ -23,8 +23,8 @@ export function FounderSettlementDesk({ mode }: { mode: Mode }) {
       if (!response.ok) throw new Error(data.error || "Could not load records.");
       setRows(mode === "payouts" ? data.payouts || [] : data.refunds || []);
     } catch (e) { setError(e instanceof Error ? e.message : "Could not load records."); }
-  }
-  useEffect(() => { void load(); }, [endpoint]);
+  }, [endpoint, mode]);
+  useEffect(() => { void load(); }, [load]);
 
   async function act(row: Row, action: string) {
     setBusy(row.id); setError(""); setNotice("");
