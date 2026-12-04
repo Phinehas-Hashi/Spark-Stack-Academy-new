@@ -7,6 +7,7 @@ function responseError(error:unknown){
  const message=error instanceof Error?error.message:"";
  if(message==="INSTITUTION_SELECTION_REQUIRED")return {status:400,error:"Select an institution workspace."};
  if(message==="INSTITUTION_ACCESS_DENIED"||message==="INSTITUTION_PERMISSION_DENIED"||message==="FORBIDDEN")return {status:403,error:"You do not have permission to access this institution resource."};
+ if(message==="UNAUTHENTICATED")return {status:401,error:"Sign in to access institution departments."};
  return {status:500,error:"The institution department service is unavailable."};
 }
 export async function GET(request:Request){
