@@ -46,7 +46,7 @@ export function FounderAdminInviteForm() {
 
   return <section className="rounded-2xl border border-[#e8dfce] bg-white p-5 sm:p-6">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#987638]">Privileged account provisioning</p><h2 className="mt-1 text-lg font-bold text-[#282720]">Invite an Academy administrator</h2><p className="mt-2 max-w-2xl text-xs leading-5 text-[#77736b]">The person must already have an active Academy account. The invitation is email-bound, single-use and expires after 48 hours. Admin access is granted only after they accept it using that account.</p></div>
+      <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#987638]">Privileged account provisioning</p><h2 className="mt-1 text-lg font-bold text-[#282720]">Invite an Academy administrator</h2><p className="mt-2 max-w-2xl text-xs leading-5 text-[#77736b]">The invitee does not need an Academy account. They create a dedicated administrator login from this private link, verify the invited email and complete their profile. The invitation is email-bound, single-use and expires after 48 hours.</p></div>
       <span className="rounded-full border border-[#e9e1d2] bg-[#faf8f2] px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-[#80602c]">Founder approval required</span>
     </div>
     <form onSubmit={createInvitation} className="mt-5 grid gap-3 sm:grid-cols-[1fr_auto]">

@@ -31,7 +31,7 @@ export async function POST(request: Request) {
     const { data: existingProfile, error: lookupError } = await db
       .from("profiles")
       .select("id,role")
-      .ilike("email", email)
+      .eq("email", email)
       .maybeSingle();
     if (lookupError) throw lookupError;
     if (existingProfile) {

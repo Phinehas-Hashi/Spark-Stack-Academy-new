@@ -75,7 +75,7 @@ export function AdminInvitationAcceptance({ token, emailVerifiedReturn }: { toke
       const draft:Draft={fullName:cleanName,email:cleanEmail,country,region:cleanRegion,acceptedTerms,acceptedPrivacy};
       sessionStorage.setItem("ssa-admin-invite-draft",JSON.stringify(draft));
       const {auth}=getFirebaseClient();
-      let user;
+      let user: User;
       try{
         user=(await signInWithEmailAndPassword(auth,cleanEmail,password)).user;
       }catch(signInError){
