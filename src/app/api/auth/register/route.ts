@@ -1,44 +1,25 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyFirebaseIdToken } from "@/lib/firebase/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-
 export const runtime = "nodejs";
-
 export async function POST(request: NextRequest) {
-  try {
-    const body = await request.json() as {
-      idToken?: string; fullName?: string; role?: string; expertise?: string | null;
-      country?: string; region?: string; acceptedTerms?: boolean; acceptedPrivacy?: boolean;
-    };
-    if (!body.idToken || typeof body.fullName !== "string") return NextResponse.json({error:"Missing registration details."},{status:400});
-    const fullName=body.fullName.trim().replace(/\s+/g," ");
-    const role=body.role;
-    const country=typeof body.country==="string"?body.country.trim():"";
-    const region=typeof body.region==="string"?body.region.trim().replace(/\s+/g," "):"";
-    const expertise=typeof body.expertise==="string"?body.expertise.trim().replace(/\s+/g," "):"";
-    if(fullName.length<2||fullName.length>100)return NextResponse.json({error:"Enter a valid full name."},{status:400});
-    if(role!=="student"&&role!=="instructor")return NextResponse.json({error:"Choose Student or Instructor."},{status:400});
-    if(!country||country.length>80||region.length<2||region.length>100)return NextResponse.json({error:"A valid country and region are required."},{status:400});
-    if(role==="instructor"&&(expertise.length<2||expertise.length>120))return NextResponse.json({error:"Instructor area of expertise is required."},{status:400});
-    if(body.acceptedTerms!==true||body.acceptedPrivacy!==true)return NextResponse.json({error:"You must accept the Terms and Conditions and Privacy Policy."},{status:400});
-
-    const identity=await verifyFirebaseIdToken(body.idToken);
-    const email=identity.email?.trim().toLowerCase();
-    if(!email)return NextResponse.json({error:"A valid email address is required."},{status:400});
-    const db=createSupabaseAdminClient();
-    const {data:existing,error:lookupError}=await db.from("profiles").select("id,role,account_status").eq("firebase_uid",identity.uid).maybeSingle();
-    if(lookupError){console.error("Registration profile lookup failed:",lookupError.message);return NextResponse.json({error:"We could not verify your Academy profile. Please try again."},{status:503});}
-    if(existing){if(existing.role!==role)return NextResponse.json({error:"An Academy profile already exists with a different account type. Please sign in instead."},{status:409});if(existing.account_status!=="active")return NextResponse.json({error:"This Academy account is not active. Contact support."},{status:403});return NextResponse.json({ok:true,role:existing.role,accountStatus:existing.account_status,recovered:true},{status:200});}
-
-    const {error:insertError}=await db.from("profiles").insert({
-      firebase_uid:identity.uid,email,full_name:fullName,role,account_status:"active",
-      country,region,instructor_expertise:role==="instructor"?expertise:null,
-      location_locked_at:new Date().toISOString(),terms_accepted_at:new Date().toISOString(),privacy_accepted_at:new Date().toISOString()
-    });
-    if(insertError){console.error("Registration profile creation failed:",insertError.message);return NextResponse.json({error:"Your Academy profile could not be created. Please try again."},{status:503});}
-    return NextResponse.json({ok:true,role,accountStatus:"active"},{status:201});
-  } catch(error) {
-    console.error("Registration request failed:",error instanceof Error?error.message:"Unknown error");
-    return NextResponse.json({error:"The registration service is temporarily unavailable. Your Firebase account may already exist; retry registration or sign in."},{status:503});
-  }
+ try {
+  const body=await request.json() as {idToken?:string;fullName?:string;role?:string;expertise?:string|null;country?:string;region?:string;acceptedTerms?:boolean;acceptedPrivacy?:boolean};
+  if(!body.idToken||typeof body.fullName!=="string")return NextResponse.json({error:"Missing registration details."},{status:400});
+  const fullName=body.fullName.trim().replace(/\s+/g," "),role=body.role,country=typeof body.country==="string"?body.country.trim():"",region=typeof body.region==="string"?body.region.trim().replace(/\s+/g," "):"",expertise=typeof body.expertise==="string"?body.expertise.trim().replace(/\s+/g," "):"";
+  if(fullName.length<2||fullName.length>100)return NextResponse.json({error:"Enter a valid full name."},{status:400});
+  if(role!=="student"&&role!=="instructor")return NextResponse.json({error:"Choose Student or Instructor."},{status:400});
+  if(!country||country.length>80||region.length<2||region.length>100)return NextResponse.json({error:"A valid country and region are required."},{status:400});
+  if(role==="instructor"&&(expertise.length<2||expertise.length>120))return NextResponse.json({error:"Instructor area of expertise is required."},{status:400});
+  if(body.acceptedTerms!==true||body.acceptedPrivacy!==true)return NextResponse.json({error:"You must accept the Terms and Conditions and Privacy Policy."},{status:400});
+  const identity=await verifyFirebaseIdToken(body.idToken),email=identity.email?.trim().toLowerCase();
+  if(!email)return NextResponse.json({error:"A valid email address is required."},{status:400});
+  const db=createSupabaseAdminClient();const{data:existing,error:lookupError}=await db.from("profiles").select("id,role,account_status").eq("firebase_uid",identity.uid).maybeSingle();
+  if(lookupError){console.error("Registration profile lookup failed:",lookupError.message);return NextResponse.json({error:"We could not verify your Academy profile. Please try again."},{status:503});}
+  if(existing){if(existing.role!==role)return NextResponse.json({error:"An Academy profile already exists with a different account type. Please sign in instead."},{status:409});if(existing.account_status!=="active")return NextResponse.json({error:existing.role==="instructor"&&existing.account_status==="pending"?"Your instructor application is awaiting Academy review.":"This Academy account is not active. Contact support."},{status:403});return NextResponse.json({ok:true,role:existing.role,accountStatus:existing.account_status,recovered:true},{status:200});}
+  const accountStatus=role==="instructor"?"pending":"active";
+  const{error:insertError}=await db.from("profiles").insert({firebase_uid:identity.uid,email,full_name:fullName,role,account_status:accountStatus,country,region,instructor_expertise:role==="instructor"?expertise:null,location_locked_at:new Date().toISOString(),terms_accepted_at:new Date().toISOString(),privacy_accepted_at:new Date().toISOString()});
+  if(insertError){console.error("Registration profile creation failed:",insertError.message);return NextResponse.json({error:"Your Academy profile could not be created. Please try again."},{status:503});}
+  return NextResponse.json({ok:true,role,accountStatus},{status:201});
+ }catch(error){console.error("Registration request failed:",error instanceof Error?error.message:"Unknown error");return NextResponse.json({error:"The registration service is temporarily unavailable. Your Firebase account may already exist; retry registration or sign in."},{status:503});}
 }
