@@ -27,11 +27,11 @@ export async function POST(request:Request){
   if(!provider?.enabled||provider.environment!==env||(env==="production"&&provider.production_enabled!==true))return NextResponse.json({error:"M-Pesa is not enabled for this environment."},{status:503});
   const {data:courseEnrollment,error:enrollmentError}=await db.from("enrollments").select("id").eq("student_id",profile.id).eq("course_id",quiz.course_id).in("status",["active","completed"]).maybeSingle();
   if(enrollmentError||!courseEnrollment)return NextResponse.json({error:"An active course enrolment is required."},{status:403});
-  const {data:price,error:priceError}=await db.from("commercial_price_catalogue").select("amount_kes,status").eq("price_key",quiz.pricing_key).maybeSingle();
+  const {data:price,error:priceError}=await db.from("commercial_price_catalogue").select("amount_kes,status,approved_at").eq("price_key",quiz.pricing_key).maybeSingle();
   if(priceError||!price||price.status!=="approved"||!price.amount_kes)return NextResponse.json({error:"The Founder has not approved a price for this assessment."},{status:409});
   if(prior){if(prior.provider_checkout_id)return NextResponse.json({status:prior.status,checkoutRequestId:prior.provider_checkout_id,reused:true});return NextResponse.json({error:"This checkout key has already been used."},{status:409});}
   const amount=Number(price.amount_kes);
-  const {data:payment,error}=await db.from("payment_transactions").insert({payer_id:profile.id,provider:"mpesa",amount_kes:amount,amount_original:amount,currency:"KES",exchange_rate_kes:1,order_type:"assessment",revenue_stream_key:"assessments_examinations",idempotency_key:key,status:"initiated",metadata:{phone_number:phone,quiz_id:quiz.id,price_key:quiz.pricing_key}}).select("id").single();
+  const {data:payment,error}=await db.from("payment_transactions").insert({payer_id:profile.id,provider:"mpesa",amount_kes:amount,amount_original:amount,currency:"KES",exchange_rate_kes:1,order_type:"assessment",revenue_stream_key:"assessments_examinations",idempotency_key:key,status:"initiated",metadata:{phone_number:phone,quiz_id:quiz.id,price_key:quiz.pricing_key,price_amount_kes:amount,price_approved_at:price.approved_at}}).select("id").single();
   if(error||!payment)return NextResponse.json({error:"Could not create assessment payment."},{status:409});
   try{const result=await initiateMpesaStk({phone,amountKes:amount,accountReference:"SSA"+payment.id.slice(0,8)});
    const {error:updateError}=await db.from("payment_transactions").update({status:"pending",provider_checkout_id:result.CheckoutRequestID,provider_payment_id:result.MerchantRequestID||null,provider_payload:result,updated_at:new Date().toISOString()}).eq("id",payment.id);
