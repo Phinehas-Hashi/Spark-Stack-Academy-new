@@ -7,6 +7,7 @@ import { FounderProfileSettings } from "@/components/founder/FounderProfileSetti
 import { InstitutionInvoiceManager } from "@/components/founder/InstitutionInvoiceManager";
 import { FounderIntelligence } from "@/components/founder/FounderIntelligence";
 import { FounderInvitationList } from "@/components/founder/FounderInvitationList";
+import { FounderAdminInviteForm } from "@/components/founder/FounderAdminInviteForm";
 import { FounderControlTower } from "@/components/founder/FounderControlTower";
 import { FounderIncidentCentre } from "@/components/founder/FounderIncidentCentre";
 import { requireAcademyRole } from "@/lib/auth/require-user";
@@ -150,7 +151,7 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
  if(key==="students"||key==="instructors"||key==="admin-management"){
   const role=key==="students"?"student":key==="instructors"?"instructor":"admin";
   const {data}=await db.from("profiles").select("id,full_name,email,role,account_status,instructor_expertise,country,region,created_at").eq("role",role).order("created_at",{ascending:false}).limit(500);
-  return key==="admin-management"?<div className="space-y-6"><FounderInvitationList/><FounderOperations section={key} rows={data??[]} metrics={[{label:"Accounts in view",value:data?.length??0},{label:"Active",value:(data??[]).filter(x=>x.account_status==="active").length},{label:"Suspended",value:(data??[]).filter(x=>x.account_status==="suspended").length}]}/></div>:<FounderOperations section={key} rows={data??[]} metrics={[{label:"Accounts in view",value:data?.length??0},{label:"Active",value:(data??[]).filter(x=>x.account_status==="active").length},{label:"Suspended",value:(data??[]).filter(x=>x.account_status==="suspended").length}]}/>;
+  return key==="admin-management"?<div className="space-y-6"><FounderAdminInviteForm/><FounderInvitationList/><FounderOperations section={key} rows={data??[]} metrics={[{label:"Accounts in view",value:data?.length??0},{label:"Active",value:(data??[]).filter(x=>x.account_status==="active").length},{label:"Suspended",value:(data??[]).filter(x=>x.account_status==="suspended").length}]}/></div>:<FounderOperations section={key} rows={data??[]} metrics={[{label:"Accounts in view",value:data?.length??0},{label:"Active",value:(data??[]).filter(x=>x.account_status==="active").length},{label:"Suspended",value:(data??[]).filter(x=>x.account_status==="suspended").length}]}/>;
  }
  if(key==="institutions"){
   const {data}=await db.from("institutions").select("id,name,legal_name,registration_number,application_status,created_by,trial_started_at,trial_ends_at,created_at,billing_status,billing_cycle").order("created_at",{ascending:false}).limit(300);
