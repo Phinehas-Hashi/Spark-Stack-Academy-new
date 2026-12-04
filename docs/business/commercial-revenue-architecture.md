@@ -81,7 +81,7 @@ This implementation does not activate any revenue stream, pricing configuration 
 - Instructors can designate a quiz as free practice, a paid standard assessment, or a proctored examination. Paid quiz publication requires a current approved catalogue price.
 - A verified assessment callback creates an assessment access grant and posts the payment to the central financial journal. Student quiz submission checks the grant and associates each attempt with the grant used.
 - A verified certificate payment is accepted only for a completed course enrolment with no previously issued certificate. The callback issues the certificate and posts its revenue in the same database transaction.
-- A database settlement guard verifies that assessment/certificate payment amounts still match the current Founder-approved catalogue price at the moment of settlement.
+- Checkout records the approved price amount and approval timestamp as a payment snapshot. A database settlement guard verifies that the paid amount matches that snapshot, so a later Founder price change does not invalidate a payment already in progress.
 - Price catalogue, history and access-grant tables are service-role-only with RLS enabled; browser roles receive no direct table grants.
 - No prices have been approved by this implementation and no revenue stream or payment provider has been activated. Existing free practice quizzes remain free.
 
