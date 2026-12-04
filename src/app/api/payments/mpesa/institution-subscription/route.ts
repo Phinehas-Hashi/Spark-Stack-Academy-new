@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     catch { return NextResponse.json({ error: "Enter a valid Kenyan M-Pesa number." }, { status: 400 }); }
 
     const db = createSupabaseAdminClient();
-    const [{ data: invoice, error: invoiceError }, { data: member, error: memberError }, { data: stream, error: streamError }, { data: providerSetting }, { data: prior }] = await Promise.all([
+    const [{ data: invoice, error: invoiceError }, { data: stream, error: streamError }, { data: providerSetting }, { data: prior }] = await Promise.all([
       db.from("institution_invoices").select("id,institution_id,invoice_number,status,total_kes,period_start,period_end").eq("id", invoiceId).maybeSingle(),
       db.from("institution_members").select("institution_id,member_role").eq("profile_id", profile.id).eq("status", "active").in("member_role", ["owner", "admin"]).limit(1).maybeSingle(),
       db.from("commercial_revenue_streams").select("status,enabled").eq("stream_key", "institution_subscriptions").maybeSingle(),
