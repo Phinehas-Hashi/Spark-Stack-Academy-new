@@ -17,7 +17,7 @@ async function writeAudit(db: ReturnType<typeof createSupabaseAdminClient>, acto
 export async function GET(){
  try{await requireAcademyUser(["founder"]);}catch{return NextResponse.json({error:"Founder authorization is required."},{status:403});}
  const db=createSupabaseAdminClient();
- const [{data:events,error},{data:jobs,error:jobsError}]=await Promise.all([
+ const [{data:events,error},{data:jobs,error:jobsError},{data:audits}]=await Promise.all([
   db.from("maintenance_windows").select("*").order("created_at",{ascending:false}).limit(100),
   db.from("maintenance_notification_jobs").select("id,maintenance_id,event_key,scheduled_for,status").order("scheduled_for",{ascending:false}).limit(500),
   db.from("audit_logs").select("resource_id,metadata").eq("resource_type","maintenance_windows").eq("action","founder_maintenance_scheduled").order("created_at",{ascending:false}).limit(100)
