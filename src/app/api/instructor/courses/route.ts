@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -26,6 +27,8 @@ export async function POST(request: Request) {
 
   try {
     const { profile } = await requireAcademyUser(["instructor"]);
+    const blocked = await getMaintenanceBlock(profile, "course_publishing", "critical_write");
+    if (blocked) { back.searchParams.set("error", "maintenance"); return NextResponse.redirect(back, 303); }
     const slug = title.toLowerCase().normalize("NFKD")
       .replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
       .slice(0, 90) + "-" + crypto.randomUUID().slice(0, 8);

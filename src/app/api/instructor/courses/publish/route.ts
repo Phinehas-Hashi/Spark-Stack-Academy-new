@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 export async function POST(request:Request){
@@ -6,7 +7,7 @@ export async function POST(request:Request){
  try{
   const form=await request.formData();const id=String(form.get("courseId")||"");
   if(!/^[0-9a-f-]{36}$/i.test(id)){back.searchParams.set("error","invalid");return NextResponse.redirect(back,303)}
-  const{profile}=await requireAcademyUser(["instructor"]);const db=createSupabaseAdminClient();
+  const{profile}=await requireAcademyUser(["instructor"]);const blocked=await getMaintenanceBlock(profile,"course_publishing","critical_write");if(blocked){back.searchParams.set("error","maintenance");return NextResponse.redirect(back,303)}const db=createSupabaseAdminClient();
   const{data:course}=await db.from("courses").select("id,title,status").eq("id",id).eq("instructor_id",profile.id).maybeSingle();
   if(!course||course.status!=="draft"){back.searchParams.set("error","transition");return NextResponse.redirect(back,303)}
   const[{count:modules},{count:lessons}]=await Promise.all([db.from("course_modules").select("id",{count:"exact",head:true}).eq("course_id",id),db.from("course_lessons").select("id",{count:"exact",head:true}).eq("course_id",id)]);
