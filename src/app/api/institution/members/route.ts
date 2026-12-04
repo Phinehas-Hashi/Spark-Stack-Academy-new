@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     const role = String(body.member_role ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(institutionId) ||
         !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-        !new Set(["admin", "moderator", "instructor", "staff", "student"]).has(role)) {
+        role !== "student") {
       return NextResponse.json({ error: "Select an institution, enter a valid account email and choose an institution role." }, { status: 400 });
     }
 
@@ -28,9 +28,7 @@ export async function POST(request: Request) {
     if (!membership || !["owner", "admin"].includes(membership.member_role)) {
       return NextResponse.json({ error: "You do not have member-management access to this institution." }, { status: 403 });
     }
-    if (role === "admin" && membership.member_role !== "owner") {
-      return NextResponse.json({ error: "Only the institution owner can assign administrator access." }, { status: 403 });
-    }
+    
 
     const { data: target, error: lookupError } = await db.from("profiles")
       .select("id,email,role,account_status,full_name").eq("email", email).maybeSingle();
@@ -38,12 +36,9 @@ export async function POST(request: Request) {
     if (!target) return NextResponse.json({ error: "No Academy account exists for this email. The person must register first." }, { status: 404 });
     if (target.account_status !== "active") return NextResponse.json({ error: "This Academy account is not active." }, { status: 409 });
 
-    const academyRoleMatches =
-      (role === "instructor" && target.role === "instructor") ||
-      (role === "student" && target.role === "student") ||
-      (["admin", "moderator", "staff"].includes(role) && ["institution_owner", "institution_staff"].includes(target.role));
+    const academyRoleMatches = role === "student" && target.role === "student";
     if (!academyRoleMatches) {
-      return NextResponse.json({ error: "The selected institution role does not match this account's Academy role." }, { status: 409 });
+      return NextResponse.json({ error: "Only an active Academy student can be linked directly. Staff and instructors must accept an institution invitation." }, { status: 409 });
     }
 
     const { data: existing, error: existingError } = await db.from("institution_members")
