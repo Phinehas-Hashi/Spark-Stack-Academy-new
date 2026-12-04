@@ -7,7 +7,7 @@ export async function GET(){
  try{
   await requireAcademyUser(["founder"]);const db=createSupabaseAdminClient();
   const [{data:institutions,error:iError},{data:invoices,error:vError},{data:fees,error:fError}]=await Promise.all([
-   db.from("institutions").select("id,name,application_status,billing_cycle,onboarding_fee_paid_at,billing_status").order("name"),
+   db.from("institutions").select("id,name,application_status,billing_cycle,onboarding_fee_paid_at,billing_status,trial_started_at,trial_ends_at").order("name"),
    db.from("institution_invoices").select("id,institution_id,invoice_number,status,total_kes,issued_at,due_at,created_at").order("created_at",{ascending:false}).limit(100),
    db.from("institution_fee_catalog").select("id,fee_key,name,description,fee_type,amount_kes,is_active,is_required").eq("is_active",true).order("fee_type").order("name")
   ]);
@@ -23,7 +23,7 @@ export async function POST(request:Request){
  if(!/^[0-9a-f-]{36}$/i.test(institutionId)||!["monthly","annual"].includes(String(cycle)))return NextResponse.json({error:"Select an approved institution and billing cycle."},{status:400});
  const db=createSupabaseAdminClient();
  try{
-  const {data:institution,error:iError}=await db.from("institutions").select("id,name,application_status,onboarding_fee_paid_at").eq("id",institutionId).maybeSingle();
+  const {data:institution,error:iError}=await db.from("institutions").select("id,name,application_status,onboarding_fee_paid_at,trial_ends_at").eq("id",institutionId).maybeSingle();
   if(iError||!institution)return NextResponse.json({error:"Institution not found."},{status:404});
   if(institution.application_status!=="approved")return NextResponse.json({error:"Only approved institutions can be invoiced."},{status:409});
   const {data:fees,error:fError}=await db.from("institution_fee_catalog").select("id,fee_key,name,description,fee_type,amount_kes,is_active").eq("is_active",true);
@@ -42,7 +42,7 @@ export async function POST(request:Request){
    if(invoiceIds.length){const {data:existingItems,error:itemLookup}=await db.from("institution_invoice_items").select("id").eq("fee_catalog_id",onboarding.id).in("invoice_id",invoiceIds).limit(1);if(itemLookup)throw itemLookup;if(existingItems?.length)return NextResponse.json({error:"An unpaid onboarding charge is already included on an open invoice."},{status:409});}
   }
   if(!selected.length)return NextResponse.json({error:"No matching active fees are configured. Configure the fee catalogue first."},{status:409});
-  const dueAt=body.dueAt?new Date(body.dueAt+"T23:59:59.000Z"):new Date(Date.now()+14*86400000);
+  const billingStart= institution.trial_ends_at && new Date(institution.trial_ends_at)>new Date() ? new Date(institution.trial_ends_at) : new Date();\n  const dueAt=body.dueAt?new Date(body.dueAt+"T23:59:59.000Z"):new Date(billingStart.getTime()+14*86400000);
   if(!Number.isFinite(dueAt.getTime())||dueAt.getTime()<Date.now())return NextResponse.json({error:"Invoice due date must be today or later."},{status:400});
   const subtotal=selected.reduce((sum,f)=>sum+Number(f.amount_kes),0);
   if(!Number.isFinite(subtotal)||subtotal<=0)return NextResponse.json({error:"Invoice total must be greater than zero."},{status:400});
@@ -54,7 +54,7 @@ export async function POST(request:Request){
   const invoiceNumber="SSA-INS-"+now.toISOString().slice(0,10).replaceAll("-","")+"-"+randomUUID().slice(0,8).toUpperCase();
   const {data:invoice,error:invoiceError}=await db.from("institution_invoices").insert({institution_id:institutionId,invoice_number:invoiceNumber,status:"issued",currency:"KES",subtotal_kes:subtotal,total_kes:subtotal,issued_at:now.toISOString(),due_at:dueAt.toISOString(),period_start:periodStart.toISOString().slice(0,10),period_end:periodEnd.toISOString().slice(0,10),notes:String(body.notes??"").trim().slice(0,1000),created_by:actor}).select("id,invoice_number,total_kes,status").single();
   if(invoiceError)throw invoiceError;
-  const items=selected.map(f=>({invoice_id:invoice.id,fee_catalog_id:f.id,description:f.name+(f.description?" — "+f.description:""),quantity:1,unit_amount_kes:f.amount_kes}));
+  const items=selected.map(f=>({invoice_id:invoice.id,fee_catalog_id:f.id,price_key:["institution_monthly_subscription","institution_annual_subscription"].includes(f.fee_key)?f.fee_key:null,price_amount_snapshot_kes:Number(f.amount_kes),description:f.name+(f.description?" — "+f.description:""),quantity:1,unit_amount_kes:f.amount_kes}));
   const {error:itemError}=await db.from("institution_invoice_items").insert(items);
   if(itemError){await db.from("institution_invoices").delete().eq("id",invoice.id);throw itemError;}
   const {error:updateError}=await db.from("institutions").update({billing_cycle:cycle}).eq("id",institutionId);
