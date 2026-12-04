@@ -10,11 +10,11 @@ export default async function CourseDetailsPage({searchParams}:{searchParams:Pro
   const {courseId,error}=await searchParams;
   if(!courseId)notFound();
   const {db,profile}=await getStudentData();
-  const [{data:course},{data:enrollment},{data:modules},{data:institution}]=await Promise.all([
+  const [{data:course},{data:enrollment},{data:modules}]=await Promise.all([
     db.from("courses").select("id,title,description,level,delivery_mode,price_kes,status,institution_id")
       .eq("id",courseId).eq("status","published").maybeSingle(),
     db.from("enrollments").select("id,status").eq("course_id",courseId).eq("student_id",profile.id).maybeSingle(),
-    db.from("course_modules").select("id,title,position").eq("course_id",courseId).order("position"),\n    db.from("institutions").select("id,name,application_status").eq("id",(await db.from("courses").select("institution_id").eq("id",courseId).maybeSingle()).data?.institution_id || "00000000-0000-0000-0000-000000000000").maybeSingle()
+    db.from("course_modules").select("id,title,position").eq("course_id",courseId).order("position")
   ]);
   if(!course)notFound();
   const {data:lessons}=await db.from("course_lessons").select("id,module_id,title,position,is_preview,content_type")
