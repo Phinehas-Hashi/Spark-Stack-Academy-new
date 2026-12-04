@@ -5,7 +5,7 @@ export default async function InstructorReputationPage(){
  const {db,profile}=await getInstructorData();
  const {data:courses,error:coursesError}=await db.from("courses").select("id,title,status").eq("instructor_id",profile.id);
  const ids=(courses??[]).map(c=>c.id);
- const {data:reviews,error}=ids.length?await db.from("course_reviews").select("id,course_id,rating,review,created_at,student_id").in("course_id",ids).order("created_at",{ascending:false}).limit(100):{data:[],error:null};
+ const {data:reviews,error}=ids.length?await db.from("course_reviews").select("id,course_id,rating,review,created_at,student_id").in("course_id",ids).order("created_at",{ascending:false}):{data:[],error:null};
  const rows=reviews??[];const avg=rows.length?rows.reduce((s,r)=>s+r.rating,0)/rows.length:0;const counts=[5,4,3,2,1].map(stars=>({stars,count:rows.filter(r=>r.rating===stars).length}));
  const courseNames=new Map((courses??[]).map(c=>[c.id,c.title]));
  return <><InstructorPageHeader eyebrow="Teaching quality" title="Instructor reputation" description="Verified learner ratings across your published courses."/>
