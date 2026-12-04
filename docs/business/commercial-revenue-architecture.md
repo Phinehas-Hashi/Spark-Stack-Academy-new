@@ -55,3 +55,18 @@ The central financial ledger and verified payment transactions remain authoritat
 3. Expansion: employer/recruitment partnerships, sponsorships and grants.
 
 A stream's activation does not itself approve any price, fee, contract, commission or payment-provider configuration. Those controls remain separate and Founder-governed.
+
+
+## Implemented financial integration — December 2026
+
+- The central `financial_ledger_entries` journal records payment-clearing debits and Academy revenue / instructor payable credits for verified M-Pesa course and Premium membership payments.
+- The journal is append-only. Corrections must be recorded as additional journal entries rather than editing posted lines.
+- Each payment stores its revenue stream classification and, for instructor course sales, the commission-rate snapshot used at settlement.
+- Course payment settlement continues to create the existing instructor earnings ledger record, preserving the 25% Academy / 75% instructor allocation.
+- Premium membership payment settlement creates the learner entitlement and posts Academy membership revenue in the same database transaction.
+- Course and Premium checkout routes require the matching revenue stream to be Founder-approved and activated before initiating a payment.
+- Historical successful transactions currently have no records to backfill in this project database; the transaction register is empty at the time of this implementation.
+- Institution-owned course checkout remains blocked until the institution's merchant account verification and direct settlement workflow are implemented. No institution transaction fee is applied.
+- The proposed 2% institution transaction fee remains disabled, with an applied rate of 0%.
+
+This implementation does not activate any revenue stream, pricing configuration or live payment provider. Provider credentials, sandbox verification, refund/reversal workflows, and institution merchant settlement remain separate launch gates.
