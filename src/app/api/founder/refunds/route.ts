@@ -1,0 +1,58 @@
+import { NextResponse } from "next/server";
+import { requireAcademyUser } from "@/lib/auth/require-user";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+export const runtime = "nodejs";
+
+export async function GET() {
+  try {
+    await requireAcademyUser(["founder"]);
+    const db = createSupabaseAdminClient();
+    const { data, error } = await db.from("payment_refund_requests")
+      .select("id,payment_transaction_id,payer_id,amount_kes,reason,status,reviewer_id,reviewed_at,reviewer_note,provider_reference,created_at,paid_at")
+      .order("created_at", { ascending: false }).limit(200);
+    if (error) throw error;
+    const paymentIds = [...new Set((data || []).map(x => x.payment_transaction_id))];
+    const payerIds = [...new Set((data || []).map(x => x.payer_id))];
+    const [{ data: payments }, { data: people }] = await Promise.all([
+      paymentIds.length ? db.from("payment_transactions").select("id,order_type,amount_kes,provider_receipt,refunded_amount_kes,status").in("id", paymentIds) : Promise.resolve({ data: [] }),
+      payerIds.length ? db.from("profiles").select("id,full_name,email").in("id", payerIds) : Promise.resolve({ data: [] }),
+    ]);
+    const paymentMap = new Map((payments || []).map(x => [x.id, x]));
+    const peopleMap = new Map((people || []).map(x => [x.id, x]));
+    return NextResponse.json({ refunds: (data || []).map(x => ({ ...x, payment: paymentMap.get(x.payment_transaction_id) || null, payer: peopleMap.get(x.payer_id) || null })) });
+  } catch { return NextResponse.json({ error: "Founder authorization required." }, { status: 403 }); }
+}
+
+export async function PATCH(request: Request) {
+  try {
+    const { profile } = await requireAcademyUser(["founder"]);
+    const body = await request.json() as { refundRequestId?: string; action?: string; note?: string; providerReference?: string };
+    const id = String(body.refundRequestId || "");
+    const action = String(body.action || "");
+    const note = String(body.note || "").trim().slice(0, 500);
+    if (!/^[0-9a-f-]{36}$/i.test(id) || !["approve", "reject", "processing", "paid"].includes(action)) {
+      return NextResponse.json({ error: "Invalid refund review action." }, { status: 400 });
+    }
+    const db = createSupabaseAdminClient();
+    if (action === "paid") {
+      const reference = String(body.providerReference || "").trim();
+      if (reference.length < 5 || reference.length > 80) return NextResponse.json({ error: "Enter the confirmed M-Pesa/provider refund reference." }, { status: 400 });
+      const { data, error } = await db.rpc("complete_payment_refund", {
+        p_refund_request_id: id, p_actor_id: profile.id, p_provider_reference: reference,
+      });
+      if (error) throw error;
+      await db.from("payment_refund_events").insert({ refund_request_id: id, actor_profile_id: profile.id, event_type: "paid", previous_status: "approved", new_status: "paid", note: "Provider refund reference reconciled", provider_reference: reference, refund_transaction_id: data?.refund_transaction_id });
+      await db.from("audit_logs").insert({ actor_profile_id: profile.id, action: "payment_refund_paid", resource_type: "payment_refund_requests", resource_id: id, metadata: { provider_reference: reference, refund_transaction_id: data?.refund_transaction_id } });
+      return NextResponse.json({ success: true, ...data });
+    }
+    const { data, error } = await db.rpc("review_payment_refund", {
+      p_refund_request_id: id, p_actor_id: profile.id, p_action: action, p_note: note,
+    });
+    if (error) throw error;
+    await db.from("audit_logs").insert({ actor_profile_id: profile.id, action: "payment_refund_" + action, resource_type: "payment_refund_requests", resource_id: id, metadata: { note, status: data?.status } });
+    return NextResponse.json(data);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Refund review failed.";
+    return NextResponse.json({ error: message }, { status: 400 });
+  }
+}
