@@ -128,7 +128,7 @@ This implementation does not activate any revenue stream, pricing configuration 
 - A replaced credential's previous number and verification code are retained in a restricted historical register. The old code resolves to a clear replaced result and points to the current certificate number; it cannot be mistaken for an active credential.
 - Students can request a replacement from their certificate record and provide a reason. The request is tied to the student's own certificate. Payment is available only when the Founder approves the `certificate_replacement` catalogue price and activates the `certificates_verification` revenue stream.
 - M-Pesa replacement checkout snapshots the approved price. A successful, validated callback creates a separate financial ledger posting, records the previous certificate code as replaced, and rotates the certificate number and verification code. The original certificate record remains the current credential record, preserving the one-certificate-per-completed-enrolment rule.
-- Replacement requests and historical verification codes are held in RLS-enabled, service-role-only tables. The public verification endpoint returns only the credential fields required for authenticity checks.
+- Replacement requests and historical verification codes are held in RLS-enabled, service-role-only tables. Partial unique indexes prevent multiple open requests or concurrent pending payments for the same certificate replacement. The public verification endpoint returns only the credential fields required for authenticity checks.
 
 ### Certificate workflow launch gates
 
