@@ -4,17 +4,17 @@ import { BookOpen, Clock3, GraduationCap } from "lucide-react";
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
 import { MpesaCheckout } from "@/components/student/mpesa-checkout";
-import { CourseReviewPanel } from "@/components/student/CourseReviewPanel";
+import { CourseReviewPanel } from "@/components/student/CourseReviewPanel";\nimport { InstitutionMerchantCheckout } from "@/components/student/InstitutionMerchantCheckout";
 
 export default async function CourseDetailsPage({searchParams}:{searchParams:Promise<{courseId?:string;error?:string}>}) {
   const {courseId,error}=await searchParams;
   if(!courseId)notFound();
   const {db,profile}=await getStudentData();
-  const [{data:course},{data:enrollment},{data:modules}]=await Promise.all([
+  const [{data:course},{data:enrollment},{data:modules},{data:institution}]=await Promise.all([
     db.from("courses").select("id,title,description,level,delivery_mode,price_kes,status,institution_id")
       .eq("id",courseId).eq("status","published").maybeSingle(),
     db.from("enrollments").select("id,status").eq("course_id",courseId).eq("student_id",profile.id).maybeSingle(),
-    db.from("course_modules").select("id,title,position").eq("course_id",courseId).order("position")
+    db.from("course_modules").select("id,title,position").eq("course_id",courseId).order("position"),\n    db.from("institutions").select("id,name,application_status").eq("id",(await db.from("courses").select("institution_id").eq("id",courseId).maybeSingle()).data?.institution_id || "00000000-0000-0000-0000-000000000000").maybeSingle()
   ]);
   if(!course)notFound();
   const {data:lessons}=await db.from("course_lessons").select("id,module_id,title,position,is_preview,content_type")
@@ -43,7 +43,7 @@ export default async function CourseDetailsPage({searchParams}:{searchParams:Pro
           :price===0
             ?<form action="/api/student/enrollments" method="post" className="mt-5"><input type="hidden" name="courseId" value={course.id}/><button className="h-11 w-full rounded-lg bg-[#dfc27f] text-xs font-bold text-[#211b10]">Enrol in free course</button></form>
             :course.institution_id
-              ?<p className="mt-5 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">Institution checkout will be enabled when this institution&apos;s merchant settlement is configured.</p>
+              ?<><p className="mt-3 text-[10px] text-[#77736b]">Institution course · {institution?.name || "Institution-owned course"}</p><InstitutionMerchantCheckout courseId={course.id} institutionName={institution?.name || "Institution"}/></>
               :<MpesaCheckout courseId={course.id} amountKes={price}/>}
         <p className="mt-3 text-[10px] leading-4 text-[#969086]">Paid course access requires verified payment confirmation.</p>
       </aside>
