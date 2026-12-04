@@ -196,11 +196,46 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
   return <FounderAnalytics students={students.count??0} instructors={instructors.count??0} activeEnrollments={enrolled.filter(x=>x.status==="active").length} completedEnrollments={enrolled.filter(x=>x.status==="completed").length} institutions={institutions.count??0} pendingInstitutions={pendingInstitutions.count??0} publishedCourses={courseRows.filter(x=>x.status==="published").length} draftCourses={courseRows.filter(x=>x.status==="draft").length} revenueKes={revenueKes} revenueUsd={revenueUsd} revenue={revenue} topCourses={topCourses}/>;
  }
  if(key==="revenue"){
-  const {data}=await db.from("payment_transactions").select("order_type,currency,amount_original,status").eq("status","succeeded").limit(10000);
-  const groups=new Map<string,{order_type:string;currency:string;transactions:number;total:number}>();
-  for(const payment of data??[]){const key=payment.order_type+"|"+payment.currency;const row=groups.get(key)??{order_type:payment.order_type,currency:payment.currency,transactions:0,total:0};row.transactions++;row.total+=Number(payment.amount_original||0);groups.set(key,row)}
-  const rows=[...groups.values()].sort((a,b)=>b.total-a.total);
-  return <FounderOperations section="revenue" rows={rows} metrics={[{label:"Successful payments",value:(data??[]).length},{label:"Product lines",value:rows.length},{label:"KES volume",value:"KSh "+rows.filter(x=>x.currency==="KES").reduce((sum,x)=>sum+x.total,0).toLocaleString("en-KE",{maximumFractionDigits:2})},{label:"USD volume",value:"$ "+rows.filter(x=>x.currency==="USD").reduce((sum,x)=>sum+x.total,0).toLocaleString("en-US",{maximumFractionDigits:2})}]}/>;
+  const [{data:payments,error:paymentsError},{data:ledger,error:ledgerError},{data:streams,error:streamsError},{data:feeSetting}]=await Promise.all([
+   db.from("payment_transactions").select("id,order_type,revenue_stream_key,amount_kes,currency,status,created_at").eq("status","succeeded").order("created_at",{ascending:false}).limit(10000),
+   db.from("financial_ledger_entries").select("id,payment_transaction_id,revenue_stream_key,account_code,debit_kes,credit_kes,posted_at").order("posted_at",{ascending:false}).limit(20000),
+   db.from("commercial_revenue_streams").select("stream_key,name,status,enabled,phase").order("phase").order("name"),
+   db.from("commercial_settings").select("value").eq("setting_key","institution_transaction_fee").maybeSingle()
+  ]);
+  const paymentRows=payments??[];const ledgerRows=ledger??[];const streamRows=streams??[];
+  const grossByStream=new Map<string,{transactions:number;gross:number}>();
+  for(const payment of paymentRows){
+   const key=payment.revenue_stream_key||payment.order_type||"unclassified";
+   const row=grossByStream.get(key)??{transactions:0,gross:0};
+   row.transactions++;row.gross+=Number(payment.amount_kes||0);grossByStream.set(key,row);
+  }
+  const recognised=ledgerRows.filter(x=>String(x.account_code).startsWith("academy_")).reduce((sum,x)=>sum+Number(x.credit_kes||0),0);
+  const instructorPayable=ledgerRows.filter(x=>x.account_code==="instructor_payable").reduce((sum,x)=>sum+Number(x.credit_kes||0),0);
+  const institutionPayable=ledgerRows.filter(x=>x.account_code==="institution_payable").reduce((sum,x)=>sum+Number(x.credit_kes||0),0);
+  const clearing=ledgerRows.filter(x=>x.account_code==="payment_clearing").reduce((sum,x)=>sum+Number(x.debit_kes||0),0);
+  const postedIds=new Set(ledgerRows.map(x=>x.payment_transaction_id));
+  const unposted=paymentRows.filter(x=>!postedIds.has(x.id));
+  const rows=streamRows.map(stream=>({ ...stream,...(grossByStream.get(stream.stream_key)??{transactions:0,gross:0}) }));
+  const fee=feeSetting?.value as {enabled?:boolean;rate_percent?:number;proposed_rate_percent?:number}|null;
+  const fmt=(value:number)=>"KSh "+value.toLocaleString("en-KE",{minimumFractionDigits:2,maximumFractionDigits:2});
+  if(paymentsError||ledgerError||streamsError)return <main className="rounded-2xl border border-[#e9e5dc] bg-white p-8"><h1 className="text-xl font-semibold">Revenue intelligence unavailable</h1><p className="mt-2 text-sm text-[#77736b]">The transaction register or financial ledger could not be loaded. Verify the latest financial migration and server database permissions.</p></main>;
+  return <main className="space-y-6">
+   <header><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#9a7940]">Founder · Financial intelligence</p><h1 className="mt-2 text-3xl font-semibold tracking-tight">Revenue & ledger intelligence</h1><p className="mt-2 max-w-3xl text-sm leading-6 text-[#77736b]">Gross payment volume is shown separately from Academy-recognised revenue, instructor payables and institution settlements. Ledger entries are posted by verified payment callbacks.</p></header>
+   <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    {[{label:"Gross successful volume",value:fmt(paymentRows.filter(x=>x.currency==="KES").reduce((sum,x)=>sum+Number(x.amount_kes||0),0)),detail:paymentRows.length+" successful transactions in current view"},{label:"Academy-recognised revenue",value:fmt(recognised),detail:"Credited to Academy revenue accounts"},{label:"Instructor payable",value:fmt(instructorPayable),detail:"Separate from Academy revenue"},{label:"Institution payable",value:fmt(institutionPayable),detail:"Direct settlement workflow not yet enabled"}].map(item=><article key={item.label} className="rounded-xl border border-[#e8e3d9] bg-white p-5"><p className="text-[10px] font-bold uppercase tracking-wider text-[#8b857a]">{item.label}</p><p className="mt-3 text-xl font-bold text-[#25241f]">{item.value}</p><p className="mt-2 text-[10px] text-[#898377]">{item.detail}</p></article>)}
+   </section>
+   <section className="grid gap-3 sm:grid-cols-3">
+    <article className="rounded-xl border border-[#e8e3d9] bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-[#8b857a]">Provider clearing debit</p><p className="mt-2 text-lg font-bold">{fmt(clearing)}</p></article>
+    <article className="rounded-xl border border-[#e8e3d9] bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-[#8b857a]">Ledger-posted payments</p><p className="mt-2 text-lg font-bold">{postedIds.size.toLocaleString("en-KE")}</p></article>
+    <article className="rounded-xl border border-[#e8e3d9] bg-white p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-[#8b857a]">Historical unposted payments</p><p className="mt-2 text-lg font-bold">{unposted.length.toLocaleString("en-KE")}</p><p className="mt-1 text-[10px] text-[#898377]">Legacy records pending a controlled backfill</p></article>
+   </section>
+   <section className="rounded-xl border border-[#eadfc8] bg-[#fffaf0] p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#98743b]">Institution transaction fee</p><h2 className="mt-1 text-base font-semibold text-[#292820]">Not approved · Disabled</h2></div><span className="rounded-full border border-amber-200 bg-white px-3 py-1 text-[10px] font-bold text-amber-800">0% applied</span></div><p className="mt-2 text-xs leading-5 text-[#6f685a]">Proposed reference: {Number(fee?.proposed_rate_percent??2)}%. The proposed fee is not charged. Institution-owned course proceeds are not treated as Academy revenue.</p></section>
+   <section className="overflow-hidden rounded-xl border border-[#e8e3d9] bg-white">
+    <div className="border-b border-[#eeeae2] px-5 py-4"><h2 className="text-sm font-bold">Revenue stream performance</h2><p className="mt-1 text-[10px] text-[#898377]">Gross transaction values by the twelve approved business-model categories</p></div>
+    <div className="overflow-x-auto"><table className="w-full min-w-[680px] text-left text-xs"><thead className="bg-[#faf9f6] text-[10px] uppercase tracking-wider text-[#8b857a]"><tr><th className="px-5 py-3">Revenue stream</th><th className="px-4 py-3">Lifecycle</th><th className="px-4 py-3 text-right">Transactions</th><th className="px-5 py-3 text-right">Gross volume</th></tr></thead><tbody className="divide-y divide-[#f0ede7]">{rows.map(stream=><tr key={stream.stream_key}><td className="px-5 py-3"><p className="font-semibold text-[#292820]">{stream.name}</p><p className="mt-1 text-[9px] text-[#9b9488]">{stream.stream_key}</p></td><td className="px-4 py-3"><span className="rounded-full bg-[#f5f1e8] px-2.5 py-1 text-[9px] font-semibold capitalize text-[#80602c]">{stream.status}{stream.enabled?" · enabled":""}</span></td><td className="px-4 py-3 text-right tabular-nums">{stream.transactions.toLocaleString("en-KE")}</td><td className="px-5 py-3 text-right font-semibold tabular-nums">{fmt(stream.gross)}</td></tr>)}</tbody></table></div>
+   </section>
+   <section className="overflow-hidden rounded-xl border border-[#e8e3d9] bg-white"><div className="border-b border-[#eeeae2] px-5 py-4"><h2 className="text-sm font-bold">Recent financial journal entries</h2><p className="mt-1 text-[10px] text-[#898377]">Latest {Math.min(ledgerRows.length,100)} posted lines · append-only</p></div>{ledgerRows.length?<div className="divide-y divide-[#f0ede7]">{ledgerRows.slice(0,100).map(entry=><article key={entry.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-3"><div><p className="text-xs font-semibold text-[#292820]">{entry.account_code.replaceAll("_"," ")}</p><p className="mt-1 text-[10px] text-[#918a7e]">{streamRows.find(s=>s.stream_key===entry.revenue_stream_key)?.name??entry.revenue_stream_key} · {entry.payment_transaction_id.slice(0,8)}</p><p className="mt-1 text-[9px] text-[#a09a8e]">{new Date(entry.posted_at).toLocaleString("en-KE")}</p></div><div className="text-right text-xs font-bold tabular-nums"><p>{entry.debit_kes>0?"Dr "+fmt(Number(entry.debit_kes)):"Cr "+fmt(Number(entry.credit_kes))}</p></div></article>)}</div>:<p className="p-6 text-xs text-[#898377]">No financial journal entries have been posted yet.</p>}</section>
+  </main>;
  }
  if(key==="analytics"||key==="command-center"||key==="revenue"||key==="wallets/wallets"||key==="instructor-admissions"){
   const [students,instructors,courses,institutions,payments,payouts]=await Promise.all([
