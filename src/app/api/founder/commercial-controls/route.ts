@@ -40,57 +40,28 @@ export async function PATCH(request: Request) {
   }
 
   const db = createSupabaseAdminClient();
-  const { data: current, error: readError } = await db.from("commercial_revenue_streams")
-    .select("stream_key,status,enabled,approved_by,approved_at").eq("stream_key", streamKey).maybeSingle();
-  if (readError || !current) return NextResponse.json({ error: "Revenue stream not found." }, { status: 404 });
-
-  let nextStatus = current.status;
-  let enabled = false;
-  let approvedBy = current.approved_by;
-  let approvedAt = current.approved_at;
-  let eventType: string = String(action);
-
-  if (action === "approve") {
-    if (current.status === "active") return NextResponse.json({ error: "Pause the stream before changing its approval." }, { status: 409 });
-    nextStatus = "approved"; approvedBy = actor; approvedAt = new Date().toISOString();
-  } else if (action === "activate") {
-    if (!current.approved_by || !current.approved_at || !["approved", "paused"].includes(current.status)) {
-      return NextResponse.json({ error: "Approve this revenue stream before activation." }, { status: 409 });
-    }
-    nextStatus = "active"; enabled = true;
-  } else if (action === "pause") {
-    if (current.status !== "active") return NextResponse.json({ error: "Only an active revenue stream can be paused." }, { status: 409 });
-    nextStatus = "paused";
-  } else {
-    if (current.status === "active") return NextResponse.json({ error: "Pause the stream before reopening it." }, { status: 409 });
-    nextStatus = "proposed"; approvedBy = null; approvedAt = null; eventType = "reopened";
-  }
-
-  const { data: updated, error: updateError } = await db.from("commercial_revenue_streams").update({
-    status: nextStatus, enabled, approved_by: approvedBy, approved_at: approvedAt,
-    approval_note: note || null, updated_at: new Date().toISOString(),
-  }).eq("stream_key", streamKey).select("*").single();
-  if (updateError || !updated) {
-    return NextResponse.json({ error: "The commercial status could not be updated." }, { status: 500 });
-  }
-
-  const { error: eventError } = await db.from("commercial_approval_events").insert({
-    stream_key: streamKey, actor_profile_id: actor, event_type: eventType,
-    previous_status: current.status, new_status: nextStatus, note,
-  });
-  if (eventError) {
-    await db.from("commercial_revenue_streams").update({
-      status: current.status, enabled: current.enabled, approved_by: current.approved_by,
-      approved_at: current.approved_at, updated_at: new Date().toISOString(),
-    }).eq("stream_key", streamKey);
-    return NextResponse.json({ error: "The audit record could not be saved; the change was rolled back." }, { status: 500 });
-  }
-
-  await db.from("audit_logs").insert({
-    actor_profile_id: actor, action: "commercial_revenue_stream_" + eventType,
-    resource_type: "commercial_revenue_stream", resource_id: streamKey,
-    metadata: { previous_status: current.status, new_status: nextStatus, enabled, note },
+  const { data, error } = await db.rpc("apply_commercial_revenue_stream_action", {
+    p_stream_key: streamKey,
+    p_action: action,
+    p_actor: actor,
+    p_note: note,
   });
 
-  return NextResponse.json({ stream: updated });
+  if (error) {
+    console.error("Commercial revenue stream action failed", error.message);
+    return NextResponse.json({ error: "The commercial change and its audit records could not be saved." }, { status: 500 });
+  }
+
+  const result = data as { status?: string; message?: string; stream?: unknown } | null;
+  if (result?.status === "not_found") {
+    return NextResponse.json({ error: "Revenue stream not found." }, { status: 404 });
+  }
+  if (result?.status === "conflict") {
+    return NextResponse.json({ error: result.message || "This commercial transition is not allowed." }, { status: 409 });
+  }
+  if (result?.status !== "updated") {
+    return NextResponse.json({ error: "The commercial action was not accepted." }, { status: 400 });
+  }
+
+  return NextResponse.json({ stream: result.stream });
 }
