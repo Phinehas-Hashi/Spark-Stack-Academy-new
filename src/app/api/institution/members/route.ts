@@ -5,8 +5,8 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 export async function POST(request: Request) {
  try {
-  const {profile}=await requireAcademyUser(["institution_owner","institution_staff"]);
-  const maintenance=await getMaintenanceBlock(profile,"institution_management","critical_write");if(maintenance)throw new Error("MAINTENANCE_ACTIVE");const db=createSupabaseAdminClient();
+  const {profile}=await requireAcademyUser(["institution_owner","institution_staff"]);const maintenance=await getMaintenanceBlock(profile,"institution_management","critical_write");if(maintenance)return NextResponse.json({error:maintenance.message,maintenance},{status:503});
+  const db=createSupabaseAdminClient();
   const {data:membership}=await db.from("institution_members").select("institution_id,member_role").eq("profile_id",profile.id).eq("status","active").limit(1).maybeSingle();
   if(!membership || !["owner","admin"].includes(membership.member_role)) return NextResponse.json({error:"Only institution owners and administrators can manage members."},{status:403});
   const body=await request.json();
