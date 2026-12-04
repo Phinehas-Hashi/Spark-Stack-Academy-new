@@ -1,0 +1,36 @@
+.ssa-ceremony{position:fixed;inset:0;z-index:99999;overflow:hidden;display:grid;place-items:center;background:#080a07;color:#f3e6c8;isolation:isolate;animation:ssa-ceremony-exit .48s ease-in 4.52s both}
+.ssa-ceremony-atmosphere{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,rgba(213,180,112,.12),transparent 34%),linear-gradient(180deg,#0b0d09,#10120d 58%,#070806)}
+.ssa-ceremony-light{position:absolute;z-index:1;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 48%,rgba(246,218,160,.42),rgba(209,170,100,.13) 23%,transparent 55%);animation:ssa-ceremony-light 3.4s ease-out .55s both}
+.ssa-ceremony-door{position:absolute;z-index:3;top:0;bottom:0;width:50.2%;background:linear-gradient(90deg,#0c0e0a,#24251e 48%,#11130e);box-shadow:inset 0 0 0 1px rgba(214,183,121,.25),inset 0 0 65px rgba(0,0,0,.8);animation:ssa-door-open 1.55s cubic-bezier(.76,0,.2,1) .12s both}
+.ssa-ceremony-door-left{left:0;transform-origin:left center;border-right:1px solid rgba(214,183,121,.55);--ssa-door-shift:-101%}
+.ssa-ceremony-door-right{right:0;transform-origin:right center;border-left:1px solid rgba(214,183,121,.55);--ssa-door-shift:101%}
+.ssa-door-frame{position:absolute;inset:18px 14px;border:1px solid rgba(214,183,121,.28);display:block}
+.ssa-door-frame:before,.ssa-door-frame:after{content:"";position:absolute;inset:12px;border:1px solid rgba(214,183,121,.12)}
+.ssa-door-panel{position:absolute;inset:25px 22px;border:1px solid rgba(214,183,121,.2);background:linear-gradient(135deg,rgba(255,255,255,.025),transparent 45%,rgba(0,0,0,.18));display:block}
+.ssa-door-panel i{position:absolute;inset:12%;border:1px solid rgba(214,183,121,.12);display:block}
+.ssa-door-panel b{position:absolute;top:50%;width:7px;height:7px;border-radius:50%;background:#d6b779;box-shadow:0 0 12px rgba(214,183,121,.7)}
+.ssa-ceremony-door-left .ssa-door-panel b{right:12px}.ssa-ceremony-door-right .ssa-door-panel b{left:12px}
+.ssa-ceremony-content{position:relative;z-index:2;display:flex;align-items:center;flex-direction:column;text-align:center;padding:24px;opacity:0;transform:translateY(15px) scale(.96);animation:ssa-seal-arrive 1.15s cubic-bezier(.2,.75,.2,1) 1.22s both}
+.ssa-ceremony-kicker{font-size:clamp(8px,1.5vw,10px);font-weight:800;letter-spacing:.28em;color:#d6b779;text-shadow:0 0 18px rgba(214,183,121,.28)}
+.ssa-ceremony-seal-wrap{position:relative;width:clamp(154px,25vw,220px);aspect-ratio:1;margin:25px 0 22px;display:grid;place-items:center}
+.ssa-ceremony-seal{position:relative;width:100%;animation:ssa-seal-glow 1.3s ease-in-out 3.35s infinite alternate}
+.ssa-ceremony-seal svg{display:block;width:100%;height:auto}
+.ssa-ceremony-orbit{position:absolute;inset:-9px;border:1px solid rgba(214,183,121,.22);border-radius:50%;animation:ssa-orbit-turn 18s linear infinite}
+.ssa-ceremony-orbit-two{inset:-18px;border-style:dashed;border-color:rgba(214,183,121,.13);animation-direction:reverse;animation-duration:28s}
+.ssa-ceremony-name{font-size:clamp(15px,2.5vw,20px);font-weight:700;letter-spacing:.24em;color:#f2e5c7}
+.ssa-ceremony-name span{color:#d6b779}
+.ssa-ceremony-motto{margin-top:10px;font-family:Georgia,serif;font-size:clamp(12px,2vw,15px);font-style:italic;color:rgba(243,230,200,.62);letter-spacing:.04em}
+.ssa-ceremony-rule{width:150px;height:1px;margin-top:22px;background:rgba(214,183,121,.18);overflow:hidden}
+.ssa-ceremony-rule span{display:block;width:100%;height:100%;background:#e5c987;transform:translateX(-100%);animation:ssa-rule-reveal 1s ease-out 2.7s forwards}
+.ssa-ceremony-bottom{position:absolute;z-index:4;bottom:clamp(22px,5vh,48px);left:16px;right:16px;text-align:center;font-size:8px;font-weight:700;letter-spacing:.2em;color:rgba(226,207,168,.48);opacity:0;animation:ssa-bottom-reveal .7s ease-out 2.5s forwards}
+.ssa-ceremony-bottom span{padding:0 9px;color:#d6b779}
+@keyframes ssa-door-open{0%{transform:translateX(0)}100%{transform:translateX(var(--ssa-door-shift))}}
+@keyframes ssa-ceremony-light{0%{opacity:0;transform:scale(.65)}45%{opacity:1;transform:scale(1.15)}100%{opacity:.62;transform:scale(1)}}
+@keyframes ssa-seal-arrive{0%{opacity:0;transform:translateY(22px) scale(.7);filter:blur(8px)}65%{opacity:1;transform:translateY(-3px) scale(1.025);filter:blur(0)}100%{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}}
+@keyframes ssa-seal-glow{from{filter:drop-shadow(0 0 7px rgba(214,183,121,.35))}to{filter:drop-shadow(0 0 22px rgba(238,207,144,.8))}}
+@keyframes ssa-orbit-turn{to{transform:rotate(360deg)}}
+@keyframes ssa-rule-reveal{to{transform:translateX(0)}}
+@keyframes ssa-bottom-reveal{to{opacity:1}}
+@keyframes ssa-ceremony-exit{to{opacity:0;visibility:hidden;pointer-events:none}}
+@media(max-width:520px){.ssa-door-frame{inset:12px 8px}.ssa-door-panel{inset:18px 12px}.ssa-ceremony-kicker{letter-spacing:.18em}.ssa-ceremony-name{letter-spacing:.16em}.ssa-ceremony-bottom{font-size:7px;letter-spacing:.12em}}
+@media(prefers-reduced-motion:reduce){.ssa-ceremony-door,.ssa-ceremony-content,.ssa-ceremony-light,.ssa-ceremony-rule span,.ssa-ceremony-bottom,.ssa-ceremony-seal,.ssa-ceremony-orbit,.ssa-ceremony{animation-duration:.01ms!important;animation-delay:0ms!important}.ssa-ceremony{animation:none;opacity:0;visibility:hidden}}
