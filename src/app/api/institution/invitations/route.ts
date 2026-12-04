@@ -83,6 +83,9 @@ export async function DELETE(request:Request){
   if(!/^[0-9a-f-]{36}$/i.test(institutionId)||!/^[0-9a-f-]{36}$/i.test(invitationId))return NextResponse.json({error:"Select a valid invitation."},{status:400});
   const {db,role}=await authorize(profile.id,institutionId);
   if(!role)return NextResponse.json({error:"You cannot revoke invitations for this institution."},{status:403});
+  const {data: selectedInvitation,error: selectedError}=await db.from("institution_invitations").select("id").eq("id",invitationId).eq("institution_id",institutionId).maybeSingle();
+  if(selectedError)throw selectedError;
+  if(!selectedInvitation)return NextResponse.json({error:"This invitation does not belong to the selected institution workspace."},{status:404});
   const {data,error}=await db.rpc("revoke_institution_invitation",{p_invitation_id:invitationId,p_actor_profile_id:profile.id});
   if(error)throw error;
   const result=data as {status?:string};
