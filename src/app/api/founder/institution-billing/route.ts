@@ -47,8 +47,12 @@ export async function POST(request:Request){
   if(!Number.isFinite(dueAt.getTime())||dueAt.getTime()<Date.now())return NextResponse.json({error:"Invoice due date must be today or later."},{status:400});
   const subtotal=selected.reduce((sum,f)=>sum+Number(f.amount_kes),0);
   if(!Number.isFinite(subtotal)||subtotal<=0)return NextResponse.json({error:"Invoice total must be greater than zero."},{status:400});
-  const now=new Date();const periodStart=cycle==="monthly"?new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),1)):new Date(Date.UTC(now.getUTCFullYear(),0,1));
-  const periodEnd=cycle==="monthly"?new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+1,0)):new Date(Date.UTC(now.getUTCFullYear(),11,31));
+  const now=new Date();
+  const periodStart=new Date(Date.UTC(billingStart.getUTCFullYear(),billingStart.getUTCMonth(),billingStart.getUTCDate()));
+  const nextPeriodStart=cycle==="monthly"
+    ?new Date(Date.UTC(periodStart.getUTCFullYear(),periodStart.getUTCMonth()+1,Math.min(periodStart.getUTCDate(),new Date(Date.UTC(periodStart.getUTCFullYear(),periodStart.getUTCMonth()+2,0)).getUTCDate())))
+    :new Date(Date.UTC(periodStart.getUTCFullYear()+1,periodStart.getUTCMonth(),Math.min(periodStart.getUTCDate(),new Date(Date.UTC(periodStart.getUTCFullYear()+1,periodStart.getUTCMonth()+1,0)).getUTCDate())));
+  const periodEnd=new Date(nextPeriodStart.getTime()-86400000);
   const {data:existingPeriod,error:periodError}=await db.from("institution_invoices").select("id").eq("institution_id",institutionId).eq("period_start",periodStart.toISOString().slice(0,10)).eq("period_end",periodEnd.toISOString().slice(0,10)).in("status",["draft","issued","partially_paid","paid","overdue"]).limit(1).maybeSingle();
   if(periodError)throw periodError;
   if(existingPeriod)return NextResponse.json({error:"An invoice already exists for this institution and billing period."},{status:409});
