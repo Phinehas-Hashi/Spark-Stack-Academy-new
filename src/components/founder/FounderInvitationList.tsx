@@ -1,0 +1,19 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type Invitation = { id:string; email:string; role:string; expires_at:string; accepted_at:string|null; revoked_at:string|null; created_at:string };
+const date=(value:string)=>new Date(value).toLocaleString("en-KE",{dateStyle:"medium",timeStyle:"short"});
+export function FounderInvitationList() {
+ const [items,setItems]=useState<Invitation[]>([]);
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState<string|null>(null);
+ const [notice,setNotice]=useState("");
+ async function load(){setLoading(true);try{const response=await fetch("/api/founder/admin-invitations",{cache:"no-store"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load invitations.");setItems(data.invitations||[]);}catch(error){setNotice(error instanceof Error?error.message:"Could not load invitations.");}finally{setLoading(false);}}
+ useEffect(()=>{void load();},[]);
+ async function revoke(id:string){setBusy(id);setNotice("");try{const response=await fetch("/api/founder/admin-invitations",{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not revoke invitation.");setNotice(data.message||"Invitation revoked.");await load();}catch(error){setNotice(error instanceof Error?error.message:"Could not revoke invitation.");}finally{setBusy(null);}}
+ return <section className="overflow-hidden rounded-xl border border-[#e9e5dc] bg-white"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eeeae2] px-5 py-4"><div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#987638]">Access governance</p><h2 className="mt-1 text-sm font-bold">Administrator invitations</h2><p className="mt-1 text-[10px] text-[#898377]">Recent invitations, expiry and acceptance status. Token values are never stored or displayed.</p></div><button onClick={()=>void load()} disabled={loading} className="rounded-lg border border-[#e8e3d9] px-3 py-2 text-[10px] font-bold text-[#6d665a] disabled:opacity-50">Refresh</button></div>
+ {notice&&<p role="status" className="border-b border-[#eeeae2] bg-[#fbf8f0] px-5 py-3 text-xs text-[#765b2d]">{notice}</p>}
+ {loading?<p className="p-6 text-xs text-[#898377]">Loading invitation history…</p>:!items.length?<p className="p-6 text-xs text-[#898377]">No administrator invitations have been issued.</p>:<div className="overflow-x-auto"><table className="w-full min-w-[720px] text-left"><thead className="bg-[#faf9f6]"><tr>{["Invitee","Created","Expires","Status","Action"].map(x=><th key={x} className="px-4 py-3 text-[9px] font-extrabold uppercase tracking-wider text-[#898377]">{x}</th>)}</tr></thead><tbody className="divide-y divide-[#f0ede7]">{items.map(item=>{const status=item.accepted_at?"Accepted":item.revoked_at?"Revoked":new Date(item.expires_at)<=new Date()?"Expired":"Pending";return <tr key={item.id}><td className="px-4 py-3 text-xs font-semibold text-[#39352e]">{item.email}</td><td className="px-4 py-3 text-[10px] text-[#77736b]">{date(item.created_at)}</td><td className="px-4 py-3 text-[10px] text-[#77736b]">{date(item.expires_at)}</td><td className="px-4 py-3"><span className="rounded-full bg-[#f5f1e8] px-2.5 py-1 text-[10px] font-semibold text-[#80602c]">{status}</span></td><td className="px-4 py-3">{status==="Pending"?<button onClick={()=>void revoke(item.id)} disabled={busy!==null} className="rounded-md border border-red-200 px-2.5 py-1.5 text-[9px] font-bold text-red-700 disabled:opacity-50">{busy===item.id?"Revoking…":"Revoke invitation"}</button>:<span className="text-[10px] text-[#aaa49a]">—</span>}</td></tr>})}</tbody></table></div>}
+ </section>;
+}
