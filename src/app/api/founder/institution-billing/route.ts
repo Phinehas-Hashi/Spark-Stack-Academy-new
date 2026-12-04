@@ -43,7 +43,7 @@ export async function POST(request:Request){
   }
   if(!selected.length)return NextResponse.json({error:"No matching active fees are configured. Configure the fee catalogue first."},{status:409});
   const billingStart= institution.trial_ends_at && new Date(institution.trial_ends_at)>new Date() ? new Date(institution.trial_ends_at) : new Date();
-  const dueAt=body.dueAt?new Date(body.dueAt+"T23:59:59.000Z"):new Date(billingStart.getTime()+14*86400000);
+  const dueAt=body.dueAt?new Date(body.dueAt+"T23:59:59.000Z"):(institution.trial_ends_at&&new Date(institution.trial_ends_at)>new Date()?new Date(institution.trial_ends_at):new Date(Date.now()+14*86400000));
   if(!Number.isFinite(dueAt.getTime())||dueAt.getTime()<Date.now())return NextResponse.json({error:"Invoice due date must be today or later."},{status:400});
   const subtotal=selected.reduce((sum,f)=>sum+Number(f.amount_kes),0);
   if(!Number.isFinite(subtotal)||subtotal<=0)return NextResponse.json({error:"Invoice total must be greater than zero."},{status:400});
