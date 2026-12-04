@@ -1,0 +1,9 @@
+"use client";
+import { useMemo,useState } from "react";
+import { Search } from "lucide-react";
+type Group={title:string;items:[string,string][]};
+export function FAQContent({groups}:{groups:Group[]}){
+ const [query,setQuery]=useState("");
+ const filtered=useMemo(()=>groups.map(group=>({...group,items:group.items.filter(([q,a])=>(q+" "+a+" "+group.title).toLowerCase().includes(query.trim().toLowerCase()))})).filter(group=>group.items.length),[groups,query]);
+ return <><div className="mt-8 flex items-center gap-3 border border-[#e4dfd5] bg-[#fbfaf7] px-4 py-3"><Search size={16} className="shrink-0 text-[#9a7840]"/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search questions, courses, payments…" className="w-full bg-transparent text-xs outline-none placeholder:text-[#9b978d]" aria-label="Search frequently asked questions"/></div><div className="mt-8 space-y-8">{filtered.map(group=><section key={group.title}><h2 className="mb-3 text-[10px] font-extrabold uppercase tracking-[.2em] text-[#9a7840]">{group.title}</h2><div className="divide-y divide-[#e8e3d8] border-y border-[#e8e3d8] bg-[#fbfaf7]">{group.items.map(([question,answer])=><details key={question} className="group px-5 py-4"><summary className="flex cursor-pointer list-none items-center justify-between gap-5 text-[13px] font-semibold text-[#282922] marker:hidden">{question}<span className="text-lg font-normal text-[#a18451] transition group-open:rotate-45">+</span></summary><p className="max-w-3xl pt-3 pr-7 text-[12px] leading-6 text-[#707067]">{answer}</p></details>)}</div></section>)}</div>{!filtered.length&&<p className="mt-8 border border-dashed border-[#d9cfbb] bg-[#fbfaf7] p-8 text-center text-xs text-[#77766d]">No questions match that search. Try another keyword or contact the Academy through your portal.</p>}</>;
+}
