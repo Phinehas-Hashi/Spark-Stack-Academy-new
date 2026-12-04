@@ -19,12 +19,15 @@ export async function GET(){
  const db=createSupabaseAdminClient();
  const [{data:events,error},{data:jobs,error:jobsError}]=await Promise.all([
   db.from("maintenance_windows").select("*").order("created_at",{ascending:false}).limit(100),
-  db.from("maintenance_notification_jobs").select("id,maintenance_id,event_key,scheduled_for,status").order("scheduled_for",{ascending:false}).limit(500)
+  db.from("maintenance_notification_jobs").select("id,maintenance_id,event_key,scheduled_for,status").order("scheduled_for",{ascending:false}).limit(500),
+  db.from("audit_logs").select("resource_id,metadata").eq("resource_type","maintenance_windows").eq("action","founder_maintenance_scheduled").order("created_at",{ascending:false}).limit(100)
  ]);
  if(error||jobsError){console.error("Control Tower read failed:",error?.message||jobsError?.message);return NextResponse.json({error:"Control Tower records are temporarily unavailable."},{status:500});}
  const grouped=new Map<string,NonNullable<typeof jobs>>();
+ const severityById=new Map<string,string>();
+ for(const audit of audits??[]){const metadata=audit.metadata as {severity?:string}|null;if(!severityById.has(audit.resource_id)&&metadata?.severity)severityById.set(audit.resource_id,metadata.severity);}
  for(const job of jobs??[]){const list=grouped.get(job.maintenance_id)??[];list.push(job);grouped.set(job.maintenance_id,list);}
- return NextResponse.json({events:(events??[]).map(event=>({...event,jobs:grouped.get(event.id)??[]}))});
+ return NextResponse.json({events:(events??[]).map(event=>({...event,severity:severityById.get(event.id)??"medium",jobs:grouped.get(event.id)??[]}))});
 }
 
 export async function POST(request:Request){
