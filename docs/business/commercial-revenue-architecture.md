@@ -119,3 +119,20 @@ This implementation does not activate any revenue stream, pricing configuration 
 - Institution-owned course payments are paid directly to the institution merchant. The current reconciliation step is institution finance confirmation against its merchant statement; automated merchant callbacks/provider APIs are not connected yet.
 - Refunds and instructor payouts are accounted for only after a provider reference is supplied. Automated M-Pesa B2C payout and provider refund APIs are not connected yet. No money is transferred by the Founder review UI.
 - No institution accounts, merchant accounts, subscriptions, institution orders, refund requests or payout events existed in the database at the time of this implementation. No commercial prices or revenue streams were activated by this work.
+
+
+## Certificate authenticity and replacement — December 2026
+
+- Every issued certificate receives a unique, high-entropy verification code in addition to its human-readable certificate number.
+- The public verification page at `/verify-certificate` checks the current Academy certificate register and returns a minimal credential result: active/revoked/replaced state, learner display name, course, issue date and certificate number.
+- A replaced credential's previous number and verification code are retained in a restricted historical register. The old code resolves to a clear replaced result and points to the current certificate number; it cannot be mistaken for an active credential.
+- Students can request a replacement from their certificate record and provide a reason. The request is tied to the student's own certificate. Payment is available only when the Founder approves the `certificate_replacement` catalogue price and activates the `certificates_verification` revenue stream.
+- M-Pesa replacement checkout snapshots the approved price. A successful, validated callback creates a separate financial ledger posting, records the previous certificate code as replaced, and rotates the certificate number and verification code. The original certificate record remains the current credential record, preserving the one-certificate-per-completed-enrolment rule.
+- Replacement requests and historical verification codes are held in RLS-enabled, service-role-only tables. The public verification endpoint returns only the credential fields required for authenticity checks.
+
+### Certificate workflow launch gates
+
+- No certificate verification or replacement prices have been approved. The certificate revenue stream remains proposed and disabled; therefore replacement checkout is unavailable until Founder action.
+- Public verification is a basic authenticity lookup and is not a paid employer due-diligence report or API subscription.
+- Revocation administration, institution-issued credential signing, downloadable signed PDF/QR issuance, external employer API keys, verification request analytics and automated fraud scoring remain future work.
+- No certificate or replacement payment has been completed in the M-Pesa sandbox. Callback and ledger integration still requires a controlled end-to-end sandbox test before production activation.
