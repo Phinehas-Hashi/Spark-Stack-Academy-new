@@ -18,7 +18,7 @@ const portal=portalForRole[profile.role];const relevant=(maintenance??[]).filter
 return NextResponse.json({notifications:notifications??[],unreadCount:unreadCount??0,maintenance:relevant},{headers:{"Cache-Control":"private, no-store, max-age=0"}});}
 export async function PATCH(request:Request){let profile;try{({profile}=await requireAcademyUser(["student","instructor","admin","founder","institution_owner","institution_staff"]));}catch{return NextResponse.json({error:"Authentication required."},{status:401});}
 let body:{id?:string;all?:boolean};try{body=await request.json() as {id?:string;all?:boolean};}catch{return NextResponse.json({error:"Invalid request body."},{status:400});}
-const db=createSupabaseAdminClient(),now=new Date().toISOString();let query=db.from("notifications").update({read_at:now}).eq("recipient_id",profile.id).is("read_at",null);
+const db=createSupabaseAdminClient(),now=new Date().toISOString();const query=db.from("notifications").update({read_at:now}).eq("recipient_id",profile.id).is("read_at",null);
 if(body.all===true){const{error}=await query;if(error)return NextResponse.json({error:"Could not mark notifications as read."},{status:500});return NextResponse.json({success:true});}
 if(!body.id||!/^[0-9a-f-]{36}$/i.test(body.id))return NextResponse.json({error:"A valid notification ID is required."},{status:400});
 const{error}=await query.eq("id",body.id);if(error)return NextResponse.json({error:"Could not mark notification as read."},{status:500});return NextResponse.json({success:true});}
