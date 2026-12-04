@@ -10,6 +10,20 @@ const statuses=["investigating","identified","monitoring","resolved"];
 const portals=["student","instructor","admin","institution","founder"];
 const services=["authentication","course_access","marketplace","course_publishing","enrollment","payments","mpesa","instructor_payouts","institution_onboarding"];
 type Log={id:string;action:string;resource_id:string;actor_profile_id:string;metadata:Record<string,unknown>;created_at:string};
+function rolesForPortals(values:unknown[]){
+ const map:Record<string,string[]>={student:["student"],instructor:["instructor"],admin:["admin"],institution:["institution_owner","institution_staff"],founder:["founder"]};
+ return [...new Set(values.flatMap(value=>map[String(value)]||[]))];
+}
+async function notifyAffected(db:ReturnType<typeof createSupabaseAdminClient>,roles:string[],title:string,body:string,metadata:Record<string,unknown>){
+ if(!roles.length)return 0;
+ const {data:people,error}=await db.from("profiles").select("id").eq("account_status","active").in("role",roles).limit(10000);
+ if(error){console.error("Incident notification recipient lookup failed:",error.message);return 0;}
+ if(!people?.length)return 0;
+ const {error:notifyError}=await db.from("notifications").insert(people.map(person=>({recipient_id:person.id,notification_type:"service_incident",title,body,metadata})));
+ if(notifyError){console.error("Incident notification dispatch failed:",notifyError.message);return 0;}
+ return people.length;
+}
+
 
 function aggregate(rows:Log[]){
  const grouped=new Map<string,Log[]>();
@@ -50,6 +64,7 @@ export async function POST(request:Request){
  const metadata={title,summary,impact,severity,status:"investigating",affected_portals:affectedPortals,affected_services:affectedServices,maintenance_id:maintenanceId};
  const {error}=await db.from("audit_logs").insert({actor_profile_id:actor,action:"academy_incident_created",resource_type:"academy_incidents",resource_id:id,metadata});
  if(error){console.error("Incident creation failed:",error.message);return NextResponse.json({error:"Could not record the incident."},{status:500});}
+ if(severity==="high"||severity==="critical")await notifyAffected(db,rolesForPortals(affectedPortals),"Academy service incident",title+": "+summary,{incident_id:id,severity,affected_portals:affectedPortals,affected_services:affectedServices});
  const incident={id,title,summary,impact,severity,status:"investigating",affected_portals:affectedPortals,affected_services:affectedServices,maintenance_id:maintenanceId,created_at:now,updated_at:now,timeline:[{action:"academy_incident_created",created_at:now,metadata}]};
  return NextResponse.json({incident},{status:201});
 }
@@ -71,6 +86,7 @@ export async function PATCH(request:Request){
  const metadata={update,status:status||current.status,severity:current.severity};
  const {error}=await db.from("audit_logs").insert({actor_profile_id:actor,action:"academy_incident_updated",resource_type:"academy_incidents",resource_id:id,metadata});
  if(error){console.error("Incident update failed:",error.message);return NextResponse.json({error:"Could not publish the incident update."},{status:500});}
+ if(current.severity==="high"||current.severity==="critical"||status==="resolved")await notifyAffected(db,rolesForPortals(current.affected_portals as unknown[]),"Academy incident update",update,{incident_id:id,severity:current.severity,status:status||current.status});
  const now=new Date().toISOString();
  const incident={...current,status:status||current.status,updated_at:now,timeline:[...current.timeline,{action:"academy_incident_updated",created_at:now,metadata}]};
  return NextResponse.json({incident});
