@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Bell, Clock3, Wrench, X, ArrowRight } from "lucide-react";
 type Notice={id:string;title:string;body:string;created_at:string;read_at:string|null;notification_type:string;action_url:string|null;metadata:Record<string,unknown>};
 type Maintenance={id:string;title:string;description:string;mode:string;status:string;starts_at:string;ends_at:string;scope:string;target_services:string[];target_portals:string[]};
@@ -33,7 +33,7 @@ const pathService=(portal:string,path:string):string|null=>{
  }
  return null;
 };
-export function AcademyServiceGate({portal,children}:{portal:"student"|"instructor"|"admin"|"founder"|"institution";children:React.ReactNode}){
+export function AcademyServiceGate({portal,children}:{portal:"student"|"instructor"|"admin"|"founder"|"institution";children:ReactNode}){
  const pathname=usePathname(),{data}=useSignals();
  if(portal==="founder")return <>{children}</>;
  const service=pathService(portal,pathname);
