@@ -2,8 +2,14 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft,ArrowRight,BookOpen,Clock3,GraduationCap } from "lucide-react";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-export const metadata={title:"Course overview"};
+import type { Metadata } from "next";
 export const dynamic="force-dynamic";
+export async function generateMetadata({params}:{params:Promise<{courseId:string}>}):Promise<Metadata>{
+ const {courseId}=await params;const db=createSupabaseAdminClient();
+ const {data}=await db.from("courses").select("id,title,description,level,delivery_mode").eq("id",courseId).eq("status","published").maybeSingle();
+ if(!data)return {title:"Course not found",robots:{index:false,follow:false}};
+ return {title:data.title,description:(data.description||"Explore this learning programme on Spark Stack Academy.").slice(0,155),alternates:{canonical:"/courses/"+data.id},openGraph:{type:"article",title:data.title,description:data.description||"Explore this course on Spark Stack Academy."},robots:{index:true,follow:true}};
+}
 export default async function PublicCoursePage({params}:{params:Promise<{courseId:string}>}){
  const {courseId}=await params;const db=createSupabaseAdminClient();
  const {data:course}=await db.from("courses").select("id,title,description,level,delivery_mode,price_kes,instructor_id").eq("id",courseId).eq("status","published").maybeSingle();
