@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ArrowLeft,ArrowUpRight,BookOpen,GraduationCap } from "lucide-react";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 export const metadata={title:"Explore courses"};
+export const dynamic="force-dynamic";
 export default async function CoursesPage(){
  const db=createSupabaseAdminClient();
  const {data:courses,error}=await db.from("courses").select("id,title,description,level,delivery_mode,price_kes,instructor_id,published_at").eq("status","published").order("published_at",{ascending:false});
