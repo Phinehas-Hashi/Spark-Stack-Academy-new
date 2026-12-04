@@ -4,6 +4,7 @@ import { BookOpen, Clock3, GraduationCap } from "lucide-react";
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
 import { MpesaCheckout } from "@/components/student/mpesa-checkout";
+import { CourseReviewPanel } from "@/components/student/CourseReviewPanel";
 
 export default async function CourseDetailsPage({searchParams}:{searchParams:Promise<{courseId?:string;error?:string}>}) {
   const {courseId,error}=await searchParams;
@@ -47,5 +48,6 @@ export default async function CourseDetailsPage({searchParams}:{searchParams:Pro
         <p className="mt-3 text-[10px] leading-4 text-[#969086]">Paid course access requires verified payment confirmation.</p>
       </aside>
     </div>
+    <CourseReviewPanel courseId={course.id} canReview={enrollment?.status==="active"||enrollment?.status==="completed"}/>
   </>;
 }
