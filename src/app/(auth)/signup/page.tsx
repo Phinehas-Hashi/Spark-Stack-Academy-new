@@ -57,14 +57,14 @@ export default function SignupPage() {
       await updateProfile(credential.user,{displayName:cleanName});
       const idToken=await credential.user.getIdToken();
       const registration=await fetch("/api/auth/register",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken,fullName:cleanName,role,expertise:role==="instructor"?cleanExpertise:null,country,region:cleanRegion,acceptedTerms,acceptedPrivacy})});
-      const result=await registration.json() as {error?:string;role?:AccountRole};
+      const result=await registration.json() as {error?:string;role?:AccountRole;accountStatus?:string};
       if(!registration.ok)throw new Error(result.error??"We could not create your Academy profile.");
       const csrfResponse=await fetch("/api/auth/session",{method:"GET",credentials:"same-origin"});
       if(!csrfResponse.ok)throw new Error("Could not initialise a secure sign-in.");
       const {csrfToken}=await csrfResponse.json() as {csrfToken:string};
       const sessionResponse=await fetch("/api/auth/session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},body:JSON.stringify({idToken})});
       if(!sessionResponse.ok)throw new Error("Your account was created, but automatic sign-in failed. Please sign in.");
-      const destination=result.role==="instructor"?"/instructor":"/student";
+      const destination=result.role==="instructor"&&result.accountStatus==="pending"?"/instructor-pending":result.role==="instructor"?"/instructor":"/student";
       router.replace(destination); router.refresh();
     }catch(cause){
       const code=(cause as {code?:string})?.code;
