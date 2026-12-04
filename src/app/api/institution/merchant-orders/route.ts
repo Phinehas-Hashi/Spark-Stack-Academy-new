@@ -49,8 +49,8 @@ export async function POST(request: Request) {
       order,
       settlement: {
         recipient: merchant.merchant_name, provider: "M-Pesa", accountType: merchant.account_type,
-        merchantNumber: merchant.merchant_number, accountReference: merchant.account_type === "paybill" ? merchant.account_reference : null,
-        amountKes: Number(course.price_kes), paymentReference: order.id.slice(0, 12).toUpperCase(),
+        merchantNumber: merchant.merchant_number, accountReference: merchant.account_type === "paybill" ? paybillReference : null,
+        amountKes: Number(course.price_kes), paymentReference: paybillReference,
         instructions: merchant.account_type === "paybill"
           ? "Pay directly to the institution Paybill and enter the supplied account reference."
           : "Pay directly to the institution Till. Keep the M-Pesa receipt for confirmation.",
