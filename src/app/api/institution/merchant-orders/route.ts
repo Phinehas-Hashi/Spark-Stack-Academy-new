@@ -45,6 +45,8 @@ export async function POST(request: Request) {
       merchant_account_id: merchant.id, amount_kes: Number(course.price_kes), idempotency_key: idempotencyKey,
     }).select("id,amount_kes,status,expires_at").single();
     if (orderError || !order) throw orderError;
+    const paybillPrefix = String(merchant.account_reference || "").replace(/[^a-zA-Z0-9]/g, "").slice(0, 5).toUpperCase();
+    const paybillReference = paybillPrefix ? paybillPrefix + order.id.replaceAll("-", "").slice(0, 12).toUpperCase() : order.id.replaceAll("-", "").slice(0, 17).toUpperCase();
     return NextResponse.json({
       order,
       settlement: {
