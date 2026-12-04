@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
-import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireInstitutionPermission } from "@/lib/institution/permissions";
 export const runtime = "nodejs";
