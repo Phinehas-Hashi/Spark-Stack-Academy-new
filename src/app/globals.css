@@ -30,3 +30,38 @@
 .ssa-dashboard-admin{background-image:linear-gradient(120deg,rgba(244,246,248,.95),rgba(231,237,243,.84)),url("/brand/academy-network.jpg");background-position:82% 55%}
 .ssa-dashboard-founder{background-image:linear-gradient(120deg,rgba(249,246,237,.95),rgba(239,231,211,.83)),url("/brand/academy-network.jpg");background-position:center 60%}
 @media(max-width:767px){.ssa-dashboard{background-attachment:scroll;border-radius:18px;padding:12px}.ssa-dashboard-student,.ssa-dashboard-instructor,.ssa-dashboard-institution,.ssa-dashboard-admin,.ssa-dashboard-founder{background-position:center;background-image:linear-gradient(120deg,rgba(248,247,243,.96),rgba(242,239,231,.91)),url("/brand/academy-network.jpg")}}
+
+
+/* Academy access doors: maintenance lock and secure sign-out ceremony */
+.ssa-locked-screen{min-height:100vh;display:grid;place-items:center;padding:32px 18px;background:radial-gradient(ellipse at 50% 28%,rgba(214,183,121,.13),transparent 42%),linear-gradient(145deg,#11130f,#191a16 58%,#0b0d0b);color:#f4ead4}
+.ssa-locked-card{width:min(100%,560px);padding:36px 28px 30px;text-align:center;border:1px solid rgba(214,183,121,.28);border-radius:26px;background:linear-gradient(155deg,rgba(35,36,29,.96),rgba(17,19,16,.98));box-shadow:0 30px 100px rgba(0,0,0,.48),inset 0 1px rgba(255,255,255,.05)}
+.ssa-locked-door{position:relative;width:116px;height:154px;margin:0 auto 24px;padding:8px;border:2px solid #a9874b;border-radius:8px 8px 2px 2px;background:linear-gradient(90deg,#5e4828,#d0ad69 48%,#604a2b);box-shadow:0 0 35px rgba(214,183,121,.17)}
+.ssa-locked-door-panel{position:relative;display:grid;place-items:center;width:100%;height:100%;border:1px solid rgba(245,220,165,.55);background:linear-gradient(110deg,#181b16,#333326 48%,#151711);box-shadow:inset 0 0 18px #080907}
+.ssa-locked-emblem{display:grid;place-items:center;width:54px;height:54px;border:2px solid #d6b779;border-radius:50%;color:#e5ca8e;font-family:Georgia,serif;font-size:27px;box-shadow:0 0 18px rgba(214,183,121,.2)}
+.ssa-locked-handle{position:absolute;right:10px;top:50%;width:6px;height:6px;border-radius:50%;background:#d6b779;box-shadow:0 0 8px #d6b779}
+.ssa-locked-bolt{position:absolute;right:-8px;width:7px;height:7px;border-radius:50%;background:#d8bd80;box-shadow:0 0 7px rgba(214,183,121,.5)}
+.ssa-locked-bolt-top{top:25px}.ssa-locked-bolt-bottom{bottom:25px}
+.ssa-locked-kicker{font-size:9px;font-weight:800;letter-spacing:.22em;color:#c9aa6d}
+.ssa-locked-label{margin:22px 0 0;font-size:9px;font-weight:900;letter-spacing:.2em;color:#e0c78e}
+.ssa-locked-card h1{margin:12px 0;color:#fff4dc;font-family:Georgia,serif;font-size:clamp(25px,5vw,34px);font-weight:500;letter-spacing:-.025em}
+.ssa-locked-message{max-width:420px;margin:0 auto;color:#c1bba9;font-size:13px;line-height:1.8}
+.ssa-locked-restoration{margin:22px 0 0;padding:13px;border:1px solid rgba(214,183,121,.2);border-radius:12px;background:rgba(214,183,121,.07);color:#e6cd98;font-size:10px;font-weight:800;letter-spacing:.08em}
+.ssa-locked-foot{margin:25px 0 0;color:#8d897d;font-size:8px;font-weight:800;letter-spacing:.14em}.ssa-locked-foot span{padding:0 5px;color:#d6b779}
+.ssa-locked-link{display:inline-flex;margin-top:22px;padding:11px 17px;border:1px solid rgba(214,183,121,.4);border-radius:10px;color:#e9d5a9;font-size:11px;font-weight:800}
+.ssa-closing-ceremony{position:fixed;z-index:99999;inset:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#25251b 0%,#10120e 58%,#070807 100%);color:#f3e4bf;animation:ssa-closing-fade .35s ease both}
+.ssa-closing-glow{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(214,183,121,.2),transparent 50%);animation:ssa-closing-light 2.4s ease forwards}
+.ssa-closing-door{position:absolute;z-index:2;top:0;bottom:0;width:50.5%;background:linear-gradient(90deg,#171a15,#3c3828 48%,#171a15);border:1px solid rgba(214,183,121,.35);box-shadow:inset 0 0 55px #080907;animation:ssa-door-close 1.35s cubic-bezier(.7,0,.25,1) .15s both}
+.ssa-closing-door-left{left:0;transform-origin:left center;border-right:2px solid #c5a15e}
+.ssa-closing-door-right{right:0;transform-origin:right center;border-left:2px solid #c5a15e}
+.ssa-closing-panel{position:absolute;inset:5%;border:1px solid rgba(214,183,121,.35);box-shadow:inset 0 0 30px rgba(0,0,0,.65)}
+.ssa-closing-content{position:relative;z-index:3;width:min(90%,540px);text-align:center;opacity:0;animation:ssa-closing-message .5s ease 1.05s forwards}
+.ssa-closing-seal{display:grid;place-items:center;width:78px;height:78px;margin:0 auto 20px;border:2px solid #d6b779;border-radius:50%;color:#e5ca8e;font-family:Georgia,serif;font-size:40px;box-shadow:0 0 28px rgba(214,183,121,.25)}
+.ssa-closing-content p{font-size:9px;font-weight:900;letter-spacing:.2em;color:#d6b779}
+.ssa-closing-content h2{margin:14px 0;font-family:Georgia,serif;font-size:clamp(24px,5vw,38px);font-weight:500;letter-spacing:.02em}
+.ssa-closing-content span{color:#c6c0b1;font-size:13px}
+.ssa-closing-content small{display:block;margin-top:25px;color:#a79c83;font-size:8px;font-weight:800;letter-spacing:.16em}
+@keyframes ssa-door-close{from{transform:perspective(1200px) rotateY(0)}to{transform:perspective(1200px) rotateY(0)}}
+@keyframes ssa-closing-fade{from{opacity:0}to{opacity:1}}
+@keyframes ssa-closing-light{0%{opacity:1}65%{opacity:.45}100%{opacity:.18}}
+@keyframes ssa-closing-message{to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ssa-closing-door,.ssa-closing-content,.ssa-closing-ceremony,.ssa-closing-glow{animation:none!important}.ssa-closing-content{opacity:1}}
