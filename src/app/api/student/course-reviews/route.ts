@@ -14,7 +14,7 @@ export async function GET(request:Request){
   const {data:course}=await db.from("courses").select("id").eq("id",courseId).eq("status","published").maybeSingle();
   if(!course)return NextResponse.json({error:"Course not found."},{status:404});
   const [{data:reviews,error},{data:mine}]=await Promise.all([
-   db.from("course_reviews").select("id,student_id,rating,review,created_at").eq("course_id",courseId).order("created_at",{ascending:false}).limit(50),
+   db.from("course_reviews").select("id,student_id,rating,review,created_at").eq("course_id",courseId).order("created_at",{ascending:false}),
    db.from("course_reviews").select("id,rating,review,created_at").eq("course_id",courseId).eq("student_id",profile.id).maybeSingle()
   ]);
   if(error)return NextResponse.json({error:"Reviews are temporarily unavailable."},{status:503});
