@@ -2,7 +2,8 @@ export type FounderConfigField = {
   key: string; label: string; description: string; type: "text" | "email" | "url" | "number" | "select" | "toggle";
   min?: number; max?: number; options?: {label:string;value:string}[]; readOnly?: boolean;
 };
-export const FOUNDER_CONFIG_SECTIONS = [
+export type FounderConfigSection = "platform" | "security" | "communications" | "finance" | "integrations" | "maintenance" | "privacy" | "portals" | "audit" | "advanced";
+export const FOUNDER_CONFIG_SECTIONS: readonly {key:FounderConfigSection;label:string;group:string;description:string;sensitive:boolean;fields:readonly FounderConfigField[]}[] = [
  {key:"platform",label:"Platform identity",group:"Foundation",description:"Global Academy identity, public contact details and regional defaults.",sensitive:false,fields:[
   {key:"academyName",label:"Academy display name",description:"Name used in supported platform identity surfaces.",type:"text",max:100},
   {key:"legalEntity",label:"Legal entity",description:"Registered operating entity for platform documentation.",type:"text",max:140},
@@ -71,9 +72,7 @@ export const FOUNDER_CONFIG_SECTIONS = [
   {key:"restoreRequiresApproval",label:"Require approval before snapshot restore",description:"Snapshot restoration always enters the approval queue.",type:"toggle",readOnly:true},
   {key:"emergencyLockdownEnabled",label:"Emergency lockdown",description:"Not available as a live switch in this build. Emergency access restrictions require a separately tested runbook.",type:"toggle",readOnly:true}
  ]}
-] as const satisfies readonly {key:string;label:string;group:string;description:string;sensitive:boolean;fields:readonly FounderConfigField[]}[];
-
-export type FounderConfigSection = typeof FOUNDER_CONFIG_SECTIONS[number]["key"];
+];
 export const FOUNDER_CONFIG_DEFAULTS: Record<FounderConfigSection,Record<string,string|number|boolean>> = {
  platform:{academyName:"Spark Stack Academy",legalEntity:"Spark Stack International Tech Firm",supportEmail:"",publicWebsite:"",country:"Kenya",currency:"KES",timezone:"Africa/Nairobi",language:"en"},
  security:{sessionHours:12,maxLoginAttempts:5,lockoutMinutes:15,requireVerifiedEmail:true,notifyPrivilegedChanges:true,adminInvitationHours:48},
