@@ -90,7 +90,7 @@ begin
    jsonb_build_object('maintenance_id',event_row.id,'event_key',job.event_key,'scope',event_row.scope,'target_portals',event_row.target_portals,'target_services',event_row.target_services,'mode',event_row.mode,'starts_at',event_row.starts_at,'ends_at',event_row.ends_at),
    event_row.id::text||':'||job.event_key||':'||p.id::text
   from public.profiles p where p.account_status='active' and p.role::text=any(job.audience_roles)
-  on conflict(dedupe_key) do nothing;
+  on conflict do nothing;
   get diagnostics inserted_for_job=row_count;
   inserted_count:=inserted_count+inserted_for_job;
   update public.maintenance_notification_jobs set status='sent',processed_at=now(),last_error=null where id=job.id;

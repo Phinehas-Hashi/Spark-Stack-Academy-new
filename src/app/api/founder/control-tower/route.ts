@@ -83,7 +83,7 @@ export async function PATCH(request:Request){
  const now=new Date().toISOString(),nextStatus=action==="cancel"?"cancelled":"completed";
  const {data:updated,error:updateError}=await db.from("maintenance_windows").update({status:nextStatus,updated_at:now,completed_at:action==="complete"?now:null}).eq("id",id).select("*").single();
  if(updateError||!updated)return NextResponse.json({error:"Could not update maintenance event."},{status:500});
- if(action==="cancel")await db.from("maintenance_notification_jobs").update({status:"cancelled"}).eq("maintenance_id",id).eq("status","pending");
+ if(action==="cancel"||action==="complete")await db.from("maintenance_notification_jobs").update({status:"cancelled"}).eq("maintenance_id",id).eq("status","pending");
  const eventKey=action==="cancel"?"cancelled":"completed_early";
  const {error:queueError}=await db.from("maintenance_notification_jobs").insert({maintenance_id:id,event_key:eventKey,scheduled_for:now,audience_roles:existing.notify_roles});
  if(queueError){console.error("Control Tower update queue failed:",queueError.message);return NextResponse.json({error:"Event changed, but its notification could not be queued. Contact support before retrying."},{status:500});}

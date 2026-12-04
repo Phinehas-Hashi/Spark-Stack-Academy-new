@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { type FormEvent, useMemo, useState } from "react";
 
 type Job={id:string;event_key:string;scheduled_for:string;status:string};
 type EventRow={id:string;title:string;description:string;scope:string;target_portals:string[];target_services:string[];mode:string;status:string;starts_at:string;ends_at:string;notify_roles:string[];created_at:string;jobs?:Job[]};
@@ -13,14 +13,14 @@ function statusStyle(s:string){return s==="active"?"border-amber-200 bg-amber-50
 export function FounderControlTower({initialEvents}:{initialEvents:EventRow[]}){
  const [events,setEvents]=useState(initialEvents),[title,setTitle]=useState(""),[description,setDescription]=useState("");
  const [scope,setScope]=useState("portals"),[mode,setMode]=useState("maintenance");
- const [selectedPortals,setSelectedPortals]=useState<string[]>(["student"]),[selectedServices,setSelectedServices]=useState<string[]>([]);
+ const [selectedPortals,setSelectedPortals]=useState<string[]>(roles.map(x=>x[0])),[selectedServices,setSelectedServices]=useState<string[]>([]);
  const [audience,setAudience]=useState<string[]>(["student"]),[startsAt,setStartsAt]=useState(localTime(60)),[endsAt,setEndsAt]=useState(localTime(120));
  const [busy,setBusy]=useState(false),[busyId,setBusyId]=useState(""),[notice,setNotice]=useState(""),[error,setError]=useState("");
  const scheduled=useMemo(()=>events.filter(x=>x.status==="scheduled").length,[events]);
  const active=useMemo(()=>events.filter(x=>x.status==="active").length,[events]);
  const completed=useMemo(()=>events.filter(x=>x.status==="completed").length,[events]);
  function toggle(v:string,values:string[],setter:(x:string[])=>void){setter(values.includes(v)?values.filter(x=>x!==v):[...values,v])}
- async function create(e:React.FormEvent<HTMLFormElement>){
+ async function create(e:FormEvent<HTMLFormElement>){
   e.preventDefault();setBusy(true);setError("");setNotice("");
   try{
    const r=await fetch("/api/founder/control-tower",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,description,scope,mode,targetPortals:scope==="platform"?portals.map(x=>x[0]):selectedPortals,targetServices:selectedServices,notifyRoles:audience,startsAt:new Date(startsAt).toISOString(),endsAt:new Date(endsAt).toISOString()})});
