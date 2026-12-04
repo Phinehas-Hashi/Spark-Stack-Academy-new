@@ -1,20 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 const SPLASH_KEY = "ssa:opening-ceremony:seen";
 
 export function AcademyOpeningCeremony() {
   const [visible, setVisible] = useState(false);
+  const startedRef = useRef(false);
 
   useEffect(() => {
     try {
-      if (window.sessionStorage.getItem(SPLASH_KEY) === "1") return;
+      const alreadySeen = window.sessionStorage.getItem(SPLASH_KEY) === "1";
+      if (alreadySeen && !startedRef.current) return;
       window.sessionStorage.setItem(SPLASH_KEY, "1");
     } catch {
       // If storage is unavailable, show the ceremony for this page visit.
     }
 
+    startedRef.current = true;
     setVisible(true);
     const timeout = window.setTimeout(() => setVisible(false), 5000);
     return () => window.clearTimeout(timeout);
