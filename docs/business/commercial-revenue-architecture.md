@@ -1,0 +1,57 @@
+# Spark Stack Academy — Commercial Revenue Architecture
+
+**Specification:** Business Model v2.0  
+**Status:** Proposed; Founder-governed  
+**Currency:** KES (KSh)
+
+## Official revenue streams
+
+| Key | Revenue stream | Segment | Phase |
+|---|---|---|---|
+| individual_course_sales | Individual course sales | B2C | Core |
+| premium_learner_memberships | Premium learner memberships | B2C | Core |
+| assessments_examinations | Assessments and examinations | B2C | Core |
+| certificates_verification | Certificates and verification | B2C | Core |
+| institution_subscriptions | Institution subscriptions | B2B | Core |
+| corporate_training_contracts | Corporate training contracts | B2B | Growth |
+| enterprise_services_integrations | Enterprise services and integrations | B2B | Growth |
+| learning_technology_licensing | Learning technology licensing | SaaS | Growth |
+| digital_learning_marketplace | Digital learning marketplace | B2C | Growth |
+| events_workshops_bootcamps | Events, workshops and bootcamps | B2C | Growth |
+| employer_recruitment_partnerships | Employer and recruitment partnerships | B2B2C | Expansion |
+| sponsorships_grants | Sponsorships and grants | B2B2C | Expansion |
+
+## Commercial governance
+
+- Every stream is registered as proposed and disabled.
+- Founder approval is required before a stream can be activated.
+- Approval and activation are separate actions.
+- Every status transition is recorded in the commercial approval history and application audit log.
+- Prices, subscription plan limits, marketplace commissions, assessment charges, certificate charges, event prices and institution fees remain subject to explicit Founder approval.
+- The proposed 2% institution transaction fee is not approved and must remain disabled. Its current applied rate is 0%.
+- Institution-owned course payments must settle directly to the institution's configured merchant account. The Academy must not recognise the institution's gross proceeds as Academy revenue.
+- Independent instructor course split remains 25% Academy / 75% instructor, preserving historical transaction snapshots.
+- Institution trial duration remains 14 days and must not restart at institution approval.
+- No client portal may directly modify financial balances. All money movement must be recorded through trusted server-side payment and ledger workflows.
+
+## Commercial activation lifecycle
+
+`proposed → approved → active → paused`
+
+- **Proposed:** registered in the business model; not commercially active.
+- **Approved:** Founder has approved the business stream; it is still not enabled.
+- **Active:** Founder has separately activated the stream.
+- **Paused:** stream is disabled while retaining its prior approval record.
+- **Reopened:** a previously approved stream can be returned to proposed status for reconsideration.
+
+## Financial source of truth
+
+The central financial ledger and verified payment transactions remain authoritative. Each stream must have its own reporting classification, with gross transaction value distinguished from Academy-recognised revenue, instructor payables, institution payables, refunds, chargebacks, fees, taxes and operating expenses.
+
+## Implementation phases
+
+1. Core: course sales, premium memberships, assessments, certificates, institution subscriptions.
+2. Growth: corporate contracts, enterprise services, learning technology licensing, digital marketplace, events and bootcamps.
+3. Expansion: employer/recruitment partnerships, sponsorships and grants.
+
+A stream's activation does not itself approve any price, fee, contract, commission or payment-provider configuration. Those controls remain separate and Founder-governed.
