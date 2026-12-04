@@ -3,12 +3,14 @@ import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const { profile } = await requireAcademyUser(["institution_owner", "institution_staff"]);
+    const institutionId = new URL(request.url).searchParams.get("institutionId") || "";
+    if (!/^[0-9a-f-]{36}$/i.test(institutionId)) return NextResponse.json({ error: "Select an institution workspace." }, { status: 400 });
     const db = createSupabaseAdminClient();
     const { data: membership } = await db.from("institution_members").select("institution_id,member_role")
-      .eq("profile_id", profile.id).eq("status", "active").limit(1).maybeSingle();
+      .eq("profile_id", profile.id).eq("institution_id", institutionId).eq("status", "active").maybeSingle();
     if (!membership || !["owner", "admin"].includes(membership.member_role)) return NextResponse.json({ error: "Institution finance permission required." }, { status: 403 });
     const { data, error } = await db.from("institution_course_orders")
       .select("id,course_id,student_id,amount_kes,status,provider_reference,created_at,expires_at,settled_at")
