@@ -24,7 +24,7 @@ export function FounderControlTower({initialEvents}:{initialEvents:EventRow[]}){
  async function create(e:FormEvent<HTMLFormElement>){
   e.preventDefault();if(severity==="critical"&&!criticalApproved){setError("Confirm Founder approval before scheduling a critical maintenance change.");return;}setBusy(true);setError("");setNotice("");
   try{
-   const r=await fetch("/api/founder/control-tower",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,description,scope,mode,severity,targetPortals:scope==="platform"?portals.map(x=>x[0]):selectedPortals,targetServices:selectedServices,notifyRoles:audience,startsAt:new Date(startsAt).toISOString(),endsAt:new Date(endsAt).toISOString()})});
+   const r=await fetch("/api/founder/control-tower",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title,description,scope,mode,severity,criticalApprovalConfirmed:criticalApproved,targetPortals:scope==="platform"?portals.map(x=>x[0]):selectedPortals,targetServices:selectedServices,notifyRoles:audience,startsAt:new Date(startsAt).toISOString(),endsAt:new Date(endsAt).toISOString()})});
    const data=await r.json();if(!r.ok)throw new Error(data.error||"Could not schedule maintenance.");
    setEvents(x=>[data.event,...x]);setTitle("");setDescription("");setNotice("Maintenance scheduled. Notification jobs are queued for the selected audiences.");
   }catch(e){setError(e instanceof Error?e.message:"Could not schedule maintenance.");}finally{setBusy(false)}
