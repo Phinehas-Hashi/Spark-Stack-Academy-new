@@ -70,3 +70,24 @@ A stream's activation does not itself approve any price, fee, contract, commissi
 - The proposed 2% institution transaction fee remains disabled, with an applied rate of 0%.
 
 This implementation does not activate any revenue stream, pricing configuration or live payment provider. Provider credentials, sandbox verification, refund/reversal workflows, and institution merchant settlement remain separate launch gates.
+
+
+## Founder pricing catalogue and paid assessment/certificate implementation — December 2026
+
+- Added a central `commercial_price_catalogue` with separate catalogue keys for Premium monthly/annual membership, standard assessments, proctored examinations, retakes, course completion certificates, certificate verification and replacement.
+- New catalogue entries start without an amount and in draft status. The Founder-only pricing API records approval identity, timestamp, reason and a history row for every price update.
+- Premium price approvals are mirrored into the existing `platform_pricing` table so the existing Premium checkout continues to use the authoritative approved value.
+- Price approval and revenue-stream activation remain separate. Assessment and certificate checkout are blocked unless the matching stream is active and M-Pesa is enabled for the current environment.
+- Instructors can designate a quiz as free practice, a paid standard assessment, or a proctored examination. Paid quiz publication requires a current approved catalogue price.
+- A verified assessment callback creates an assessment access grant and posts the payment to the central financial journal. Student quiz submission checks the grant and associates each attempt with the grant used.
+- A verified certificate payment is accepted only for a completed course enrolment with no previously issued certificate. The callback issues the certificate and posts its revenue in the same database transaction.
+- A database settlement guard verifies that assessment/certificate payment amounts still match the current Founder-approved catalogue price at the moment of settlement.
+- Price catalogue, history and access-grant tables are service-role-only with RLS enabled; browser roles receive no direct table grants.
+- No prices have been approved by this implementation and no revenue stream or payment provider has been activated. Existing free practice quizzes remain free.
+
+### Current scope limits
+
+- Proctored exam delivery, identity supervision, scheduling, question banks and anti-cheating controls are not implemented by the paid access switch alone.
+- Certificate verification and replacement have catalogue entries but do not yet have their own customer-facing checkout or verification API.
+- Assessment retake catalogue pricing is reserved but the current access grant uses the standard assessment or proctored-exam price selected by the quiz.
+- Production payment testing remains blocked until M-Pesa credentials, callback verification and Founder stream activation are completed.
