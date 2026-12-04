@@ -58,6 +58,10 @@ export async function POST(request: Request) {
         (accreditationFile.size > 10 * 1024 * 1024 || !allowedTypes.has(accreditationFile.type))) {
       return NextResponse.json({ error: "The accreditation document must be a PDF, JPG or PNG (maximum 10 MB)." }, { status: 400 });
     }
+    const totalDocumentBytes = (registrationFile instanceof File ? registrationFile.size : 0) + (accreditationFile instanceof File ? accreditationFile.size : 0);
+    if (totalDocumentBytes > 4 * 1024 * 1024) {
+      return NextResponse.json({ error: "Keep the combined size of all uploaded documents below 4 MB." }, { status: 413 });
+    }
 
     const db = createSupabaseAdminClient();
     const { data: existing, error: existingError } = await db.from("institutions")
