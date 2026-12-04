@@ -33,7 +33,7 @@ export default function InstitutionApplicationForm() {
       if(!terms||!privacy)throw new Error("Accept the Terms and Conditions and Privacy Policy to continue.");
       if(values.representativeName.trim().length<2||!email.trim())throw new Error("Enter the authorised representative's name and email address.");
       const {auth}=getFirebaseClient();
-      let user;
+      let user: import("firebase/auth").User;
       try { user=(await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password)).user; }
       catch(cause) {
         if((cause as {code?:string})?.code!=="auth/email-already-in-use")throw cause;
