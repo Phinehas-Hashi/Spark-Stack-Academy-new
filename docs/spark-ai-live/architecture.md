@@ -25,7 +25,7 @@ The initial student tutor slice and first Founder governance controls now exist 
 - The feature fails closed unless the deployment gate `SPARK_AI_ENABLED=true`, Founder policy `spark_ai.enabled=true`, `emergencyStop=false`, `studentAccessEnabled=true`, an approved `provider/model` ID and a Gateway credential or Vercel OIDC token are present.
 - Spark Live has no runtime changes in this slice.
 
-Conversation history and learner deletion controls are now implemented in the feature branch. Conversations expire 30 days after last activity, with a daily authenticated cleanup job. The SQL migration is tracked but not applied to Supabase yet. Usage metering, rate limits, Founder policy controls, model benchmarking, instructor tools, and institution tools remain outstanding. No model selection, API key creation, paid usage, or production deployment has been performed.
+Conversation history and learner deletion controls are implemented. Conversations expire 30 days after last activity, with a daily protected cleanup job. Founder AI controls, usage metering, atomic request quotas, daily/monthly spend ceilings, live model catalogue selection, and emergency shutdown are implemented in this branch. The migration is tracked but not applied to Supabase. Model quality benchmarking, provider privacy review, instructor tools, and institution tools remain outstanding. No API key creation, paid usage, or production deployment has been performed.
 
 ## Repository facts verified
 
