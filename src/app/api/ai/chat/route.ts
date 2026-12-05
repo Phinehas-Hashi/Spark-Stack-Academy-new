@@ -88,7 +88,7 @@ export async function POST(request: Request) {
 
     const [{ data: course }, { data: enrollment }] = await Promise.all([
       db.from("courses").select("id,title,status").eq("id", courseId).eq("status", "published").maybeSingle(),
-      db.from("enrollments").select("id,status").eq("student_id", profile.id).eq("course_id", courseId).in("status", ["active","completed"]).maybeSingle(),
+      db.from("enrollments").select("id,status,course_version_id").eq("student_id", profile.id).eq("course_id", courseId).in("status", ["active","completed"]).maybeSingle(),
     ]);
     if (!course || !enrollment) return NextResponse.json({ error: "You do not have access to this course's learning materials." }, { status: 403 });
 
@@ -112,18 +112,29 @@ export async function POST(request: Request) {
       (item.role === "user" || item.role === "assistant") && typeof item.content === "string"
     ) as { role: "user" | "assistant"; content: string }[];
 
-    const { data: lessonRows, error: lessonError } = await db.from("course_lessons")
-      .select("id,title,module_id,content,content_type,is_preview")
+    if (!enrollment.course_version_id) {
+      return NextResponse.json({ error: "This enrolment is not linked to a published course release." }, { status: 409 });
+    }
+    const { data: release, error: releaseError } = await db.from("course_versions")
+      .select("content_snapshot")
+      .eq("id", enrollment.course_version_id)
       .eq("course_id", courseId)
-      .order("position", { ascending: true })
-      .limit(100);
-    if (lessonError) {
-      console.error("Spark AI lesson retrieval failed:", lessonError.code);
+      .maybeSingle();
+    if (releaseError || !release) {
+      console.error("Spark AI course release retrieval failed:", releaseError?.code);
       return NextResponse.json({ error: "Course materials are temporarily unavailable." }, { status: 503 });
     }
+    const snapshot = release.content_snapshot as { modules?: { id: string; lessons?: LessonRow[] }[] } | null;
+    const lessonRows: LessonRow[] = (snapshot?.modules ?? []).flatMap((module) =>
+      (module.lessons ?? []).map((lesson) => ({
+        ...lesson,
+        module_id: module.id,
+        content: lesson.content ?? {},
+      })),
+    ).slice(0, 100);
 
-    const ranked = rankLessons(question, (lessonRows ?? []) as LessonRow[]);
-    const currentLesson = lessonId ? (lessonRows ?? []).filter(item => item.id === lessonId).map(lesson => ({ lesson: lesson as LessonRow, body: lessonText(lesson.content).slice(0, 14000), score: 0 })).filter(item => item.body.trim().length > 0) : [];
+    const ranked = rankLessons(question, lessonRows);
+    const currentLesson = lessonId ? lessonRows.filter(item => item.id === lessonId).map(lesson => ({ lesson: lesson as LessonRow, body: lessonText(lesson.content).slice(0, 14000), score: 0 })).filter(item => item.body.trim().length > 0) : [];
     const selected = [...currentLesson, ...ranked.filter(item => item.lesson.id !== lessonId)].slice(0, 5);
     if (!selected.length) {
       return NextResponse.json({ error: "I could not find material in this course that supports an accurate answer to that question. Try referring to a topic or term from one of your lessons." }, { status: 422 });
