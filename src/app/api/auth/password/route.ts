@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  checkLoginAttemptLock,
-  clearLoginFailures,
+  finalizeLoginAttempt,
   getLoginAttemptKey,
-  recordLoginFailure,
+  reserveLoginAttempt,
 } from "@/lib/auth/login-attempts";
 import { getFounderSecuritySettings } from "@/lib/founder/security-settings";
 import { createFirebaseCustomToken, verifyFirebaseIdToken } from "@/lib/firebase/admin";
@@ -63,8 +62,11 @@ export async function POST(request: NextRequest) {
   try {
     const settings = await getFounderSecuritySettings();
     const keyHash = getLoginAttemptKey(email, getClientIp(request));
-    const lock = await checkLoginAttemptLock(keyHash);
-    if (!lock.allowed) return retryResponse(lock.retryAfterSeconds);
+    const reservation = await reserveLoginAttempt(keyHash, settings.maxLoginAttempts, settings.lockoutMinutes);
+    if (!reservation.allowed) return retryResponse(reservation.retryAfterSeconds);
+
+    const finalize = (outcome: "success" | "failure" | "release") =>
+      finalizeLoginAttempt(reservation.attemptId, outcome, settings.maxLoginAttempts, settings.lockoutMinutes);
 
     let firebaseResponse: Response;
     try {
@@ -78,6 +80,7 @@ export async function POST(request: NextRequest) {
         },
       );
     } catch {
+      await finalize("release");
       return NextResponse.json({ error: "Sign-in service is temporarily unavailable. Please try again." }, { status: 503 });
     }
 
@@ -85,10 +88,11 @@ export async function POST(request: NextRequest) {
     if (!firebaseResponse.ok || !result.idToken) {
       const code = result.error?.message ?? "";
       if (["INVALID_PASSWORD", "EMAIL_NOT_FOUND", "INVALID_LOGIN_CREDENTIALS", "INVALID_EMAIL"].includes(code)) {
-        const recorded = await recordLoginFailure(keyHash, settings.maxLoginAttempts, settings.lockoutMinutes);
-        if (recorded.locked) return retryResponse(recorded.retryAfterSeconds);
+        const finalState = await finalize("failure");
+        if (finalState.locked) return retryResponse(finalState.retryAfterSeconds);
         return NextResponse.json({ error: "Email or password is incorrect." }, { status: 401, headers: { "Cache-Control": "no-store" } });
       }
+      await finalize("release");
       if (code === "USER_DISABLED") {
         return NextResponse.json({ error: "This account has been disabled. Contact Academy support." }, { status: 403 });
       }
@@ -97,7 +101,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Sign-in service is temporarily unavailable. Please try again." }, { status: 503 });
     }
 
-    await clearLoginFailures(keyHash);
+    await finalize("success");
 
     if (settings.requireVerifiedEmail && result.emailVerified !== true) {
       const verificationResponse = await fetch(
