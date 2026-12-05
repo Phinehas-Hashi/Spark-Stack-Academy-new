@@ -14,13 +14,13 @@ export const FOUNDER_CONFIG_SECTIONS: readonly {key:FounderConfigSection;label:s
   {key:"timezone",label:"Default timezone",description:"Timezone used for platform-level schedules.",type:"select",options:[{label:"Africa/Nairobi",value:"Africa/Nairobi"},{label:"UTC",value:"UTC"},{label:"Africa/Kampala",value:"Africa/Kampala"},{label:"Africa/Dar_es_Salaam",value:"Africa/Dar_es_Salaam"}]},
   {key:"language",label:"Default language",description:"Default interface language preference.",type:"select",options:[{label:"English",value:"en"},{label:"Swahili",value:"sw"}]}
  ]},
- {key:"security",label:"Security & access",group:"Governance",description:"Founder-level security policy records. Changes require a separate approval step.",sensitive:true,fields:[
-  {key:"sessionHours",label:"Target session lifetime (hours)",description:"Policy target; enforcement must be wired to the authentication session layer.",type:"number",min:1,max:72},
-  {key:"maxLoginAttempts",label:"Login attempt threshold",description:"Policy target for failed sign-in attempts.",type:"number",min:3,max:20},
-  {key:"lockoutMinutes",label:"Lockout duration (minutes)",description:"Policy target for account lockout.",type:"number",min:5,max:240},
-  {key:"requireVerifiedEmail",label:"Require verified email",description:"Governance policy for new account access.",type:"toggle"},
+ {key:"security",label:"Security & access",group:"Governance",description:"Session lifetime, verified-email access and administrator invitation expiry are enforced by server-side authentication paths. Changes require separate Founder approval.",sensitive:true,fields:[
+  {key:"sessionHours",label:"Target session lifetime (hours)",description:"Enforced for newly issued Firebase session cookies. Existing sessions keep their original expiry.",type:"number",min:1,max:72},
+  {key:"maxLoginAttempts",label:"Login attempt threshold",description:"Reserved policy target. Not yet enforced by the Academy login flow; Firebase Authentication abuse protections remain active.",type:"number",min:3,max:20},
+  {key:"lockoutMinutes",label:"Lockout duration (minutes)",description:"Reserved policy target. Not yet enforced by the Academy login flow; no Academy-specific lockout is claimed.",type:"number",min:5,max:240},
+  {key:"requireVerifiedEmail",label:"Require verified email",description:"Enforced by the server when issuing an Academy session cookie.",type:"toggle"},
   {key:"notifyPrivilegedChanges",label:"Alert on privileged access changes",description:"Policy preference for founder security alerts.",type:"toggle"},
-  {key:"adminInvitationHours",label:"Administrator invitation expiry (hours)",description:"Target expiry for future administrator invitations.",type:"number",min:1,max:168}
+  {key:"adminInvitationHours",label:"Administrator invitation expiry (hours)",description:"Enforced when the Founder creates a new administrator invitation. Existing invitations keep their original expiry.",type:"number",min:1,max:168}
  ]},
  {key:"communications",label:"Notifications",group:"Operations",description:"Platform communication defaults and delivery policy records.",sensitive:false,fields:[
   {key:"inAppEnabled",label:"In-app notifications",description:"Default platform notification channel preference.",type:"toggle"},

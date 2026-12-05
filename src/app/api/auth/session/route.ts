@@ -5,8 +5,7 @@ import {
   revokeFirebaseSession,
   verifyFirebaseIdToken,
 } from "@/lib/firebase/admin";
-
-const SESSION_MAX_AGE = 5 * 24 * 60 * 60 * 1000;
+import { getFounderSecuritySettings } from "@/lib/founder/security-settings";
 
 function csrfMatches(request: NextRequest) {
   const cookie = request.cookies.get("ssa_csrf")?.value;
@@ -34,20 +33,33 @@ export async function POST(request: NextRequest) {
   if (!csrfMatches(request)) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   }
+
   try {
     const body = await request.json() as { idToken?: string };
     if (!body.idToken) {
       return NextResponse.json({ error: "Missing identity token." }, { status: 400 });
     }
-    await verifyFirebaseIdToken(body.idToken);
-    const session = await createFirebaseSessionCookie(body.idToken, SESSION_MAX_AGE);
-    const response = NextResponse.json({ ok: true });
+    const identity = await verifyFirebaseIdToken(body.idToken);
+    let security: Awaited<ReturnType<typeof getFounderSecuritySettings>>;
+    try {
+      security = await getFounderSecuritySettings();
+    } catch (error) {
+      console.error("Founder security policy lookup failed:", error instanceof Error ? error.message : "Unknown error");
+      return NextResponse.json({ error: "Secure sign-in is temporarily unavailable. Please try again." }, { status: 503 });
+    }
+    if (security.requireVerifiedEmail && identity.email_verified !== true) {
+      return NextResponse.json({ error: "Verify your email address before signing in to the Academy." }, { status: 403 });
+    }
+
+    const sessionMaxAge = security.sessionHours * 60 * 60 * 1000;
+    const session = await createFirebaseSessionCookie(body.idToken, sessionMaxAge);
+    const response = NextResponse.json({ ok: true, expiresInHours: security.sessionHours });
     response.cookies.set("__session", session, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax",
       path: "/",
-      maxAge: SESSION_MAX_AGE / 1000,
+      maxAge: sessionMaxAge / 1000,
     });
     response.cookies.set("ssa_csrf", "", { path: "/", maxAge: 0 });
     return response;
@@ -70,7 +82,6 @@ export async function DELETE(request: NextRequest) {
   }
 
   try {
-    // Revokes Firebase refresh tokens, invalidating all session cookies for this account.
     await revokeFirebaseSession(session);
     const response = NextResponse.json({ ok: true });
     response.cookies.set("__session", "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 0 });

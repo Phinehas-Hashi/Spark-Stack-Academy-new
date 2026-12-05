@@ -42,14 +42,8 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
   const router = useRouter();
 
   async function completeLogin(user: User) {
-    if (!user.emailVerified) {
-      await sendEmailVerification(user);
-      setVerificationPending(true);
-      setNotice(`A verification email has been sent to ${user.email ?? "your account email"}. Open the link in that email, then return here and select “I’ve verified my email”.`);
-      return;
-    }
     setVerificationPending(false);
-    const token = await user.getIdToken();
+    const token = await user.getIdToken(true);
     if (privateAccess) {
       const bootstrap = await fetch("/api/auth/bootstrap-founder", {
         method: "POST", credentials: "same-origin",
@@ -69,7 +63,13 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
       body: JSON.stringify({ idToken: token }),
     });
     if (!sessionResponse.ok) {
-      const result = await sessionResponse.json().catch(() => ({}));
+      const result = await sessionResponse.json().catch(() => ({})) as { error?: string };
+      if (sessionResponse.status === 403 && result.error === "Verify your email address before signing in to the Academy.") {
+        await sendEmailVerification(user);
+        setVerificationPending(true);
+        setNotice(`A verification email has been sent to ${user.email ?? "your account email"}. Open the link in that email, then return here and select “I’ve verified my email”.`);
+        return;
+      }
       throw new Error(result.error ?? "Identity verification failed. Please try again.");
     }
     const destination = await fetch("/api/auth/destination?private=" + (privateAccess ? "1" : "0"), { credentials: "same-origin" });
