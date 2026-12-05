@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithCustomToken, updateProfile } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
 type AccountRole = "student" | "instructor";
@@ -42,11 +42,13 @@ export default function SignupPage() {
       const {auth}=getFirebaseClient();
       let idToken:string;
       const passwordLogin=await fetch("/api/auth/password",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim().toLowerCase(),password})});
-      const passwordResult=await passwordLogin.json() as {idToken?:string;emailVerificationRequired?:boolean;error?:string};
+      const passwordResult=await passwordLogin.json() as {customToken?:string;emailVerificationRequired?:boolean;error?:string};
       if(passwordLogin.ok){
         if(passwordResult.emailVerificationRequired) throw new Error("This account exists but its email is not verified. Sign in and complete email verification before continuing.");
-        if(!passwordResult.idToken) throw new Error("The sign-in service returned an incomplete response.");
-        idToken=passwordResult.idToken;
+        if(!passwordResult.customToken) throw new Error("The sign-in service returned an incomplete response.");
+        const credential=await signInWithCustomToken(auth,passwordResult.customToken);
+        await updateProfile(credential.user,{displayName:cleanName});
+        idToken=await credential.user.getIdToken(true);
       }else if(passwordLogin.status===401){
         const availabilityResponse=await fetch("/api/public/portal-availability",{cache:"no-store"});
         if(!availabilityResponse.ok) throw new Error("Registration is temporarily unavailable. Please try again.");
