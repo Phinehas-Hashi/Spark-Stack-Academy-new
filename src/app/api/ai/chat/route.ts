@@ -6,7 +6,6 @@ import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
-type ChatMessage = { role: "user" | "assistant"; content: string };
 type LessonRow = {
   id: string;
   title: string;
@@ -69,12 +68,13 @@ export async function POST(request: Request) {
 
     const raw = await request.text();
     if (raw.length > 18000) return NextResponse.json({ error: "Your request is too large. Shorten it and try again." }, { status: 413 });
-    let body: { courseId?: string; question?: string; history?: ChatMessage[] };
+    let body: { courseId?: string; conversationId?: string; question?: string };
     try { body = JSON.parse(raw) as typeof body; } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
 
     const courseId = String(body.courseId ?? "");
+    const conversationId = String(body.conversationId ?? "");
     const question = String(body.question ?? "").trim();
-    if (!UUID.test(courseId) || question.length < 2 || question.length > 3000) {
+    if (!UUID.test(courseId) || !UUID.test(conversationId) || question.length < 2 || question.length > 3000) {
       return NextResponse.json({ error: "Choose an enrolled course and enter a question of up to 3,000 characters." }, { status: 400 });
     }
 
@@ -84,6 +84,26 @@ export async function POST(request: Request) {
       db.from("enrollments").select("id,status").eq("student_id", profile.id).eq("course_id", courseId).in("status", ["active","completed"]).maybeSingle(),
     ]);
     if (!course || !enrollment) return NextResponse.json({ error: "You do not have access to this course's learning materials." }, { status: 403 });
+
+    const { data: conversation, error: conversationError } = await db.from("ai_conversations")
+      .select("id,title")
+      .eq("id", conversationId)
+      .eq("user_id", profile.id)
+      .eq("course_id", courseId)
+      .gt("expires_at", new Date().toISOString())
+      .maybeSingle();
+    if (conversationError) throw conversationError;
+    if (!conversation) return NextResponse.json({ error: "Conversation not found or expired. Start a new conversation." }, { status: 404 });
+
+    const { data: previousMessages, error: historyError } = await db.from("ai_messages")
+      .select("role,content")
+      .eq("conversation_id", conversationId)
+      .order("created_at", { ascending: false })
+      .limit(8);
+    if (historyError) throw historyError;
+    const history = (previousMessages ?? []).reverse().filter((item) =>
+      (item.role === "user" || item.role === "assistant") && typeof item.content === "string"
+    ) as { role: "user" | "assistant"; content: string }[];
 
     const { data: lessonRows, error: lessonError } = await db.from("course_lessons")
       .select("id,title,module_id,content,content_type,is_preview")
@@ -99,10 +119,6 @@ export async function POST(request: Request) {
     if (!selected.length) {
       return NextResponse.json({ error: "I could not find material in this course that supports an accurate answer to that question. Try referring to a topic or term from one of your lessons." }, { status: 422 });
     }
-
-    const history = Array.isArray(body.history) ? body.history.slice(-6).filter((item): item is ChatMessage =>
-      !!item && (item.role === "user" || item.role === "assistant") && typeof item.content === "string" && item.content.length <= 1800
-    ) : [];
 
     const context = selected.map(({ lesson, body: text }, index) =>
       "[Source " + (index + 1) + "] " + lesson.title + " (lesson id: " + lesson.id + ")\n" + text.slice(0, 7000)
@@ -155,6 +171,7 @@ export async function POST(request: Request) {
         const reader = upstream.body!.getReader();
         const decoder = new TextDecoder();
         let buffer = "";
+        let answerText = "";
         try {
           while (true) {
             const { value, done } = await reader.read();
@@ -169,9 +186,23 @@ export async function POST(request: Request) {
               try {
                 const event = JSON.parse(payload) as { choices?: { delta?: { content?: string } }[] };
                 const delta = event.choices?.[0]?.delta?.content;
-                if (typeof delta === "string" && delta) controller.enqueue(sse({ type: "delta", text: delta }));
+                if (typeof delta === "string" && delta) { answerText += delta; controller.enqueue(sse({ type: "delta", text: delta })); }
               } catch { /* Ignore non-JSON gateway keepalive frames. */ }
             }
+          }
+          if (answerText.trim()) {
+            const { error: saveError } = await db.from("ai_messages").insert([
+              { conversation_id: conversationId, role: "user", content: question },
+              { conversation_id: conversationId, role: "assistant", content: answerText.slice(0, 12000), sources },
+            ]);
+            if (saveError) console.error("Spark AI conversation persistence failed:", saveError.code);
+            const title = conversation.title === "New conversation" ? question.slice(0, 100) : conversation.title;
+            const { error: updateError } = await db.from("ai_conversations").update({
+              title,
+              updated_at: new Date().toISOString(),
+              expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(),
+            }).eq("id", conversationId).eq("user_id", profile.id);
+            if (updateError) console.error("Spark AI conversation expiry refresh failed:", updateError.code);
           }
           controller.enqueue(sse({ type: "done" }));
           controller.close();
