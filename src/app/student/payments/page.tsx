@@ -19,10 +19,10 @@ export default async function PaymentsPage() {
       {error?<p className="rounded-xl bg-amber-50 p-4 text-xs text-amber-800">Payment history could not be loaded.</p>
       :!data?.length?<EmptyState title="No payments recorded" description="Verified Academy payments will appear here."/>
       :data.map(p=>{
-        const meta=p.metadata as {plan_key?:string}|null;
+        const meta=p.metadata as {plan_key?:string;digital_product_title?:string}|null;
         const item=p.order_type==="course"?(courseNames.get(p.course_id||"")||"Course enrolment")
           :p.order_type==="membership"?(planNames[meta?.plan_key||""]||"Premium membership")
-          :p.order_type.replaceAll("_"," ");
+          :meta?.digital_product_title||p.order_type.replaceAll("_"," ");
         return <article key={p.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#e9e4da] bg-white p-4">
           <div className="min-w-0">
             <p className="text-sm font-semibold">{item}</p>
