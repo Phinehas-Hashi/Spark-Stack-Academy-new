@@ -36,11 +36,11 @@ begin
   if v_locked_until is not null and v_locked_until > v_now then
     return pg_catalog.jsonb_build_object(
       'allowed', false,
-      'retry_after_seconds', pg_catalog.ceil(pg_catalog.extract(epoch from (v_locked_until - v_now)))
+      'retry_after_seconds', pg_catalog.ceil(pg_catalog.date_part('epoch', v_locked_until - v_now))
     );
   end if;
 
-  return pg_catalog.jsonb_build_object('allowed', true, 'attempts', pg_catalog.coalesce(v_attempts, 0));
+  return pg_catalog.jsonb_build_object('allowed', true, 'attempts', coalesce(v_attempts, 0));
 end;
 $$;
 
