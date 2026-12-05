@@ -14,7 +14,14 @@ export default async function SparkAIPage() {
   const { data: courses } = courseIds.length
     ? await db.from("courses").select("id,title").in("id", courseIds).eq("status", "published")
     : { data: [] };
-  const aiReady = process.env.SPARK_AI_ENABLED === "true" && Boolean(process.env.SPARK_AI_MODEL) && Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
+  const { data: policyRow } = await db.from("founder_configuration").select("config_value").eq("config_key", "spark_ai").maybeSingle();
+  const aiPolicy = (policyRow?.config_value ?? {}) as Record<string, unknown>;
+  const aiReady = process.env.SPARK_AI_ENABLED === "true"
+    && aiPolicy.enabled === true
+    && aiPolicy.emergencyStop !== true
+    && aiPolicy.studentAccessEnabled === true
+    && typeof aiPolicy.modelId === "string" && Boolean(aiPolicy.modelId.trim())
+    && Boolean(process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN);
   return (
     <div className="space-y-6">
       <header className="overflow-hidden rounded-[26px] border border-[#d8c69e]/30 bg-[radial-gradient(ellipse_at_top_right,rgba(214,183,121,.22),transparent_48%),linear-gradient(135deg,#171914,#24241d)] p-6 text-white sm:p-8">
