@@ -40,3 +40,31 @@ comment on table public.ai_conversations is
   'Private Spark AI conversation metadata. Expired 30 days after last activity.';
 comment on table public.ai_messages is
   'Private Spark AI conversation messages. Cascade-deleted with their conversation.';
+
+-- Founder-visible operational metering. Prompts and message bodies are never stored here.
+create table if not exists public.ai_usage_events (
+  id uuid primary key default gen_random_uuid(),
+  profile_id uuid references public.profiles(id) on delete set null,
+  generation_id text unique,
+  model_id text not null,
+  provider_name text,
+  input_tokens bigint not null default 0 check (input_tokens >= 0),
+  output_tokens bigint not null default 0 check (output_tokens >= 0),
+  estimated_cost_usd numeric(18,10),
+  outcome text not null check (outcome in ('started','completed','completed_unpriced','failed','interrupted')),
+  latency_ms integer check (latency_ms is null or latency_ms >= 0),
+  created_at timestamptz not null default now()
+);
+create index if not exists ai_usage_profile_created_idx
+  on public.ai_usage_events(profile_id, created_at desc);
+create index if not exists ai_usage_created_idx
+  on public.ai_usage_events(created_at desc);
+create index if not exists ai_usage_cost_created_idx
+  on public.ai_usage_events(created_at desc) include (estimated_cost_usd, outcome);
+
+alter table public.ai_usage_events enable row level security;
+revoke all on table public.ai_usage_events from public, anon, authenticated;
+grant select, insert, update on table public.ai_usage_events to service_role;
+
+comment on table public.ai_usage_events is
+  'Spark AI operational usage and cost ledger. Contains no prompts, message bodies or secrets.';
