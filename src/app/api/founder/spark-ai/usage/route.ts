@@ -28,7 +28,7 @@ export async function GET() {
       spendUsd: items.every((row) => row.estimated_cost_usd !== null)
         ? items.reduce((total, row) => total + Number(row.estimated_cost_usd), 0)
         : null,
-      unpricedRequests: items.filter((row) => row.estimated_cost_usd === null).length,
+      unpricedRequests: items.filter((row) => row.outcome === "completed_unpriced" || row.outcome === "interrupted" || (row.outcome === "completed" && row.estimated_cost_usd === null) || (row.outcome === "started" && new Date(row.created_at).getTime() < Date.now() - 2 * 60 * 1000)).length,
     });
     const daily = sum(rows.filter((row) => new Date(row.created_at) >= dayStart));
     const monthly = sum(rows.filter((row) => new Date(row.created_at) >= monthStart));
