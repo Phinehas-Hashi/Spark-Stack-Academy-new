@@ -20,15 +20,16 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This resource is not available as a free claim." }, { status: 409 });
     }
     const { data: existing, error: existingError } = await db.from("digital_product_purchases")
-      .select("id").eq("student_id", profile.id).eq("product_id", product.id).eq("status", "granted").maybeSingle();
+      .select("id,status").eq("student_id", profile.id).eq("product_id", product.id).maybeSingle();
     if (existingError) throw existingError;
-    if (existing) return NextResponse.json({ success: true, alreadyOwned: true, message: "This resource is already in your digital library." });
+    if (existing?.status === "granted") return NextResponse.json({ success: true, alreadyOwned: true, message: "This resource is already in your digital library." });
+    if (existing) return NextResponse.json({ error: "A previous access record exists for this resource. Contact Academy support before trying again." }, { status: 409 });
     const { error } = await db.from("digital_product_purchases").insert({
       product_id: product.id, student_id: profile.id, amount_kes: 0, currency: "KES",
       source: "free", status: "granted",
     });
     if (error) {
-      if (error.code === "23505") return NextResponse.json({ success: true, alreadyOwned: true, message: "This resource is already in your digital library." });
+      if (error.code === "23505") return NextResponse.json({ error: "This resource was added to your library in another request. Refresh your library." }, { status: 409 });
       throw error;
     }
     return NextResponse.json({ success: true, message: "Free resource added to your digital library." }, { status: 201 });
