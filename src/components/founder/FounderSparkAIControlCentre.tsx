@@ -1,12 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Activity, AlertTriangle, CheckCircle2, Cpu, DollarSign, RefreshCw, Save, ShieldAlert, ShieldCheck, Zap } from "lucide-react";
+import { Activity, AlertTriangle, Cpu, DollarSign, RefreshCw, Save, ShieldAlert, ShieldCheck, Zap } from "lucide-react";
 
 type Settings = {
   enabled: boolean;
   emergencyStop: boolean;
   modelId: string;
+  modelBenchmarkPassed: boolean;
+  modelPrivacyReviewed: boolean;
   dailyBudgetUsdCents: number;
   monthlyBudgetUsdCents: number;
   dailyRequestsPerStudent: number;
