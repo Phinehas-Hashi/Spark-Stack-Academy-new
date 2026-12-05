@@ -24,6 +24,11 @@ create index if not exists digital_product_purchases_student_idx
 create index if not exists digital_product_purchases_product_idx
   on public.digital_product_purchases(product_id, purchased_at desc);
 
+-- Prevent two concurrent STK prompts for the same learner and product.
+create unique index if not exists payment_transactions_one_open_digital_product_checkout_uidx
+  on public.payment_transactions(payer_id, (metadata->>'digital_product_id'))
+  where order_type = 'digital_product' and status in ('initiated', 'pending');
+
 alter table public.digital_product_purchases enable row level security;
 revoke all on public.digital_product_purchases from public, anon, authenticated;
 grant all on public.digital_product_purchases to service_role;
@@ -107,8 +112,6 @@ begin
 
   if not found
      or v_product.currency <> 'KES'
-     or v_product.price_kes <= 0
-     or round(v_product.price_kes, 2) <> round(v_payment.amount_kes, 2)
      or round(coalesce((v_payment.metadata->>'digital_product_price_kes')::numeric, -1), 2)
         <> round(v_payment.amount_kes, 2) then
     return jsonb_build_object('status', 'rejected', 'reason', 'product_price_or_reference_mismatch');
