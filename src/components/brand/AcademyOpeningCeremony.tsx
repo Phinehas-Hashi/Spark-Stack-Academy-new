@@ -40,7 +40,7 @@ export function AcademyOpeningCeremony() {
         <div className="ssa-ceremony-kicker">SPARK STACK INTERNATIONAL TECH FIRM</div>
         <div className="ssa-ceremony-seal-wrap">
           <div className="ssa-ceremony-seal">
-            <img src="/brand/academy-seal.svg" alt="Spark Stack Academy official seal" className="h-full w-full" />      </svg>
+            <img src="/brand/academy-seal.svg" alt="Spark Stack Academy official seal" className="h-full w-full" />
           </div>
           <span className="ssa-ceremony-orbit ssa-ceremony-orbit-one" />
           <span className="ssa-ceremony-orbit ssa-ceremony-orbit-two" />
