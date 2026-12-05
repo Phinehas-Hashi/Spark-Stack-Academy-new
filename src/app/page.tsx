@@ -38,7 +38,9 @@ async function getPublicAcademyProfile(): Promise<PublicAcademyProfile> {
     return { ...defaultProfile, ...published, visibility: { ...defaultProfile.visibility, ...(published.visibility || {}) } };
   } catch { return defaultProfile; }
 }
-export default async function HomePage() {\n  const profile = await getPublicAcademyProfile();\n  const publicDescription = profile.shortDescription || defaultProfile.shortDescription;
+export default async function HomePage() {
+  const profile = await getPublicAcademyProfile();
+  const publicDescription = profile.shortDescription || defaultProfile.shortDescription;
   return <main className="min-h-screen overflow-hidden bg-[#f7f6f2] text-[#171915]"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@type":"EducationalOrganization","name":profile.academyName,"parentOrganization":{"@type":"Organization","name":profile.legalName},"description":publicDescription,"url":(profile.website||process.env.NEXT_PUBLIC_SITE_URL||"https://spark-stack-academy-new-emv9.vercel.app"),"sameAs":profile.socialLinks.map(link=>link.url),"areaServed":[profile.country||"Kenya","Worldwide"],"availableLanguage":["English"]})}}/>
     <header className="relative z-20 border-b border-[#e7e3d9] bg-[#fbfaf7]">
       <div className="ssa-container flex h-[78px] items-center justify-between gap-5">
