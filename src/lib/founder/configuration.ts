@@ -71,6 +71,8 @@ export const FOUNDER_CONFIG_SECTIONS: readonly {key:FounderConfigSection;label:s
   {key:"enabled",label:"Enable Spark AI",description:"Founder-level approval switch. Deployment-level SPARK_AI_ENABLED must also be true.",type:"toggle"},
   {key:"emergencyStop",label:"Emergency shutdown",description:"Immediately blocks new Spark AI requests. Keep enabled to suspend the service.",type:"toggle"},
   {key:"modelId",label:"Approved Gateway model",description:"Exact provider/model identifier from the current Vercel AI Gateway model catalogue.",type:"text",max:160},
+  {key:"modelBenchmarkPassed",label:"Educational model benchmark passed",description:"Read-only release gate. Remains false until the approved model passes Academy quality and safety tests.",type:"toggle",readOnly:true},
+  {key:"modelPrivacyReviewed",label:"Model privacy review passed",description:"Read-only release gate. Remains false until model provider data handling is reviewed.",type:"toggle",readOnly:true},
   {key:"dailyBudgetUsdCents",label:"Daily spend ceiling (USD cents)",description:"Hard ceiling enforced against recorded Gateway generation costs. Requests stop if cost data is unavailable.",type:"number",min:1,max:100000},
   {key:"monthlyBudgetUsdCents",label:"Monthly spend ceiling (USD cents)",description:"Hard ceiling enforced against recorded Gateway generation costs. Requests stop if cost data is unavailable.",type:"number",min:1,max:1000000},
   {key:"dailyRequestsPerStudent",label:"Daily requests per learner",description:"Maximum completed and in-flight tutor requests per learner per UTC day.",type:"number",min:1,max:500},
@@ -98,5 +100,5 @@ export const FOUNDER_CONFIG_DEFAULTS: Record<FounderConfigSection,Record<string,
  portals:{studentRegistrationEnabled:true,instructorApplicationsEnabled:true,institutionApplicationsEnabled:true,publicMarketplaceEnabled:true,adminSelfRegistrationEnabled:false},
  audit:{recordConfigurationChanges:true,requireChangeReasons:true,exportConfirmationRequired:true,snapshotBeforeSensitiveChanges:true},
  advanced:{configurationVersioning:true,restoreRequiresApproval:true,emergencyLockdownEnabled:false},
- spark_ai:{enabled:false,emergencyStop:true,modelId:"",dailyBudgetUsdCents:100,monthlyBudgetUsdCents:1000,dailyRequestsPerStudent:15,requestsPerMinutePerStudent:3,maxOutputTokens:1000,studentAccessEnabled:false,instructorAccessEnabled:false,institutionAccessEnabled:false,conversationRetentionDays:30}
+ spark_ai:{enabled:false,emergencyStop:true,modelId:"",modelBenchmarkPassed:false,modelPrivacyReviewed:false,dailyBudgetUsdCents:100,monthlyBudgetUsdCents:1000,dailyRequestsPerStudent:15,requestsPerMinutePerStudent:3,maxOutputTokens:1000,studentAccessEnabled:false,instructorAccessEnabled:false,institutionAccessEnabled:false,conversationRetentionDays:30}
 };
