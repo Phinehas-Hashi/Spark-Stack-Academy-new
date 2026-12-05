@@ -27,7 +27,7 @@ export default async function FounderMonetizationPage() {
   ] = await Promise.all([
     db.from("commercial_revenue_streams").select("stream_key,name,status,enabled,phase").order("phase").order("name"),
     db.from("commercial_price_catalogue").select("price_key,revenue_stream_key,label,amount_kes,currency,status").order("revenue_stream_key").order("label"),
-    db.from("payment_transactions").select("id,order_type,revenue_stream_key,amount_kes,currency,status,created_at").eq("status","succeeded").order("created_at",{ascending:false}).limit(10000),
+    db.from("payment_transactions").select("id,order_type,revenue_stream_key,amount_kes,amount_original,currency,status,created_at").eq("status","succeeded").order("created_at",{ascending:false}).limit(10000),
     db.from("financial_ledger_entries").select("id,payment_transaction_id,revenue_stream_key,account_code,debit_kes,credit_kes,posted_at").order("posted_at",{ascending:false}).limit(20000),
     db.from("instructor_payout_requests").select("id,status,amount_kes").in("status",["requested","under_review"]).limit(1000),
     db.from("commercial_settings").select("value").eq("setting_key","institution_transaction_fee").maybeSingle(),
@@ -41,7 +41,7 @@ export default async function FounderMonetizationPage() {
   const postedIds = new Set(ledgerRows.map(row=>row.payment_transaction_id).filter(Boolean));
   const unposted = paymentRows.filter(row=>!postedIds.has(row.id));
   const grossKes = paymentRows.filter(row=>row.currency==="KES").reduce((sum,row)=>sum+Number(row.amount_kes??0),0);
-  const grossUsd = paymentRows.filter(row=>row.currency==="USD").reduce((sum,row)=>sum+Number(row.amount_kes??0),0);
+  const grossUsd = paymentRows.filter(row=>row.currency==="USD").reduce((sum,row)=>sum+Number(row.amount_original??0),0);
   const academyRevenue = ledgerRows.filter(row=>String(row.account_code).startsWith("academy_")).reduce((sum,row)=>sum+Number(row.credit_kes??0),0);
   const instructorPayable = ledgerRows.filter(row=>row.account_code==="instructor_payable").reduce((sum,row)=>sum+Number(row.credit_kes??0),0);
   const institutionPayable = ledgerRows.filter(row=>row.account_code==="institution_payable").reduce((sum,row)=>sum+Number(row.credit_kes??0),0);
