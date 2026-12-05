@@ -2,7 +2,7 @@ export type FounderConfigField = {
   key: string; label: string; description: string; type: "text" | "email" | "url" | "number" | "select" | "toggle";
   min?: number; max?: number; options?: {label:string;value:string}[]; readOnly?: boolean;
 };
-export type FounderConfigSection = "platform" | "security" | "communications" | "finance" | "integrations" | "maintenance" | "privacy" | "portals" | "audit" | "advanced";
+export type FounderConfigSection = "platform" | "security" | "communications" | "finance" | "integrations" | "maintenance" | "privacy" | "portals" | "audit" | "advanced" | "spark_ai";
 export const FOUNDER_CONFIG_SECTIONS: readonly {key:FounderConfigSection;label:string;group:string;description:string;sensitive:boolean;fields:readonly FounderConfigField[]}[] = [
  {key:"platform",label:"Platform identity",group:"Foundation",description:"Global Academy identity, public contact details and regional defaults.",sensitive:false,fields:[
   {key:"academyName",label:"Academy display name",description:"Name used in supported platform identity surfaces.",type:"text",max:100},
@@ -67,6 +67,20 @@ export const FOUNDER_CONFIG_SECTIONS: readonly {key:FounderConfigSection;label:s
   {key:"exportConfirmationRequired",label:"Confirm before audit exports",description:"Policy for future audit export workflows.",type:"toggle"},
   {key:"snapshotBeforeSensitiveChanges",label:"Create snapshots before sensitive changes",description:"Snapshot policy preference. Create snapshots manually from Recovery & Snapshots.",type:"toggle"}
  ]},
+ {key:"spark_ai",label:"Spark AI governance",group:"Intelligence",description:"Central controls for model access, learner limits, spending ceilings and emergency shutdown. AI remains unavailable unless both deployment and Founder controls permit it.",sensitive:false,fields:[
+  {key:"enabled",label:"Enable Spark AI",description:"Founder-level approval switch. Deployment-level SPARK_AI_ENABLED must also be true.",type:"toggle"},
+  {key:"emergencyStop",label:"Emergency shutdown",description:"Immediately blocks new Spark AI requests. Keep enabled to suspend the service.",type:"toggle"},
+  {key:"modelId",label:"Approved Gateway model",description:"Exact provider/model identifier from the current Vercel AI Gateway model catalogue.",type:"text",max:160},
+  {key:"dailyBudgetUsdCents",label:"Daily spend ceiling (USD cents)",description:"Hard ceiling enforced against recorded Gateway generation costs. Requests stop if cost data is unavailable.",type:"number",min:1,max:100000},
+  {key:"monthlyBudgetUsdCents",label:"Monthly spend ceiling (USD cents)",description:"Hard ceiling enforced against recorded Gateway generation costs. Requests stop if cost data is unavailable.",type:"number",min:1,max:1000000},
+  {key:"dailyRequestsPerStudent",label:"Daily requests per learner",description:"Maximum completed and in-flight tutor requests per learner per UTC day.",type:"number",min:1,max:500},
+  {key:"requestsPerMinutePerStudent",label:"Requests per minute per learner",description:"Rate limit per learner. Enforced server-side.",type:"number",min:1,max:30},
+  {key:"maxOutputTokens",label:"Maximum response tokens",description:"Upper bound for one response, applied by the server.",type:"number",min:128,max:4000},
+  {key:"studentAccessEnabled",label:"Student tutor access",description:"Allow eligible enrolled students to use the tutor when all other gates pass.",type:"toggle"},
+  {key:"instructorAccessEnabled",label:"Instructor AI access",description:"Reserved for a later instructor-specific AI release; not currently implemented.",type:"toggle",readOnly:true},
+  {key:"institutionAccessEnabled",label:"Institution AI access",description:"Reserved for a later institution-specific AI release; not currently implemented.",type:"toggle",readOnly:true},
+  {key:"conversationRetentionDays",label:"Conversation retention (days)",description:"Approved retention period. Current implementation is fixed at 30 days.",type:"number",min:30,max:30,readOnly:true}
+ ]},
  {key:"advanced",label:"Advanced controls",group:"Platform",description:"Recovery and emergency-control governance. Destructive platform-wide switches are intentionally not exposed here.",sensitive:true,fields:[
   {key:"configurationVersioning",label:"Configuration version history",description:"Append-only change history is enabled.",type:"toggle",readOnly:true},
   {key:"restoreRequiresApproval",label:"Require approval before snapshot restore",description:"Snapshot restoration always enters the approval queue.",type:"toggle",readOnly:true},
@@ -83,5 +97,6 @@ export const FOUNDER_CONFIG_DEFAULTS: Record<FounderConfigSection,Record<string,
  privacy:{auditRetentionDays:365,notificationRetentionDays:180,accountDeletionRequiresReview:true,dataExportRequiresApproval:true},
  portals:{studentRegistrationEnabled:true,instructorApplicationsEnabled:true,institutionApplicationsEnabled:true,publicMarketplaceEnabled:true,adminSelfRegistrationEnabled:false},
  audit:{recordConfigurationChanges:true,requireChangeReasons:true,exportConfirmationRequired:true,snapshotBeforeSensitiveChanges:true},
- advanced:{configurationVersioning:true,restoreRequiresApproval:true,emergencyLockdownEnabled:false}
+ advanced:{configurationVersioning:true,restoreRequiresApproval:true,emergencyLockdownEnabled:false},
+ spark_ai:{enabled:false,emergencyStop:true,modelId:"",dailyBudgetUsdCents:100,monthlyBudgetUsdCents:1000,dailyRequestsPerStudent:15,requestsPerMinutePerStudent:3,maxOutputTokens:1000,studentAccessEnabled:false,instructorAccessEnabled:false,institutionAccessEnabled:false,conversationRetentionDays:30}
 };
