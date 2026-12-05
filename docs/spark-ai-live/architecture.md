@@ -1,24 +1,38 @@
 # Spark AI + Spark Live — Milestone 1 Architecture
 
-Status: design baseline; no runtime implementation or database migration has been applied.
+Status: first course-tutor runtime slice implemented on this feature branch; disabled by default. No database migration has been applied.
 Branch: `feature/spark-ai-live-foundations`
 Base commit: `79098899d268916a31ee77745cb3de1c61f46953`
 
 ## Decisions
 
-- Spark Live v1 is intentionally lean: scheduled rooms, video, audio, in-room chat, participant controls, and attendance.
+- Spark Live is on hold by the current product decision. Preserve its design notes, but do not implement or activate it while Spark AI is the sole priority.
 - Spark AI is designed for enterprise expansion, but the first user-facing capability should be course-grounded tutoring.
-- Both products are developed in parallel and remain operationally independent.
+- Spark AI is the sole active development priority until its first enterprise-ready release is complete.
 - Existing identity remains Firebase Authentication. Existing Academy profiles and application data remain in Supabase PostgreSQL.
 - Existing deterministic Founder intelligence remains authoritative for calculations and operational indicators. Generative AI supplements it; it does not replace it.
 - No production deployment, provider purchase, paid usage, production key creation, or commercial activation is part of this milestone.
+
+## Current Spark AI implementation status
+
+The initial student tutor slice now exists on this feature branch:
+- Student route: `/student/spark-ai`.
+- API: `POST /api/ai/chat`.
+- Reuses Firebase session verification and active Supabase profile resolution.
+- Requires an active/completed enrolment in a published course before retrieving lesson material.
+- Retrieves relevant lesson excerpts from that course only and returns clickable source lesson references.
+- Streams text from Vercel AI Gateway; the model ID and gateway credential are server-only environment values.
+- The feature fails closed unless `SPARK_AI_ENABLED=true`, a valid `SPARK_AI_MODEL`, and a gateway credential or Vercel OIDC token are present.
+- Spark Live has no runtime changes in this slice.
+
+This is not yet the complete Spark AI product. Conversation persistence, usage metering, rate limits, Founder policy controls, model benchmarking, instructor tools, institution tools, and deletion/retention workflows remain outstanding. The current browser conversation is transient and is lost on refresh. No schema changes, model selection, API key creation, paid usage, or production deployment have been performed.
 
 ## Repository facts verified
 
 - Next.js 15.5.7, React 19.1, TypeScript 5.9, Node engine >=20.9.
 - Supabase JS 2.57.4 and @supabase/ssr 0.6.1 are installed.
 - Firebase client/admin packages are installed.
-- No AI SDK, AI Gateway integration, or live video provider SDK is currently installed.
+- No AI SDK dependency is installed. The first Spark AI tutor slice calls the Vercel AI Gateway through its server-side OpenAI-compatible streaming API; no browser-side model calls are made.
 - The existing server identity helper is `src/lib/auth/require-user.ts`. It validates the Firebase session cookie, resolves the matching Supabase profile by Firebase UID, requires an active account, and can restrict roles.
 - The server Supabase client is in `src/lib/supabase/server.ts` and uses the server-only Supabase secret key.
 - Existing course data is in `courses`, `course_modules`, and `course_lessons`; course lessons include JSONB `content`.
