@@ -12,6 +12,7 @@ type Lesson = {
   content: Record<string, unknown> | null;
 };
 type Module = { id: string; title: string; position: number };
+type Assignment = { id: string; title: string; instructions: string; due_at: string | null; max_score: number };
 type Props = {
   courseId: string;
   courseTitle: string;
@@ -20,6 +21,7 @@ type Props = {
   completedLessonIds: string[];
   initialLessonId?: string;
   lessonPositions: Record<string, number>;
+  assignments: Assignment[];
 };
 
 function getVideoSource(content: Record<string, unknown> | null) {
@@ -66,11 +68,17 @@ function formatDuration(value: unknown) {
 }
 
 export default function SparkLearningStudio({
-  courseId, courseTitle, modules, lessons, completedLessonIds, initialLessonId, lessonPositions,
+  courseId, courseTitle, modules, lessons, completedLessonIds, initialLessonId, lessonPositions, assignments,
 }: Props) {
   const [activeId, setActiveId] = useState(initialLessonId && lessons.some(l => l.id === initialLessonId) ? initialLessonId : lessons[0]?.id || "");
   const [showPlaylist, setShowPlaylist] = useState(true);
   const [showNotes, setShowNotes] = useState(false);
+  const [studyTab, setStudyTab] = useState<"transcript" | "resources" | "assignments" | "spark-ai">("transcript");
+  const [aiQuestion, setAiQuestion] = useState("");
+  const [aiAnswer, setAiAnswer] = useState("");
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiError, setAiError] = useState("");
+  const [aiConversationId, setAiConversationId] = useState("");
   const [search, setSearch] = useState("");
   const [completed, setCompleted] = useState(() => new Set(completedLessonIds));
   const [videoError, setVideoError] = useState(false);
@@ -85,6 +93,14 @@ export default function SparkLearningStudio({
   const video = useMemo(() => getVideoSource(content), [active?.id, content]);
   const body = typeof content.text === "string" ? content.text : typeof content.description === "string" ? content.description : "";
   const notes = typeof content.notes === "string" ? content.notes : "";
+  const transcript = typeof content.transcript === "string" ? content.transcript : typeof content.transcriptText === "string" ? content.transcriptText : "";
+  const rawResources = Array.isArray(content.resources) ? content.resources : Array.isArray(content.attachments) ? content.attachments : [];
+  const resources = rawResources.map((item, index) => {
+    if (!item || typeof item !== "object") return null;
+    const resource = item as Record<string, unknown>;
+    const url = typeof resource.url === "string" ? resource.url : typeof resource.href === "string" ? resource.href : "";
+    try { const parsed = new URL(url); if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null; return { title: typeof resource.title === "string" ? resource.title : `Learning resource ${index + 1}`, url: parsed.toString(), type: typeof resource.type === "string" ? resource.type : "Resource" }; } catch { return null; }
+  }).filter((item): item is { title: string; url: string; type: string } => Boolean(item));
   const progress = lessons.length ? Math.round((completed.size / lessons.length) * 100) : 0;
   const filteredModules = modules.map(module => ({
     ...module,
@@ -119,6 +135,28 @@ export default function SparkLearningStudio({
     url.searchParams.set("courseId", courseId);
     url.searchParams.set("lessonId", id);
     window.history.replaceState({}, "", url.toString());
+  }
+
+  async function askSparkAI(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const question = aiQuestion.trim();
+    if (!question || aiBusy) return;
+    setAiBusy(true); setAiError(""); setAiAnswer("");
+    try {
+      let conversationId = aiConversationId;
+      if (!conversationId) {
+        const created = await fetch("/api/ai/conversations", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId, title: "Lesson companion" }) });
+        const payload = await created.json();
+        if (!created.ok || !payload.conversation?.id) throw new Error(payload.error || "Spark AI could not start a conversation.");
+        conversationId = payload.conversation.id; setAiConversationId(conversationId);
+      }
+      const response = await fetch("/api/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId, conversationId, question }) });
+      if (!response.ok || !response.body) { const payload = await response.json().catch(() => ({})); throw new Error(payload.error || "Spark AI is unavailable."); }
+      const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
+      while (true) { const { value, done } = await reader.read(); if (done) break; buffer += decoder.decode(value, { stream: true }); const frames = buffer.split("\\n\\n"); buffer = frames.pop() || ""; for (const frame of frames) { const line = frame.split("\\n").find(part => part.startsWith("data:")); if (!line) continue; const data = JSON.parse(line.slice(5).trim()) as { type?: string; text?: string; message?: string }; if (data.type === "delta" && data.text) setAiAnswer(current => current + data.text); if (data.type === "error") throw new Error(data.message || "The response was interrupted."); } }
+      setAiQuestion("");
+    } catch (error) { setAiError(error instanceof Error ? error.message : "Spark AI could not answer."); }
+    finally { setAiBusy(false); }
   }
 
   function markComplete() {
@@ -207,6 +245,16 @@ export default function SparkLearningStudio({
                 {!next && <span className="rounded-xl border border-emerald-300/20 bg-emerald-300/5 px-4 py-3 text-xs font-semibold text-emerald-200">End of course</span>}
               </div>
             </div>
+          </section>
+
+          <section className="border-t border-white/10 px-5 py-6 sm:px-7">
+            <div className="flex flex-wrap gap-2" role="tablist" aria-label="Learning tools">
+              {([["transcript","Transcript"],["resources","Resources"],["assignments","Practical work"],["spark-ai","Spark AI"]] as const).map(([key,label]) => <button key={key} type="button" role="tab" aria-selected={studyTab===key} onClick={() => setStudyTab(key)} className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${studyTab===key ? "bg-[#d8bd82] text-[#211b10]" : "border border-white/10 text-white/65 hover:bg-white/5"}`}>{label}</button>)}
+            </div>
+            {studyTab === "transcript" && <div className="mt-5"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#c9aa6b]">Lesson transcript</p>{transcript ? <div className="mt-3 max-h-[440px] overflow-y-auto whitespace-pre-wrap rounded-2xl border border-white/10 bg-black/20 p-4 text-sm leading-7 text-white/70">{transcript}</div> : <p className="mt-3 text-sm text-white/40">No transcript has been published for this lesson yet. The instructor can add transcript text to the lesson content.</p>}</div>}
+            {studyTab === "resources" && <div className="mt-5"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#c9aa6b]">Downloadable learning materials</p>{resources.length ? <div className="mt-3 grid gap-2 sm:grid-cols-2">{resources.map((resource,index) => <a key={resource.url+index} href={resource.url} target="_blank" rel="noopener noreferrer" className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-4 hover:border-[#c9aa6b]/40"><span className="min-w-0"><span className="block truncate text-sm font-medium text-white/85">{resource.title}</span><span className="mt-1 block text-[10px] uppercase text-white/40">{resource.type}</span></span><span className="text-xs text-[#d8bd82]">Open ↗</span></a>)}</div> : <p className="mt-3 text-sm text-white/40">No downloadable resources have been attached to this lesson yet.</p>}</div>}
+            {studyTab === "assignments" && <div className="mt-5"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#c9aa6b]">Practical assignments</p>{assignments.length ? <div className="mt-3 space-y-3">{assignments.map(assignment => <article key={assignment.id} className="rounded-2xl border border-white/10 bg-white/[.03] p-4"><div className="flex flex-wrap items-start justify-between gap-2"><h4 className="text-sm font-semibold">{assignment.title}</h4><span className="text-[10px] text-white/45">Maximum {assignment.max_score} points</span></div><p className="mt-2 whitespace-pre-wrap text-xs leading-6 text-white/60">{assignment.instructions}</p>{assignment.due_at && <p className="mt-2 text-[10px] text-[#d8bd82]">Due {new Date(assignment.due_at).toLocaleString()}</p>}<form action="/api/student/assignments/submit" method="POST" className="mt-4 space-y-2"><input type="hidden" name="assignmentId" value={assignment.id}/><textarea name="submissionText" required minLength={5} maxLength={12000} rows={4} placeholder="Write your response or provide a project submission link..." className="w-full rounded-xl border border-white/10 bg-black/30 p-3 text-xs text-white outline-none placeholder:text-white/30 focus:border-[#c9aa6b]/60"/><button type="submit" className="rounded-xl bg-[#d8bd82] px-4 py-2.5 text-xs font-bold text-[#211b10] hover:bg-[#ead5a3]">Submit practical work</button></form></article>)}</div> : <p className="mt-3 text-sm text-white/40">No practical assignments are currently published for this course.</p>}</div>}
+            {studyTab === "spark-ai" && <div className="mt-5"><div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#d8bd82]/15 text-[#e4c98d]">✦</span><div><p className="text-sm font-semibold">Spark AI Lesson Companion</p><p className="text-[10px] text-white/40">Answers grounded in your enrolled course materials</p></div></div><form onSubmit={askSparkAI} className="mt-4 flex flex-col gap-2 sm:flex-row"><input value={aiQuestion} onChange={event => setAiQuestion(event.target.value)} maxLength={3000} placeholder="Ask about this course…" className="min-w-0 flex-1 rounded-xl border border-white/10 bg-black/30 px-3 py-3 text-xs text-white outline-none placeholder:text-white/30 focus:border-[#c9aa6b]/60"/><button disabled={aiBusy || !aiQuestion.trim()} className="rounded-xl bg-[#d8bd82] px-4 py-3 text-xs font-bold text-[#211b10] disabled:opacity-50">{aiBusy ? "Thinking…" : "Ask Spark AI"}</button></form>{aiAnswer && <div className="mt-4 whitespace-pre-wrap rounded-2xl border border-[#c9aa6b]/20 bg-[#c9aa6b]/5 p-4 text-sm leading-7 text-white/75">{aiAnswer}</div>}{aiError && <p role="alert" className="mt-3 text-xs text-rose-300">{aiError}</p>}<p className="mt-3 text-[10px] leading-5 text-white/35">Spark AI availability depends on Founder approval, privacy review, model benchmarking and usage controls. Do not submit passwords or sensitive personal information.</p></div>}
           </section>
         </main>
 
