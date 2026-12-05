@@ -106,8 +106,11 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const invoices: Row[] = invoicesResult.data ?? [];
   const announcements: Row[] = announcementsResult.data ?? [];
   const memberIds = members.map(m => m.profile_id).filter(Boolean);
-  const { data: profiles } = memberIds.length ? await db.from("profiles").select("id,full_name,email,role,account_status").in("id", memberIds) : { data: [] };
-  const profileMap: Record<string, Row> = Object.fromEntries((profiles ?? []).map((p: Row) => [p.id, p]));
+  const memberIdBatches: string[][] = [];
+  for (let index = 0; index < memberIds.length; index += 200) memberIdBatches.push(memberIds.slice(index, index + 200));
+  const profileBatches = await Promise.all(memberIdBatches.map(ids => db.from("profiles").select("id,full_name,email,role,account_status").in("id", ids)));
+  const profiles = profileBatches.flatMap(result => result.data ?? []);
+  const profileMap: Record<string, Row> = Object.fromEntries(profiles.map((p: Row) => [p.id, p]));
   const studentCount = members.filter(m => m.member_role === "student" && m.status === "active").length;
   const staffCount = members.filter(m => ["owner","admin","department_manager","finance_manager","moderator","staff"].includes(m.member_role) && m.status === "active").length;
   const instructorCount = members.filter(m => m.member_role === "instructor" && m.status === "active").length;
