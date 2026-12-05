@@ -63,7 +63,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Spark AI governance controls are not configured. Contact the Founder." }, { status: 503 });
     }
     const policy = policyRow.config_value as Record<string, unknown>;
-    if (process.env.SPARK_AI_ENABLED !== "true" || policy.enabled !== true || policy.emergencyStop === true || policy.studentAccessEnabled !== true) {
+    if (process.env.SPARK_AI_ENABLED !== "true" || policy.enabled !== true || policy.emergencyStop === true || policy.studentAccessEnabled !== true || policy.modelBenchmarkPassed !== true || policy.modelPrivacyReviewed !== true) {
       return NextResponse.json({ error: "Spark AI is currently unavailable under the Academy's access policy." }, { status: 503 });
     }
 
