@@ -108,7 +108,10 @@ export async function POST(request: Request) {
     "process_mpesa_digital_product_callback",
     callbackArgs
   );
-  if (digitalError) {
+  // Until the new entitlement migration is applied, preserve the existing
+  // callback path for all payment types. PostgREST reports a missing RPC as
+  // PGRST202; other errors must fail closed rather than bypass settlement.
+  if (digitalError && digitalError.code !== "PGRST202" && digitalError.code !== "42883") {
     console.error("Digital product callback settlement failed", digitalError.message);
     return NextResponse.json(
       { ResultCode: 1, ResultDesc: "Settlement processing failed" },
@@ -116,7 +119,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const isDigitalProduct = digitalResult?.status !== "not_found";
+  const isDigitalProduct = !digitalError && digitalResult?.status !== "not_found";
   const { data, error } = isDigitalProduct
     ? { data: digitalResult, error: null }
     : await db.rpc("process_mpesa_stk_callback", callbackArgs);
