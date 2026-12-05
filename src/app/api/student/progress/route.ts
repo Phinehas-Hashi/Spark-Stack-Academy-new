@@ -35,7 +35,7 @@ export async function PATCH(request: Request) {
     const db = createSupabaseAdminClient();
     const [{ data: enrollment }, { data: lesson }] = await Promise.all([
       db.from("enrollments")
-        .select("id")
+        .select("id,course_version_id")
         .eq("student_id", profile.id)
         .eq("course_id", courseId)
         .in("status", ["active", "completed"])
@@ -54,6 +54,7 @@ export async function PATCH(request: Request) {
     const { data: existing, error: lookupError } = await db.from("course_progress")
       .select("id")
       .eq("enrollment_id", enrollment.id)
+      .eq("course_version_id", enrollment.course_version_id)
       .eq("lesson_id", lessonId)
       .maybeSingle();
     if (lookupError) {
@@ -68,6 +69,7 @@ export async function PATCH(request: Request) {
       : await db.from("course_progress").insert({
           enrollment_id: enrollment.id,
           course_id: courseId,
+          course_version_id: enrollment.course_version_id,
           lesson_id: lessonId,
           last_position_seconds: positionSeconds,
           updated_at: now,
@@ -101,7 +103,7 @@ export async function POST(request: Request) {
     const db = createSupabaseAdminClient();
     const [{ data: enrollment }, { data: lesson }] = await Promise.all([
       db.from("enrollments")
-        .select("id")
+        .select("id,course_version_id")
         .eq("student_id", profile.id)
         .eq("course_id", courseId)
         .in("status", ["active", "completed"])
@@ -121,6 +123,7 @@ export async function POST(request: Request) {
     const { error } = await db.from("course_progress").upsert({
       enrollment_id: enrollment.id,
       course_id: courseId,
+      course_version_id: enrollment.course_version_id,
       lesson_id: lessonId,
       completed: true,
       completed_at: now,
@@ -149,6 +152,7 @@ export async function POST(request: Request) {
       db.from("course_progress")
         .select("lesson_id")
         .eq("enrollment_id", enrollment.id)
+        .eq("course_version_id", enrollment.course_version_id)
         .eq("completed", true),
       db.from("courses").select("title").eq("id", courseId).maybeSingle(),
     ]);
