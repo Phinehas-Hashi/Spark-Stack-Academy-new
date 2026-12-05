@@ -123,7 +123,7 @@ export async function POST(request: Request) {
     }
 
     const ranked = rankLessons(question, (lessonRows ?? []) as LessonRow[]);
-    const currentLesson = lessonId ? ranked.find(item => item.lesson.id === lessonId) ?? (lessonRows ?? []).filter(item => item.id === lessonId).map(lesson => ({ lesson: lesson as LessonRow, body: lessonText(lesson.content).slice(0, 14000), score: 0 })).filter(item => item.body.trim()) : [];
+    const currentLesson = lessonId ? (lessonRows ?? []).filter(item => item.id === lessonId).map(lesson => ({ lesson: lesson as LessonRow, body: lessonText(lesson.content).slice(0, 14000), score: 0 })).filter(item => item.body.trim().length > 0) : [];
     const selected = [...currentLesson, ...ranked.filter(item => item.lesson.id !== lessonId)].slice(0, 5);
     if (!selected.length) {
       return NextResponse.json({ error: "I could not find material in this course that supports an accurate answer to that question. Try referring to a topic or term from one of your lessons." }, { status: 422 });
