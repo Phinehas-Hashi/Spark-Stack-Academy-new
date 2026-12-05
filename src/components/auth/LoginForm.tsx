@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   GoogleAuthProvider,
+  reload,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithCustomToken,
@@ -117,11 +118,38 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
   }
 
   async function handleResendVerification() {
-    await performEmailLogin();
+    const { auth } = getFirebaseClient();
+    const user = auth.currentUser;
+    if (!user) {
+      await performEmailLogin();
+      return;
+    }
+    setError(""); setNotice(""); setBusy(true);
+    try {
+      await sendEmailVerification(user);
+      setVerificationPending(true);
+      setNotice(`A new verification email has been sent to ${user.email ?? "your account email"}. Check your inbox and spam folder.`);
+    } catch (cause) { setError(authErrorMessage(cause)); }
+    finally { setBusy(false); }
   }
 
   async function handleVerificationCheck() {
-    await performEmailLogin();
+    const { auth } = getFirebaseClient();
+    const user = auth.currentUser;
+    if (!user) {
+      await performEmailLogin();
+      return;
+    }
+    setError(""); setNotice(""); setBusy(true);
+    try {
+      await reload(user);
+      if (!user.emailVerified) {
+        setNotice("Firebase has not confirmed the verification yet. Open the latest email link, then try again.");
+        return;
+      }
+      await completeLogin(await user.getIdToken(true), user);
+    } catch (cause) { setError(authErrorMessage(cause)); }
+    finally { setBusy(false); }
   }
 
   async function handlePasswordReset() {
