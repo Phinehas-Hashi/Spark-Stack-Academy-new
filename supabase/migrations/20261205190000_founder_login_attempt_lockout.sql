@@ -138,7 +138,7 @@ declare
   v_attempts integer;
   v_locked_until timestamptz;
 begin
-  if p_attempt_id is null
+  if p_attempt_id is null or p_outcome is null
      or p_outcome not in ('success', 'failure', 'release')
      or p_max_attempts is null or p_max_attempts < 3 or p_max_attempts > 20
      or p_lockout_seconds is null or p_lockout_seconds < 300 or p_lockout_seconds > 14400 then
