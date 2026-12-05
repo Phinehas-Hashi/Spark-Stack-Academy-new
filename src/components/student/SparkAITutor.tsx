@@ -8,7 +8,7 @@ type Source = { number: number; id: string; title: string };
 type Message = { role: "user" | "assistant"; content: string; sources?: Source[] };
 type SavedConversation = { id: string; course_id: string; title: string; updated_at: string; expires_at: string };
 
-export default function SparkAITutor({ courses }: { courses: Course[] }) {
+export default function SparkAITutor({ courses, enabled }: { courses: Course[]; enabled: boolean }) {
   const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -22,6 +22,7 @@ export default function SparkAITutor({ courses }: { courses: Course[] }) {
   useEffect(() => {
     let cancelled = false;
     async function restoreLatest() {
+      if (!enabled) return;
       setConversationId(null);
       setMessages([]);
       if (!courseId) return;
@@ -45,7 +46,7 @@ export default function SparkAITutor({ courses }: { courses: Course[] }) {
     }
     void restoreLatest();
     return () => { cancelled = true; };
-  }, [courseId]);
+  }, [courseId, enabled]);
 
   async function openConversation(id: string) {
     if (!id || busy) return;
@@ -76,7 +77,7 @@ export default function SparkAITutor({ courses }: { courses: Course[] }) {
 
   async function send() {
     const prompt = question.trim();
-    if (!prompt || busy || !courseId) return;
+    if (!enabled || !prompt || busy || !courseId) return;
     setQuestion("");
     setError("");
     const nextMessages = [...messages, { role: "user" as const, content: prompt }];
@@ -153,13 +154,14 @@ export default function SparkAITutor({ courses }: { courses: Course[] }) {
 
   return (
     <section className="overflow-hidden rounded-[22px] border border-[#e8e2d6] bg-white shadow-[0_18px_50px_rgba(25,23,17,.05)]">
+      {!enabled && <div role="status" className="border-b border-[#eadfc9] bg-[#fbf6e9] px-4 py-3 text-xs leading-5 text-[#735c32]">Spark AI is being prepared. The Founder has not enabled live model access yet.</div>}
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eeeae2] p-4 sm:px-5">
         <div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f6f0e2] text-[#98763b]"><Sparkles size={16}/></span><div><p className="text-xs font-bold">Course tutor</p><p className="text-[10px] text-[#918b80]">Grounded in published lessons</p></div></div>
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-[10px] font-semibold text-[#77736b]"><span>Course</span><select value={courseId} onChange={(event) => { setCourseId(event.target.value); setMessages([]); setConversationId(null); setError(""); }} disabled={busy} className="max-w-[180px] rounded-lg border border-[#e8e2d6] bg-[#fbfaf7] px-3 py-2 text-xs text-[#292820] outline-none">{courses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
-          <select aria-label="Saved conversations" value={conversationId ?? ""} onChange={(event) => { if (event.target.value) void openConversation(event.target.value); else { setConversationId(null); setMessages([]); } }} disabled={busy || !conversations.length} className="max-w-[180px] rounded-lg border border-[#e8e2d6] bg-[#fbfaf7] px-3 py-2 text-xs text-[#292820] outline-none"><option value="">Recent chats</option>{conversations.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
-          <button type="button" onClick={() => { setConversationId(null); setMessages([]); setError(""); }} disabled={busy} className="rounded-lg border border-[#e8e2d6] px-3 py-2 text-[10px] font-semibold text-[#786743] disabled:opacity-40">New chat</button>
-          <button type="button" onClick={() => void deleteConversation()} disabled={busy || !conversationId} className="rounded-lg border border-rose-200 px-3 py-2 text-[10px] font-semibold text-rose-700 disabled:opacity-40">Delete chat</button>
+          <label className="flex items-center gap-2 text-[10px] font-semibold text-[#77736b]"><span>Course</span><select value={courseId} onChange={(event) => { setCourseId(event.target.value); setMessages([]); setConversationId(null); setError(""); }} disabled={!enabled || busy} className="max-w-[180px] rounded-lg border border-[#e8e2d6] bg-[#fbfaf7] px-3 py-2 text-xs text-[#292820] outline-none">{courses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
+          <select aria-label="Saved conversations" value={conversationId ?? ""} onChange={(event) => { if (event.target.value) void openConversation(event.target.value); else { setConversationId(null); setMessages([]); } }} disabled={!enabled || busy || !conversations.length} className="max-w-[180px] rounded-lg border border-[#e8e2d6] bg-[#fbfaf7] px-3 py-2 text-xs text-[#292820] outline-none"><option value="">Recent chats</option>{conversations.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+          <button type="button" onClick={() => { setConversationId(null); setMessages([]); setError(""); }} disabled={!enabled || busy} className="rounded-lg border border-[#e8e2d6] px-3 py-2 text-[10px] font-semibold text-[#786743] disabled:opacity-40">New chat</button>
+          <button type="button" onClick={() => void deleteConversation()} disabled={!enabled || busy || !conversationId} className="rounded-lg border border-rose-200 px-3 py-2 text-[10px] font-semibold text-rose-700 disabled:opacity-40">Delete chat</button>
         </div>
       </div>
       <div className="min-h-[360px] max-h-[620px] space-y-5 overflow-y-auto bg-[#fbfaf7] p-4 sm:p-6" aria-live="polite">
@@ -176,8 +178,8 @@ export default function SparkAITutor({ courses }: { courses: Course[] }) {
       <form className="border-t border-[#eeeae2] bg-white p-3 sm:p-4" onSubmit={(event) => { event.preventDefault(); void send(); }}>
         <label htmlFor="spark-ai-question" className="sr-only">Ask Spark AI a question</label>
         <div className="flex items-end gap-2 rounded-2xl border border-[#e7e1d5] bg-[#fbfaf7] p-2 focus-within:border-[#c7a665]">
-          <textarea id="spark-ai-question" value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} rows={2} maxLength={3000} placeholder="Ask a question about your course…" disabled={busy} className="max-h-36 min-h-[48px] flex-1 resize-y bg-transparent px-2 py-2 text-sm text-[#292820] outline-none placeholder:text-[#a49d91] disabled:opacity-50"/>
-          {busy ? <button type="button" onClick={stop} aria-label="Stop response" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ede8dc] text-[#6d5a35]"><Square size={14}/></button> : <button type="submit" disabled={!question.trim()} aria-label="Send question" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#d7b66f] text-[#211b10] disabled:opacity-40"><Send size={15}/></button>}
+          <textarea id="spark-ai-question" value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} rows={2} maxLength={3000} placeholder="Ask a question about your course…" disabled={!enabled || busy} className="max-h-36 min-h-[48px] flex-1 resize-y bg-transparent px-2 py-2 text-sm text-[#292820] outline-none placeholder:text-[#a49d91] disabled:opacity-50"/>
+          {busy ? <button type="button" onClick={stop} aria-label="Stop response" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ede8dc] text-[#6d5a35]"><Square size={14}/></button> : <button type="submit" disabled={!enabled || !question.trim()} aria-label="Send question" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#d7b66f] text-[#211b10] disabled:opacity-40"><Send size={15}/></button>}
         </div>
         <p className="mt-2 px-1 text-[9px] text-[#a09a8e]">Enter to send · Shift + Enter for a new line · Chats expire 30 days after last activity. You can delete them at any time.</p>
       </form>
