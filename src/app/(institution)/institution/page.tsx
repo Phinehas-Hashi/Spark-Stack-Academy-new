@@ -85,7 +85,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const currentNav = visibleNavigation.find(item => item[0] === view) ?? navigation[0];
   const [membersResult, coursesResult, enrolmentsResult, invoicesResult, announcementsResult] = await Promise.all([
     membership && hasInstitutionPermission(activeRole, "members.read")
-      ? db.from("institution_members").select("profile_id,member_role,status,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100)
+      ? db.from("institution_members").select("profile_id,member_role,status,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(2000)
       : Promise.resolve({ data: [] as Row[] }),
     membership && hasInstitutionPermission(activeRole, "courses.read")
       ? db.from("courses").select("id,title,status,price_kes,created_at,instructor_id").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100)
