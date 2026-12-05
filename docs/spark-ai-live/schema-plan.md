@@ -53,36 +53,6 @@ Both tables have RLS enabled and no direct `anon` or `authenticated` grants. Onl
 
 ## Remaining proposed AI tables
 
-### `ai_conversations`
-
-- `id uuid primary key`
-- `owner_profile_id uuid not null references profiles(id)`
-- `institution_id uuid null references institutions(id)`
-- `course_id uuid null references courses(id)`
-- `context_type text not null` — constrain to supported contexts such as general, course, lesson, instructor_draft.
-- `title text null`
-- `status text not null` — active, archived, deleted.
-- `created_at timestamptz not null`
-- `updated_at timestamptz not null`
-- `retention_expires_at timestamptz null`
-
-Access: owner only by default. Institution and Founder analytics must use separate aggregate queries and never inherit access to private student conversations.
-
-### `ai_messages`
-
-- `id uuid primary key`
-- `conversation_id uuid not null references ai_conversations(id)`
-- `sequence_no bigint not null`
-- `message_role text not null` — user, assistant, tool.
-- `content jsonb not null` — structured content parts; never store provider secrets or hidden system prompts.
-- `model_id text null`
-- `input_tokens integer null`
-- `output_tokens integer null`
-- `created_at timestamptz not null`
-- Unique `(conversation_id, sequence_no)`.
-
-Access: only after server verifies the owning profile. Tool outputs are not treated as trusted instructions.
-
 ### `ai_usage_events`
 
 - `id uuid primary key`
