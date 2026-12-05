@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import type { User } from "firebase/auth";
 import {
   createUserWithEmailAndPassword,
   sendEmailVerification,
