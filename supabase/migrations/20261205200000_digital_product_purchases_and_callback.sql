@@ -131,7 +131,14 @@ begin
   ) values (
     v_product.id, v_payment.payer_id, v_payment.id, v_payment.amount_kes, 'KES', 'mpesa', 'granted'
   )
-  on conflict(student_id, product_id) do nothing;
+  on conflict(student_id, product_id) do update
+    set payment_transaction_id = excluded.payment_transaction_id,
+        amount_kes = excluded.amount_kes,
+        currency = excluded.currency,
+        source = excluded.source,
+        status = 'granted',
+        purchased_at = now()
+    where public.digital_product_purchases.source = 'free';
 
   perform private.post_payment_to_financial_ledger(
     v_payment.id,
