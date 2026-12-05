@@ -18,6 +18,7 @@ type Settings = {
   conversationRetentionDays: number;
 };
 type UsagePeriod = { requests: number; inputTokens: number; outputTokens: number; spendUsd: number | null; unpricedRequests: number };
+type GatewayModel = { id: string; name: string; description: string; contextWindow: number | null; maxTokens: number | null; inputPricePerToken: string | null; outputPricePerToken: string | null };
 type Usage = { daily: UsagePeriod; monthly: UsagePeriod; recent: { id: string; learner: string; model: string; provider: string | null; inputTokens: number; outputTokens: number; costUsd: number | null; outcome: string; latencyMs: number | null; createdAt: string }[] };
 
 const defaults: Settings = { enabled: false, emergencyStop: true, modelId: "", dailyBudgetUsdCents: 100, monthlyBudgetUsdCents: 1000, dailyRequestsPerStudent: 15, requestsPerMinutePerStudent: 3, maxOutputTokens: 1000, studentAccessEnabled: false, instructorAccessEnabled: false, institutionAccessEnabled: false, conversationRetentionDays: 30 };
@@ -32,6 +33,8 @@ const toggleRows: { key: "enabled" | "emergencyStop" | "studentAccessEnabled"; t
 export function FounderSparkAIControlCentre() {
   const [settings, setSettings] = useState<Settings>(defaults);
   const [usage, setUsage] = useState<Usage | null>(null);
+  const [models, setModels] = useState<GatewayModel[]>([]);
+  const [loadingModels, setLoadingModels] = useState(false);
   const [deploymentGate, setDeploymentGate] = useState(false);
   const [gatewayAuth, setGatewayAuth] = useState(false);
   const [reason, setReason] = useState("");
@@ -44,9 +47,10 @@ export function FounderSparkAIControlCentre() {
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [settingsResponse, usageResponse] = await Promise.all([
+      const [settingsResponse, usageResponse, modelsResponse] = await Promise.all([
         fetch("/api/founder/settings", { cache: "no-store" }),
         fetch("/api/founder/spark-ai/usage", { cache: "no-store" }),
+        fetch("/api/founder/spark-ai/models", { cache: "no-store" }),
       ]);
       const settingsData = await settingsResponse.json();
       if (!settingsResponse.ok) throw new Error(settingsData.error || "Could not load AI policy.");
@@ -148,7 +152,16 @@ export function FounderSparkAIControlCentre() {
         <div className="mt-5 divide-y divide-[#f0ede7]">
           {toggleRows.map((item) => <label key={item.key} className="flex cursor-pointer items-start justify-between gap-4 py-4 first:pt-0 last:pb-0"><span><span className="block text-sm font-semibold text-[#37342d]">{item.title}</span><span className="mt-1 block max-w-lg text-xs leading-5 text-[#898377]">{item.detail}</span></span><input type="checkbox" checked={settings[item.key]} onChange={(event) => update(item.key, event.target.checked)} className="mt-1 h-4 w-4 accent-[#a78345]"/></label>)}
         </div>
-        <div className="mt-6"><label className="text-xs font-semibold text-[#514b40]">Approved model ID</label><input value={settings.modelId} onChange={(event) => update("modelId", event.target.value)} placeholder="provider/model-id" className={fieldClass}/><p className="mt-1 text-[10px] leading-5 text-[#99948a]">Use an exact ID from the live <a className="underline" href="https://vercel.com/ai-gateway/models" target="_blank" rel="noreferrer">Vercel AI Gateway model catalogue</a>. Model benchmarking is still a release requirement.</p></div>
+        <div className="mt-6">
+          <div className="flex items-center justify-between gap-3"><label className="text-xs font-semibold text-[#514b40]">Approved model</label><button type="button" onClick={async () => { setLoadingModels(true); try { const response = await fetch("/api/founder/spark-ai/models", { cache: "no-store" }); const data = await response.json(); if (!response.ok) throw new Error(data.error || "Model catalogue unavailable."); setModels(data.models ?? []); } catch (modelError) { setError(modelError instanceof Error ? modelError.message : "Could not load models."); } finally { setLoadingModels(false); } }} disabled={loadingModels} className="text-[10px] font-semibold text-[#987638] disabled:opacity-50">{loadingModels ? "Loading catalogue…" : "Refresh live catalogue"}</button></div>
+          <select value={settings.modelId} onChange={(event) => update("modelId", event.target.value)} className={fieldClass}>
+            <option value="">Choose a Gateway language model</option>
+            {settings.modelId && !models.some((item) => item.id === settings.modelId) && <option value={settings.modelId}>{settings.modelId} · saved selection</option>}
+            {models.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
+          </select>
+          {settings.modelId && models.find((item) => item.id === settings.modelId) && <p className="mt-2 text-[10px] leading-5 text-[#77736b]">Input: {models.find((item) => item.id === settings.modelId)?.inputPricePerToken ?? "Not listed"} USD/token · Output: {models.find((item) => item.id === settings.modelId)?.outputPricePerToken ?? "Not listed"} USD/token</p>}
+          <p className="mt-1 text-[10px] leading-5 text-[#99948a]">Catalogue entries are live. Selection does not mean the model has passed the Academy's educational quality, privacy or cost benchmark.</p>
+        </div>
       </article>
       <article className="rounded-xl border border-[#e9e5dc] bg-white p-5 sm:p-6">
         <div className="flex items-center gap-2"><DollarSign size={17} className="text-[#a78345]"/><h3 className="text-base font-semibold">Spending ceilings</h3></div>
