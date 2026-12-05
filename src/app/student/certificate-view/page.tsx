@@ -94,7 +94,7 @@ export default async function CertificateViewPage({
               <p className="text-[9px] font-bold tracking-[.12em] text-[#6f6758]">CERTIFICATE NO. {certificate.certificate_number}</p>
               <p className="mt-1 font-mono text-[8px] tracking-[.12em] text-[#8b877d]">VERIFICATION CODE: {certificate.verification_code}</p>
               <Link href={verificationUrl} className="mt-2 inline-block text-[9px] font-semibold text-[#927039]">
-                Verify this credential: {typeof window === "undefined" ? "Spark Stack Academy verification portal" : ""}
+                Verify this credential online
               </Link>
               <p className="mt-3 text-[8px] tracking-[.12em] text-[#aaa397]">LEARN · CONNECT · BUILD · WORK · PAY · LAUNCH</p>
             </div>
