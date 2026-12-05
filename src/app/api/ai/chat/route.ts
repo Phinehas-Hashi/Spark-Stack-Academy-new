@@ -190,6 +190,17 @@ export async function POST(request: Request) {
               } catch { /* Ignore non-JSON gateway keepalive frames. */ }
             }
           }
+          buffer += decoder.decode();
+          if (buffer.startsWith("data:")) {
+            const payload = buffer.slice(5).trim();
+            if (payload && payload !== "[DONE]") {
+              try {
+                const event = JSON.parse(payload) as { choices?: { delta?: { content?: string } }[] };
+                const delta = event.choices?.[0]?.delta?.content;
+                if (typeof delta === "string" && delta) { answerText += delta; controller.enqueue(sse({ type: "delta", text: delta })); }
+              } catch { /* Ignore an incomplete final frame. */ }
+            }
+          }
           if (answerText.trim()) {
             const { error: saveError } = await db.from("ai_messages").insert([
               { conversation_id: conversationId, role: "user", content: question },
