@@ -62,6 +62,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   let uploadedPath = "";
+  let createdProductId = "";
   try {
     const { profile } = await requireFounder();
     const form = await request.formData();
@@ -103,11 +104,16 @@ export async function POST(request: Request) {
       file_size_bytes: file.size, status: "draft", created_by: profile.id, updated_by: profile.id,
     }).select("id,title,slug,status,price_kes,created_at").single();
     if (insertError || !product) throw insertError ?? new Error("PRODUCT_CREATE_FAILED");
+    createdProductId = id;
     await audit(db, profile.id, "digital_product_created", id, { title, category, priceKes, fileName });
     return NextResponse.json({ success: true, product, message: "Digital product saved as a private draft." }, { status: 201 });
   } catch (error) {
+    const cleanupDb = createSupabaseAdminClient();
+    if (createdProductId) {
+      try { await cleanupDb.from("digital_products").delete().eq("id", createdProductId); } catch { /* best-effort database rollback */ }
+    }
     if (uploadedPath) {
-      try { await createSupabaseAdminClient().storage.from(BUCKET).remove([uploadedPath]); } catch { /* best-effort orphan cleanup */ }
+      try { await cleanupDb.storage.from(BUCKET).remove([uploadedPath]); } catch { /* best-effort orphan cleanup */ }
     }
     return errorResponse(error);
   }
