@@ -21,7 +21,7 @@ export default async function CoursePlayerPage({
 
   if (!enrollment) redirect("/student/course-details?courseId=" + encodeURIComponent(courseId));
 
-  const [{ data: course }, { data: modules }, { data: lessons }, { data: progress }] = await Promise.all([
+  const [{ data: course }, { data: modules }, { data: lessons }, { data: progress }, { data: assignments }] = await Promise.all([
     db.from("courses").select("id,title").eq("id", courseId).maybeSingle(),
     db.from("course_modules").select("id,title,position").eq("course_id", courseId).order("position"),
     db.from("course_lessons")
@@ -29,6 +29,7 @@ export default async function CoursePlayerPage({
       .eq("course_id", courseId)
       .order("position"),
     db.from("course_progress").select("lesson_id,completed,last_position_seconds").eq("enrollment_id", enrollment.id),
+    db.from("assignments").select("id,title,instructions,due_at,max_score").eq("course_id", courseId).eq("status", "published").order("created_at", { ascending: false }),
   ]);
 
   if (!course) notFound();
@@ -62,6 +63,7 @@ export default async function CoursePlayerPage({
       completedLessonIds={completedLessonIds}
       initialLessonId={lessonId}
       lessonPositions={lessonPositions}
+      assignments={assignments ?? []}
     />
   );
 }
