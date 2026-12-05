@@ -150,7 +150,7 @@ export default function SparkLearningStudio({
         if (!created.ok || !payload.conversation?.id) throw new Error(payload.error || "Spark AI could not start a conversation.");
         conversationId = payload.conversation.id; setAiConversationId(conversationId);
       }
-      const response = await fetch("/api/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId, conversationId, question }) });
+      const response = await fetch("/api/ai/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ courseId, conversationId, lessonId: active.id, question }) });
       if (!response.ok || !response.body) { const payload = await response.json().catch(() => ({})); throw new Error(payload.error || "Spark AI is unavailable."); }
       const reader = response.body.getReader(); const decoder = new TextDecoder(); let buffer = "";
       while (true) { const { value, done } = await reader.read(); if (done) break; buffer += decoder.decode(value, { stream: true }); const frames = buffer.split("\n\n"); buffer = frames.pop() || ""; for (const frame of frames) { const line = frame.split("\n").find(part => part.startsWith("data:")); if (!line) continue; const data = JSON.parse(line.slice(5).trim()) as { type?: string; text?: string; message?: string }; if (data.type === "delta" && data.text) setAiAnswer(current => current + data.text); if (data.type === "error") throw new Error(data.message || "The response was interrupted."); } }
