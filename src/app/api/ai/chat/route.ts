@@ -69,7 +69,7 @@ export async function POST(request: Request) {
 
     const model = String(policy.modelId ?? "").trim();
     const gatewayToken = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
-    if (!model || !/^[a-z0-9._-]+\\/[a-z0-9._-]+$/i.test(model) || !gatewayToken) {
+    if (!model || !/^[a-z0-9._-]+\/[a-z0-9._-]+$/i.test(model) || !gatewayToken) {
       return NextResponse.json({ error: "Spark AI model routing is not configured. Contact the Academy administrator." }, { status: 503 });
     }
 
