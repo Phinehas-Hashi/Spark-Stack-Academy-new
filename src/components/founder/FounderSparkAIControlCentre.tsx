@@ -170,7 +170,7 @@ export function FounderSparkAIControlCentre() {
             {models.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.id}</option>)}
           </select>
           {settings.modelId && models.find((item) => item.id === settings.modelId) && <p className="mt-2 text-[10px] leading-5 text-[#77736b]">Input: {models.find((item) => item.id === settings.modelId)?.inputPricePerToken ?? "Not listed"} USD/token · Output: {models.find((item) => item.id === settings.modelId)?.outputPricePerToken ?? "Not listed"} USD/token</p>}
-          <p className="mt-1 text-[10px] leading-5 text-[#99948a]">Catalogue entries are live. Selection does not mean the model has passed the Academy's educational quality, privacy or cost benchmark.</p>
+          <p className="mt-1 text-[10px] leading-5 text-[#99948a]">Catalogue entries are live. Selection does not mean the model has passed the Academy&apos;s educational quality, privacy or cost benchmark.</p>
         </div>
       </article>
       <article className="rounded-xl border border-[#e9e5dc] bg-white p-5 sm:p-6">
