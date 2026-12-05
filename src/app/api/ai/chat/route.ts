@@ -291,12 +291,12 @@ export async function POST(request: Request) {
             if (updateError) console.error("Spark AI conversation expiry refresh failed:", updateError.code);
           }
           if (!answerText.trim()) {
-            await db.from("ai_usage_events").update({ outcome: "interrupted" }).eq("id", usageReservation.id);
+            await db.from("ai_usage_events").update({ generation_id: generationId, outcome: "interrupted" }).eq("id", usageReservation.id);
           }
           controller.enqueue(sse({ type: "done" }));
           controller.close();
         } catch {
-          await db.from("ai_usage_events").update({ outcome: "interrupted" }).eq("id", usageReservation.id);
+          await db.from("ai_usage_events").update({ generation_id: generationId, outcome: "interrupted" }).eq("id", usageReservation.id);
           controller.enqueue(sse({ type: "error", message: "The response was interrupted. Please retry." }));
           controller.close();
         } finally {
