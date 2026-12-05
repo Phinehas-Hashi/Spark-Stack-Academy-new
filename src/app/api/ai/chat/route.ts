@@ -91,42 +91,6 @@ export async function POST(request: Request) {
     ]);
     if (!course || !enrollment) return NextResponse.json({ error: "You do not have access to this course's learning materials." }, { status: 403 });
 
-    const now = new Date();
-    const minuteStart = new Date(now.getTime() - 60 * 1000).toISOString();
-    const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).toISOString();
-    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-    const [{ count: minuteCount, error: minuteError }, { count: dailyCount, error: dailyError }, { data: spendRows, error: spendError }] = await Promise.all([
-      db.from("ai_usage_events").select("id", { count: "exact", head: true }).eq("profile_id", profile.id).gte("created_at", minuteStart).in("outcome", ["started","completed","completed_unpriced","interrupted"]),
-      db.from("ai_usage_events").select("id", { count: "exact", head: true }).eq("profile_id", profile.id).gte("created_at", dayStart).in("outcome", ["started","completed","completed_unpriced","interrupted"]),
-      db.from("ai_usage_events").select("estimated_cost_usd,outcome,created_at").gte("created_at", monthStart).order("created_at", { ascending: false }).limit(10000),
-    ]);
-    if (minuteError || dailyError || spendError) {
-      console.error("Spark AI governance ledger unavailable:", minuteError?.code || dailyError?.code || spendError?.code);
-      return NextResponse.json({ error: "Spark AI usage controls are unavailable. Requests are blocked until the usage ledger is healthy." }, { status: 503 });
-    }
-    if ((minuteCount ?? 0) >= Number(policy.requestsPerMinutePerStudent ?? 3)) {
-      return NextResponse.json({ error: "You have reached the Spark AI per-minute limit. Wait before asking another question." }, { status: 429 });
-    }
-    if ((dailyCount ?? 0) >= Number(policy.dailyRequestsPerStudent ?? 15)) {
-      return NextResponse.json({ error: "You have reached your daily Spark AI request limit." }, { status: 429 });
-    }
-    const pricedRows = spendRows ?? [];
-    if (pricedRows.some((row) => row.outcome === "completed_unpriced" || row.outcome === "interrupted" || (row.outcome === "completed" && row.estimated_cost_usd === null))) {
-      return NextResponse.json({ error: "A previous Spark AI request is awaiting cost reconciliation. New requests are paused to protect the Academy budget." }, { status: 503 });
-    }
-    const dailySpend = pricedRows.filter((row) => new Date(row.created_at) >= new Date(dayStart)).reduce((sum, row) => sum + Number(row.estimated_cost_usd ?? 0), 0);
-    const monthlySpend = pricedRows.reduce((sum, row) => sum + Number(row.estimated_cost_usd ?? 0), 0);
-    if (dailySpend >= Number(policy.dailyBudgetUsdCents ?? 100) / 100 || monthlySpend >= Number(policy.monthlyBudgetUsdCents ?? 1000) / 100) {
-      return NextResponse.json({ error: "The Academy's Spark AI spending ceiling has been reached. Access will resume when the budget period resets or the Founder changes the limit." }, { status: 429 });
-    }
-    const { data: usageReservation, error: reservationError } = await db.from("ai_usage_events").insert({
-      profile_id: profile.id, model_id: model, outcome: "started",
-    }).select("id").single();
-    if (reservationError || !usageReservation) {
-      console.error("Spark AI usage reservation failed:", reservationError?.code);
-      return NextResponse.json({ error: "Spark AI could not reserve a usage record. The request was blocked." }, { status: 503 });
-    }
-
     const { data: conversation, error: conversationError } = await db.from("ai_conversations")
       .select("id,title")
       .eq("id", conversationId)
@@ -161,6 +125,32 @@ export async function POST(request: Request) {
     if (!selected.length) {
       return NextResponse.json({ error: "I could not find material in this course that supports an accurate answer to that question. Try referring to a topic or term from one of your lessons." }, { status: 422 });
     }
+
+    const { data: reservation, error: reservationError } = await db.rpc("reserve_spark_ai_request", {
+      p_profile_id: profile.id,
+      p_model_id: model,
+      p_minute_limit: Number(policy.requestsPerMinutePerStudent ?? 3),
+      p_daily_request_limit: Number(policy.dailyRequestsPerStudent ?? 15),
+      p_daily_budget_usd: Number(policy.dailyBudgetUsdCents ?? 100) / 100,
+      p_monthly_budget_usd: Number(policy.monthlyBudgetUsdCents ?? 1000) / 100,
+    });
+    if (reservationError || !reservation) {
+      console.error("Spark AI reservation RPC failed:", reservationError?.code);
+      return NextResponse.json({ error: "Spark AI usage controls are unavailable. Requests are blocked until the budget service is healthy." }, { status: 503 });
+    }
+    const reservationResult = reservation as { status?: string; usage_event_id?: string };
+    if (reservationResult.status !== "reserved" || !reservationResult.usage_event_id) {
+      const messages: Record<string, string> = {
+        minute_limit: "You have reached the Spark AI per-minute limit. Wait before asking another question.",
+        daily_limit: "You have reached your daily Spark AI request limit.",
+        unpriced_usage: "A previous Spark AI request is awaiting cost reconciliation. New requests are paused to protect the Academy budget.",
+        daily_budget: "The Academy's daily Spark AI spending ceiling has been reached.",
+        monthly_budget: "The Academy's monthly Spark AI spending ceiling has been reached.",
+      };
+      const status = reservationResult.status === "minute_limit" || reservationResult.status === "daily_limit" || reservationResult.status === "daily_budget" || reservationResult.status === "monthly_budget" ? 429 : 503;
+      return NextResponse.json({ error: messages[reservationResult.status ?? ""] || "Spark AI could not reserve a budget allocation." }, { status });
+    }
+    const usageReservation = { id: reservationResult.usage_event_id };
 
     const context = selected.map(({ lesson, body: text }, index) =>
       "[Source " + (index + 1) + "] " + lesson.title + " (lesson id: " + lesson.id + ")\n" + text.slice(0, 7000)
