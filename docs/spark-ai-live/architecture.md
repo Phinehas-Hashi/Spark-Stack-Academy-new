@@ -1,6 +1,6 @@
 # Spark AI + Spark Live — Milestone 1 Architecture
 
-Status: first course-tutor runtime slice implemented on this feature branch; disabled by default. No database migration has been applied.
+Status: first course-tutor runtime slice implemented on this feature branch; disabled by default. The conversation-retention migration is committed to this feature branch but has not been applied to Supabase.
 Branch: `feature/spark-ai-live-foundations`
 Base commit: `79098899d268916a31ee77745cb3de1c61f46953`
 
@@ -25,7 +25,7 @@ The initial student tutor slice now exists on this feature branch:
 - The feature fails closed unless `SPARK_AI_ENABLED=true`, a valid `SPARK_AI_MODEL`, and a gateway credential or Vercel OIDC token are present.
 - Spark Live has no runtime changes in this slice.
 
-This is not yet the complete Spark AI product. Conversation persistence, usage metering, rate limits, Founder policy controls, model benchmarking, instructor tools, institution tools, and deletion/retention workflows remain outstanding. The current browser conversation is transient and is lost on refresh. No schema changes, model selection, API key creation, paid usage, or production deployment have been performed.
+Conversation history and learner deletion controls are now implemented in the feature branch. Conversations expire 30 days after last activity, with a daily authenticated cleanup job. The SQL migration is tracked but not applied to Supabase yet. Usage metering, rate limits, Founder policy controls, model benchmarking, instructor tools, and institution tools remain outstanding. No model selection, API key creation, paid usage, or production deployment has been performed.
 
 ## Repository facts verified
 
