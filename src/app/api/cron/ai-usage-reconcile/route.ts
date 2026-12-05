@@ -20,7 +20,8 @@ export async function GET(request: Request) {
   const db = createSupabaseAdminClient();
   const { data: pending, error } = await db.from("ai_usage_events")
     .select("id,generation_id")
-    .in("outcome", ["completed_unpriced","interrupted"])
+    .in("outcome", ["completed_unpriced","interrupted","started"])
+    .lt("created_at", new Date(Date.now() - 2 * 60 * 1000).toISOString())
     .not("generation_id", "is", null)
     .is("estimated_cost_usd", null)
     .order("created_at", { ascending: true })
