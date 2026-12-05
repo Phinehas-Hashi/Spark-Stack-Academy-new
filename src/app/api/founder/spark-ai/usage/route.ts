@@ -9,15 +9,17 @@ export async function GET() {
   try {
     await requireAcademyUser(["founder"]);
     const db = createSupabaseAdminClient();
-    const since = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString();
-    const { data, error } = await db.from("ai_usage_events")
-      .select("id,profile_id,model_id,provider_name,input_tokens,output_tokens,estimated_cost_usd,outcome,latency_ms,created_at")
+    const now = new Date();
+    const since = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
+    const { data, error, count } = await db.from("ai_usage_events")
+      .select("id,profile_id,model_id,provider_name,input_tokens,output_tokens,estimated_cost_usd,outcome,latency_ms,created_at", { count: "exact" })
       .gte("created_at", since)
       .order("created_at", { ascending: false })
       .limit(1000);
     if (error) throw error;
+    if ((count ?? 0) > 10000) return NextResponse.json({ error: "Usage history exceeds the dashboard query window. Use Gateway reporting for the full period." }, { status: 503 });
 
-    const now = new Date();
+    
     const dayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
     const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
     const rows = data ?? [];
