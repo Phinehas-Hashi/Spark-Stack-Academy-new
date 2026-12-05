@@ -21,7 +21,7 @@ type UsagePeriod = { requests: number; inputTokens: number; outputTokens: number
 type GatewayModel = { id: string; name: string; description: string; contextWindow: number | null; maxTokens: number | null; inputPricePerToken: string | null; outputPricePerToken: string | null };
 type Usage = { daily: UsagePeriod; monthly: UsagePeriod; recent: { id: string; learner: string; model: string; provider: string | null; inputTokens: number; outputTokens: number; costUsd: number | null; outcome: string; latencyMs: number | null; createdAt: string }[] };
 
-const defaults: Settings = { enabled: false, emergencyStop: true, modelId: "", dailyBudgetUsdCents: 100, monthlyBudgetUsdCents: 1000, dailyRequestsPerStudent: 15, requestsPerMinutePerStudent: 3, maxOutputTokens: 1000, studentAccessEnabled: false, instructorAccessEnabled: false, institutionAccessEnabled: false, conversationRetentionDays: 30 };
+const defaults: Settings = { enabled: false, emergencyStop: true, modelId: "", modelBenchmarkPassed: false, modelPrivacyReviewed: false, dailyBudgetUsdCents: 100, monthlyBudgetUsdCents: 1000, dailyRequestsPerStudent: 15, requestsPerMinutePerStudent: 3, maxOutputTokens: 1000, studentAccessEnabled: false, instructorAccessEnabled: false, institutionAccessEnabled: false, conversationRetentionDays: 30 };
 const money = (value: number | null) => value === null ? "Pending cost data" : "$" + value.toFixed(4);
 const fieldClass = "mt-2 w-full rounded-xl border border-[#e8e2d6] bg-white px-3 py-2.5 text-sm text-[#26251f] outline-none focus:border-[#b99553]";
 const toggleRows: { key: "enabled" | "emergencyStop" | "studentAccessEnabled"; title: string; detail: string }[] = [
@@ -121,8 +121,8 @@ export function FounderSparkAIControlCentre() {
   const dailyLimit = settings.dailyBudgetUsdCents / 100;
   const monthlyLimit = settings.monthlyBudgetUsdCents / 100;
   const liveReady = deploymentGate && gatewayAuth;
-  const approved = settings.enabled && !settings.emergencyStop && settings.studentAccessEnabled && Boolean(settings.modelId.trim());
-  const status = settings.emergencyStop ? "Emergency stop engaged" : !settings.enabled ? "Founder disabled" : !settings.studentAccessEnabled ? "Student access disabled" : !settings.modelId ? "Model not selected" : !liveReady ? "Deployment gate not ready" : "Policy approved";
+  const approved = settings.enabled && !settings.emergencyStop && settings.studentAccessEnabled && Boolean(settings.modelId.trim()) && settings.modelBenchmarkPassed && settings.modelPrivacyReviewed;
+  const status = settings.emergencyStop ? "Emergency stop engaged" : !settings.enabled ? "Founder disabled" : !settings.studentAccessEnabled ? "Student access disabled" : !settings.modelId ? "Model not selected" : !settings.modelBenchmarkPassed ? "Model benchmark pending" : !settings.modelPrivacyReviewed ? "Privacy review pending" : !liveReady ? "Deployment gate not ready" : "Policy approved";
 
   if (loading) return <div className="rounded-2xl border border-[#e9e5dc] bg-white p-8 text-sm text-[#77736b]">Loading Spark AI governance controls…</div>;
 
@@ -153,6 +153,10 @@ export function FounderSparkAIControlCentre() {
     <section className="grid gap-5 xl:grid-cols-[1.1fr_.9fr]">
       <article className="rounded-xl border border-[#e9e5dc] bg-white p-5 sm:p-6">
         <div className="flex items-center gap-2"><ShieldAlert size={17} className="text-[#a78345]"/><h3 className="text-base font-semibold">Access and emergency controls</h3></div>
+        <div className="mb-5 grid gap-2 sm:grid-cols-2">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Model quality benchmark</p><p className="mt-1 text-xs font-semibold text-amber-900">{settings.modelBenchmarkPassed ? "Passed" : "Pending — AI stays locked"}</p></div>
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wide text-amber-800">Provider privacy review</p><p className="mt-1 text-xs font-semibold text-amber-900">{settings.modelPrivacyReviewed ? "Passed" : "Pending — AI stays locked"}</p></div>
+        </div>
         <div className="mt-5 divide-y divide-[#f0ede7]">
           {toggleRows.map((item) => <label key={item.key} className="flex cursor-pointer items-start justify-between gap-4 py-4 first:pt-0 last:pb-0"><span><span className="block text-sm font-semibold text-[#37342d]">{item.title}</span><span className="mt-1 block max-w-lg text-xs leading-5 text-[#898377]">{item.detail}</span></span><input type="checkbox" checked={settings[item.key]} onChange={(event) => update(item.key, event.target.checked)} className="mt-1 h-4 w-4 accent-[#a78345]"/></label>)}
         </div>
