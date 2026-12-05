@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import InstitutionMemberLinker from "@/components/institution/InstitutionMemberLinker";
+import InstitutionBulkStudentImport from "@/components/institution/InstitutionBulkStudentImport";
 import InstitutionInvitationManager from "@/components/institution/InstitutionInvitationManager";
 import InstitutionDepartmentManager from "@/components/institution/InstitutionDepartmentManager";
 import { InstitutionMerchantFinance } from "@/components/institution/InstitutionMerchantFinance";
@@ -10,6 +11,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { hasInstitutionPermission, type InstitutionPermission } from "@/lib/institution/permissions";
 import { AccountPreferences } from "@/components/settings/AccountPreferences";
 import { PortalLogoutButton } from "@/components/auth/PortalLogoutButton";
+import { AcademyNotificationBell } from "@/components/notifications/AcademySignals";
 
 const navigation = [
   ["overview", "Overview", "◫"], ["organisation", "Organisation", "▦"],
@@ -83,7 +85,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const currentNav = visibleNavigation.find(item => item[0] === view) ?? navigation[0];
   const [membersResult, coursesResult, enrolmentsResult, invoicesResult, announcementsResult] = await Promise.all([
     membership && hasInstitutionPermission(activeRole, "members.read")
-      ? db.from("institution_members").select("profile_id,member_role,status,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100)
+      ? db.from("institution_members").select("profile_id,member_role,status,created_at").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(2000)
       : Promise.resolve({ data: [] as Row[] }),
     membership && hasInstitutionPermission(activeRole, "courses.read")
       ? db.from("courses").select("id,title,status,price_kes,created_at,instructor_id").eq("institution_id", institutionId).order("created_at", { ascending: false }).limit(100)
@@ -104,8 +106,11 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const invoices: Row[] = invoicesResult.data ?? [];
   const announcements: Row[] = announcementsResult.data ?? [];
   const memberIds = members.map(m => m.profile_id).filter(Boolean);
-  const { data: profiles } = memberIds.length ? await db.from("profiles").select("id,full_name,email,role,account_status").in("id", memberIds) : { data: [] };
-  const profileMap: Record<string, Row> = Object.fromEntries((profiles ?? []).map((p: Row) => [p.id, p]));
+  const memberIdBatches: string[][] = [];
+  for (let index = 0; index < memberIds.length; index += 200) memberIdBatches.push(memberIds.slice(index, index + 200));
+  const profileBatches = await Promise.all(memberIdBatches.map(ids => db.from("profiles").select("id,full_name,email,role,account_status").in("id", ids)));
+  const profiles = profileBatches.flatMap(result => result.data ?? []);
+  const profileMap: Record<string, Row> = Object.fromEntries(profiles.map((p: Row) => [p.id, p]));
   const studentCount = members.filter(m => m.member_role === "student" && m.status === "active").length;
   const staffCount = members.filter(m => ["owner","admin","department_manager","finance_manager","moderator","staff"].includes(m.member_role) && m.status === "active").length;
   const instructorCount = members.filter(m => m.member_role === "instructor" && m.status === "active").length;
@@ -127,7 +132,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     const subset = members.filter(m => view === "students" ? m.member_role === "student" : m.member_role !== "student");
     section = <><SectionTitle eyebrow="People directory" title={view === "students" ? "Student register" : "Staff & instructor directory"} description="Institution-linked accounts and their assigned institution roles. Membership access is scoped to this organisation."/>
       {view === "staff" && (membership?.member_role === "owner" || membership?.member_role === "admin") ? <InstitutionInvitationManager institutionId={institutionId} canInviteAdmin={membership.member_role === "owner"}/> : null}
-      {view === "students" && membership && hasInstitutionPermission(activeRole, "students.link") ? <InstitutionMemberLinker kind="student" institutionId={institutionId}/> : null}
+      {view === "students" && membership && hasInstitutionPermission(activeRole, "students.link") ? <><InstitutionBulkStudentImport institutionId={institutionId}/><InstitutionMemberLinker kind="student" institutionId={institutionId}/></> : null}
       <Table headers={["Member","Email","Institution role","Account","Joined"]} rows={subset.map(m=>{const p=profileMap[m.profile_id];return [p?.full_name ?? "Pending profile",p?.email ?? "—",({owner:"Owner",admin:"Administrator",department_manager:"Department manager",finance_manager:"Finance manager",moderator:"Moderator",instructor:"Instructor",staff:"Staff",student:"Student"} as Record<string,string>)[m.member_role] ?? m.member_role,m.status,date(m.created_at)]})}/>
       <p className="mt-4 text-xs text-[#858177]">Institution access is activated only after a verified invitation is accepted. The owner alone can assign administrator privileges.</p></>;
   } else if (view === "courses") {
@@ -154,7 +159,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
       <div className="grid grid-cols-2 gap-2 px-4 pb-4"><Link href="/help-center" className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-semibold text-white/70 hover:bg-white/5">Help Center</Link><Link href="/faq" className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-semibold text-white/70 hover:bg-white/5">FAQs</Link></div>
       <div className="border-t border-white/10 p-5"><p className="truncate text-xs font-semibold text-[#e7e3d9]">{profile.full_name}</p><p className="mt-1 truncate text-[10px] text-[#9e9d94]">{profile.email}</p><p className="mb-3 mt-4 text-[9px] text-white/35">Protected institution session</p><PortalLogoutButton/></div>
     </aside>
-    <div className="lg:pl-[264px]"><header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-[#e8e4dc] bg-white/90 px-5 backdrop-blur-xl sm:px-8"><div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#a27e3f]">Spark Stack Academy</p><p className="mt-1 text-sm font-semibold text-[#35362f]">{currentNav[1]}</p></div><div className="flex items-center gap-3"><span className="hidden rounded-full border border-[#e9e4da] px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-[#77766f] sm:inline-flex">Institution account</span>{membershipRows.length>1&&<Link href="/institution" className="text-[10px] font-bold text-[#987638]">Switch workspace</Link>}<div className="grid h-9 w-9 place-items-center rounded-full bg-[#292a25] text-xs font-semibold text-[#e1c58e]">{(profile.full_name||"I").slice(0,1).toUpperCase()}</div></div></header>
+    <div className="lg:pl-[264px]"><header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-[#e8e4dc] bg-white/90 px-5 backdrop-blur-xl sm:px-8"><div><p className="text-[9px] font-bold uppercase tracking-[.2em] text-[#a27e3f]">Spark Stack Academy</p><p className="mt-1 text-sm font-semibold text-[#35362f]">{currentNav[1]}</p></div><div className="flex items-center gap-3"><span className="hidden rounded-full border border-[#e9e4da] bg-[#fbfaf7] px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-[#77766f] sm:inline-flex">Institution workspace</span>{membershipRows.length>1&&<Link href="/institution" className="text-[10px] font-bold text-[#987638]">Switch workspace</Link>}<AcademyNotificationBell/><div className="grid h-9 w-9 place-items-center rounded-full bg-[#292a25] text-xs font-semibold text-[#e1c58e]">{(profile.full_name||"I").slice(0,1).toUpperCase()}</div></div></header>
       <main className={`mx-auto max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10 ${view === "overview" ? "ssa-dashboard ssa-dashboard-institution" : ""}`}><div className="mb-6 flex flex-col gap-3 lg:hidden"><div className="flex gap-2 overflow-x-auto pb-2">{visibleNavigation.map(([key,label])=><Link key={key} href={key==="overview"?`/institution?institutionId=${institutionId}`:`/institution?view=${key}&institutionId=${institutionId}`} className={`whitespace-nowrap rounded-full px-4 py-2 text-xs font-semibold ${view===key?"bg-[#292a25] text-white":"border border-[#e4dfd5] bg-white text-[#6d6b62]"}`}>{label}</Link>)}</div><div className="max-w-[180px]"><PortalLogoutButton/></div></div>{section}<footer className="mt-12 border-t border-[#e8e4dc] pt-5 text-[10px] text-[#99958b]">SPARK STACK ACADEMY · INSTITUTION OPERATIONS · KENYA</footer></main>
     </div>
   </div>;
