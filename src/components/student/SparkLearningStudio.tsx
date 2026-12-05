@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 type Lesson = {
   id: string;
@@ -19,6 +19,7 @@ type Props = {
   lessons: Lesson[];
   completedLessonIds: string[];
   initialLessonId?: string;
+  lessonPositions: Record<string, number>;
 };
 
 function getVideoSource(content: Record<string, unknown> | null) {
@@ -65,7 +66,7 @@ function formatDuration(value: unknown) {
 }
 
 export default function SparkLearningStudio({
-  courseId, courseTitle, modules, lessons, completedLessonIds, initialLessonId,
+  courseId, courseTitle, modules, lessons, completedLessonIds, initialLessonId, lessonPositions,
 }: Props) {
   const [activeId, setActiveId] = useState(initialLessonId && lessons.some(l => l.id === initialLessonId) ? initialLessonId : lessons[0]?.id || "");
   const [showPlaylist, setShowPlaylist] = useState(true);
@@ -73,6 +74,9 @@ export default function SparkLearningStudio({
   const [search, setSearch] = useState("");
   const [completed, setCompleted] = useState(() => new Set(completedLessonIds));
   const [videoError, setVideoError] = useState(false);
+  const [saveStatus, setSaveStatus] = useState<"saved" | "saving" | "idle">("idle");
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const lastSavedAt = useRef(0);
   const active = lessons.find(l => l.id === activeId) || lessons[0];
   const index = active ? lessons.findIndex(l => l.id === active.id) : -1;
   const next = index >= 0 ? lessons[index + 1] : undefined;
@@ -87,7 +91,28 @@ export default function SparkLearningStudio({
     lessons: lessons.filter(lesson => lesson.module_id === module.id && lesson.title.toLowerCase().includes(search.toLowerCase())),
   })).filter(module => module.lessons.length > 0);
 
+  async function savePlaybackPosition(force = false) {
+    const player = videoRef.current;
+    if (!active || !player || !Number.isFinite(player.currentTime)) return;
+    const seconds = Math.floor(player.currentTime);
+    if (seconds < 1 || (!force && seconds - lastSavedAt.current < 15)) return;
+    lastSavedAt.current = seconds;
+    setSaveStatus("saving");
+    try {
+      const response = await fetch("/api/student/progress", {
+        method: "PATCH", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ courseId, lessonId: active.id, positionSeconds: seconds }),
+      });
+      setSaveStatus(response.ok ? "saved" : "idle");
+    } catch { setSaveStatus("idle"); }
+  }
+
   function selectLesson(id: string) {
+    void savePlaybackPosition(true);
+    videoRef.current = null;
+    lastSavedAt.current = 0;
+    setSaveStatus("idle");
     setActiveId(id);
     setVideoError(false);
     const url = new URL(window.location.href);
@@ -142,7 +167,7 @@ export default function SparkLearningStudio({
 
             <div className="group relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_18px_50px_rgba(0,0,0,.4)]">
               {video.kind === "file" && !videoError ? (
-                <video key={video.src} className="h-full w-full bg-black object-contain" src={video.src} controls playsInline preload="metadata" controlsList="nodownload" onError={() => setVideoError(true)}>
+                <video key={video.src + active.id} ref={videoRef} className="h-full w-full bg-black object-contain" src={video.src} controls playsInline preload="metadata" controlsList="nodownload" onLoadedMetadata={event => { const saved = lessonPositions[active.id] || 0; if (saved > 0 && saved < event.currentTarget.duration - 2) event.currentTarget.currentTime = saved; }} onTimeUpdate={() => void savePlaybackPosition()} onPause={() => void savePlaybackPosition(true)} onError={() => setVideoError(true)}>
                   Your browser does not support embedded video playback.
                 </video>
               ) : video.kind === "embed" && !videoError ? (
@@ -163,7 +188,7 @@ export default function SparkLearningStudio({
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-white/40">
               <span>Playback stays inside Spark Stack Academy</span>
-              <span>Use the video controls for captions and playback speed when supported</span>
+              <span>{saveStatus === "saving" ? "Saving progress…" : saveStatus === "saved" ? "Progress saved" : "Resume progress is saved automatically"}</span>
             </div>
           </div>
 
