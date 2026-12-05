@@ -127,7 +127,8 @@ begin
     coalesce(sum(estimated_cost_usd) filter (where created_at >= v_day_start), 0),
     coalesce(sum(estimated_cost_usd), 0),
     coalesce(bool_or(outcome in ('completed_unpriced','interrupted') or
-      (outcome = 'completed' and estimated_cost_usd is null)), false)
+      (outcome = 'completed' and estimated_cost_usd is null) or
+      (outcome = 'started' and created_at < v_now - interval '2 minutes')), false)
   into v_daily_spend, v_monthly_spend, v_unpriced
   from public.ai_usage_events
   where created_at >= v_month_start;
