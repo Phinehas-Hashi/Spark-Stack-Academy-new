@@ -7,7 +7,6 @@ import {
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
-  signInWithEmailAndPassword,
   signInWithPopup,
   type User,
 } from "firebase/auth";
@@ -41,9 +40,8 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
   const [busy, setBusy] = useState(false);
   const router = useRouter();
 
-  async function completeLogin(user: User) {
+  async function completeLogin(token: string, user?: User) {
     setVerificationPending(false);
-    const token = await user.getIdToken(true);
     if (privateAccess) {
       const bootstrap = await fetch("/api/auth/bootstrap-founder", {
         method: "POST", credentials: "same-origin",
@@ -65,6 +63,7 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
     if (!sessionResponse.ok) {
       const result = await sessionResponse.json().catch(() => ({})) as { error?: string };
       if (sessionResponse.status === 403 && result.error === "Verify your email address before signing in to the Academy.") {
+        if (!user) throw new Error(result.error ?? "Verify your email before signing in.");
         await sendEmailVerification(user);
         setVerificationPending(true);
         setNotice(`A verification email has been sent to ${user.email ?? "your account email"}. Open the link in that email, then return here and select “I’ve verified my email”.`);
@@ -79,14 +78,30 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
     router.refresh();
   }
 
-  async function handleEmail(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setBusy(true); setError(""); setNotice("");
+  async function performEmailLogin() {
+    setBusy(true); setError(""); setNotice("");
     try {
-      const { auth } = getFirebaseClient();
-      const credential = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
-      await completeLogin(credential.user);
+      const response = await fetch("/api/auth/password", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      });
+      const result = await response.json() as { idToken?: string; email?: string; emailVerificationRequired?: boolean; error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Sign-in failed. Please try again.");
+      if (result.emailVerificationRequired) {
+        setVerificationPending(true);
+        setNotice(`A verification email has been sent to ${result.email ?? email}. Open the link, then return here and select “I’ve verified my email”.`);
+        return;
+      }
+      if (!result.idToken) throw new Error("The sign-in service returned an incomplete response.");
+      await completeLogin(result.idToken);
     } catch (cause) { setError(authErrorMessage(cause)); }
     finally { setBusy(false); }
+  }
+
+  async function handleEmail(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await performEmailLogin();
   }
 
   async function handleGoogle() {
@@ -94,48 +109,17 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
     try {
       const { auth } = getFirebaseClient();
       const credential = await signInWithPopup(auth, new GoogleAuthProvider());
-      await completeLogin(credential.user);
+      await completeLogin(await credential.user.getIdToken(true), credential.user);
     } catch (cause) { setError(authErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
   async function handleResendVerification() {
-    setError(""); setNotice("");
-    setBusy(true);
-    try {
-      const { auth } = getFirebaseClient();
-      const user = auth.currentUser;
-      if (!user) {
-        setError("Your sign-in session has expired. Sign in again to request a verification email.");
-        setVerificationPending(false);
-        return;
-      }
-      await sendEmailVerification(user);
-      setVerificationPending(true);
-      setNotice(`A new verification email has been sent to ${user.email ?? "your account email"}. Check your inbox and spam folder.`);
-    } catch (cause) { setError(authErrorMessage(cause)); }
-    finally { setBusy(false); }
+    await performEmailLogin();
   }
 
   async function handleVerificationCheck() {
-    setError(""); setNotice("");
-    setBusy(true);
-    try {
-      const { auth } = getFirebaseClient();
-      const user = auth.currentUser;
-      if (!user) {
-        setVerificationPending(false);
-        setError("Your sign-in session has expired. Sign in again after verifying your email.");
-        return;
-      }
-      await reload(user);
-      if (!user.emailVerified) {
-        setNotice("Firebase has not confirmed the verification yet. Open the latest email link, then try again.");
-        return;
-      }
-      await completeLogin(user);
-    } catch (cause) { setError(authErrorMessage(cause)); }
-    finally { setBusy(false); }
+    await performEmailLogin();
   }
 
   async function handlePasswordReset() {
