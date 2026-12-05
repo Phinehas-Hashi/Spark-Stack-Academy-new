@@ -46,6 +46,11 @@ export default function SignupPage() {
       } catch (signInError) {
         const signInCode=(signInError as {code?:string})?.code;
         if(!["auth/invalid-credential","auth/user-not-found","auth/wrong-password"].includes(signInCode??"")) throw signInError;
+        const availabilityResponse=await fetch("/api/public/portal-availability",{cache:"no-store"});
+        if(!availabilityResponse.ok) throw new Error("Registration is temporarily unavailable. Please try again.");
+        const availability=await availabilityResponse.json() as {studentRegistration?:boolean;instructorApplications?:boolean};
+        const registrationOpen=role==="student"?availability.studentRegistration:availability.instructorApplications;
+        if(registrationOpen!==true) throw new Error(role==="student"?"Student registration is temporarily closed.":"Instructor applications are temporarily closed.");
         if(strength<4) throw new Error("Choose a stronger password using all four requirements.");
         try {
           credential=await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
