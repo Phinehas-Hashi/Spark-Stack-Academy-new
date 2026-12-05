@@ -11,7 +11,14 @@ export type FounderSecuritySettings = {
   adminInvitationHours: number;
 };
 
-const defaults = FOUNDER_CONFIG_DEFAULTS.security as FounderSecuritySettings;
+const defaults: FounderSecuritySettings = {
+  sessionHours: Number(FOUNDER_CONFIG_DEFAULTS.security.sessionHours),
+  maxLoginAttempts: Number(FOUNDER_CONFIG_DEFAULTS.security.maxLoginAttempts),
+  lockoutMinutes: Number(FOUNDER_CONFIG_DEFAULTS.security.lockoutMinutes),
+  requireVerifiedEmail: Boolean(FOUNDER_CONFIG_DEFAULTS.security.requireVerifiedEmail),
+  notifyPrivilegedChanges: Boolean(FOUNDER_CONFIG_DEFAULTS.security.notifyPrivilegedChanges),
+  adminInvitationHours: Number(FOUNDER_CONFIG_DEFAULTS.security.adminInvitationHours),
+};
 
 function boundedInteger(value: unknown, fallback: number, min: number, max: number) {
   return typeof value === "number" && Number.isInteger(value) && value >= min && value <= max
