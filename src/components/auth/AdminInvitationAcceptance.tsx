@@ -8,6 +8,7 @@ import {
   signInWithEmailAndPassword,
   updateProfile,
   reload,
+  type User,
 } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 

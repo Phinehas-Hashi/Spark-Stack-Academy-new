@@ -59,7 +59,9 @@ export async function GET(){
    firebase:!!(process.env.FIREBASE_ADMIN_PROJECT_ID&&process.env.FIREBASE_ADMIN_CLIENT_EMAIL&&process.env.FIREBASE_ADMIN_PRIVATE_KEY),
    email:!!(process.env.RESEND_API_KEY||process.env.SENDGRID_API_KEY),
    sms:!!(process.env.TWILIO_ACCOUNT_SID&&process.env.TWILIO_AUTH_TOKEN),
-   mpesa:!!(process.env.MPESA_CONSUMER_KEY&&process.env.MPESA_CONSUMER_SECRET)
+   mpesa:!!(process.env.MPESA_CONSUMER_KEY&&process.env.MPESA_CONSUMER_SECRET),
+   sparkAiDeploymentGate:process.env.SPARK_AI_ENABLED==="true",
+   aiGatewayAuth:!!(process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN)
   };
   return NextResponse.json({configuration,history:history.data??[],snapshots:snapshots.data??[],requests:requests.data??[],environment:env,founderId:profile.id});
  }catch(error){return fail(error);}

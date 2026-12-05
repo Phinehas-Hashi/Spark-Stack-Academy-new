@@ -8,7 +8,7 @@ import { useState, type ReactNode } from "react";
 import {
   Activity, Award, Bell, BookOpen, CalendarDays, ChevronRight,
   CircleHelp, Compass, CreditCard, GraduationCap, LayoutDashboard,
-  Menu, MessageSquare, Search, Settings, ShieldCheck,
+  Menu, MessageSquare, Search, Settings, ShieldCheck, Sparkles,
   Trophy, UserRound, X, ClipboardList, type LucideIcon,
 } from "lucide-react";
 
@@ -20,6 +20,7 @@ const groups: { label: string; items: [string, string, LucideIcon][] }[] = [
     ["Learning progress", "/student/learning-progress", Activity],
   ]},
   { label: "Study tools", items: [
+    ["Spark AI Tutor", "/student/spark-ai", Sparkles],
     ["Assignments", "/student/assignments", ClipboardList],
     ["Quizzes", "/student/quizzes", GraduationCap],
     ["Certificates", "/student/certificates", Award],
