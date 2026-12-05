@@ -28,7 +28,7 @@ export default async function CoursePlayerPage({
       .select("id,module_id,title,position,content_type,content,is_preview")
       .eq("course_id", courseId)
       .order("position"),
-    db.from("course_progress").select("lesson_id,completed").eq("enrollment_id", enrollment.id),
+    db.from("course_progress").select("lesson_id,completed,last_position_seconds").eq("enrollment_id", enrollment.id),
   ]);
 
   if (!course) notFound();
@@ -51,6 +51,7 @@ export default async function CoursePlayerPage({
   const completedLessonIds = (progress ?? [])
     .filter((item) => item.completed)
     .map((item) => item.lesson_id);
+  const lessonPositions = Object.fromEntries((progress ?? []).map((item) => [item.lesson_id, item.last_position_seconds ?? 0]));
 
   return (
     <SparkLearningStudio
@@ -60,6 +61,7 @@ export default async function CoursePlayerPage({
       lessons={safeLessons}
       completedLessonIds={completedLessonIds}
       initialLessonId={lessonId}
+      lessonPositions={lessonPositions}
     />
   );
 }
