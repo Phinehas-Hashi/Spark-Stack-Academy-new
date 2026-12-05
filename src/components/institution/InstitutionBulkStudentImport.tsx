@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ChangeEvent } from "react";
+import { useRouter } from "next/navigation";
 
 type PreviewRow = { email: string; line: number; issue?: string };
 type ImportResult = { email: string; status: "linked" | "already_member" | "not_found" | "not_student" | "inactive" | "invalid" | "error"; message: string };
@@ -40,6 +41,7 @@ function downloadTemplate() {
 }
 
 export default function InstitutionBulkStudentImport({ institutionId }: { institutionId: string }) {
+  const router = useRouter();
   const [rows, setRows] = useState<PreviewRow[]>([]);
   const [fileName, setFileName] = useState("");
   const [error, setError] = useState("");
@@ -103,6 +105,7 @@ export default function InstitutionBulkStudentImport({ institutionId }: { instit
         setResults([...collected]);
       }
       setProgress("Import completed.");
+      router.refresh();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The import stopped unexpectedly. Review the results before retrying.");
       setProgress("Import stopped. Successfully processed rows are shown below.");
