@@ -56,7 +56,7 @@ export default async function FounderMarketplacePage() {
         <Link href="/founder/marketplace-products" className="group rounded-xl border border-[#e9e5dc] bg-white p-5 transition hover:border-[#c9a45c] hover:shadow-sm">
           <p className="text-[9px] font-extrabold uppercase tracking-[.18em] text-[#987638]">Catalogue operations</p>
           <h2 className="mt-2 text-base font-semibold text-[#292820]">Product management <span className="float-right text-[#b18c4e] transition group-hover:translate-x-1">→</span></h2>
-          <p className="mt-2 text-xs leading-5 text-[#77736b]">Manage approved digital learning resources and creator products. This destination is being built as a separate product workflow.</p>
+          <p className="mt-2 text-xs leading-5 text-[#77736b]">Manage downloadable workbooks, study guides, templates and other approved learning resources.</p>
         </Link>
         <Link href="/founder/platform-settings" className="group rounded-xl border border-[#e9e5dc] bg-white p-5 transition hover:border-[#c9a45c] hover:shadow-sm">
           <p className="text-[9px] font-extrabold uppercase tracking-[.18em] text-[#987638]">Platform configuration</p>
