@@ -193,7 +193,7 @@ No provider is selected by this document. Do not embed a provider-specific assum
 - Server route reads Founder policy before each generation. Deployment flag and Founder policy must both permit access.
 - `ai_usage_events` stores generation IDs, model/provider, token counts, latency, cost and outcome only. It never stores prompts or response text.
 - `reserve_spark_ai_request` uses PostgreSQL advisory transaction locks to atomically enforce per-learner request quotas and global daily/monthly cost ceilings before a Gateway call.
-- The Gateway generation lookup is used to reconcile actual cost. Unpriced/interrupted generations block further model calls until reconciled; a protected 15-minute cron attempts reconciliation.
+- The Gateway generation lookup is used to reconcile actual cost. Unpriced/interrupted generations block further model calls until reconciled; a protected daily cron at 02:15 UTC attempts reconciliation.
 - Usage dashboard shows aggregate spend and operational metadata, not student conversation content.
 - The usage table and reservation function are in the existing conversation migration file. That migration remains unapplied; all related runtime features must remain disabled until it is reviewed and applied.
 - Founder controls do not activate the feature by themselves: deployment gate, model credential, successful model benchmark, migration, usage ledger and tests are independent release gates.
