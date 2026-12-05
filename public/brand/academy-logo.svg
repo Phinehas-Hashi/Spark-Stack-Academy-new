@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 150" role="img" aria-labelledby="title desc">
+<title id="title">Spark Stack Academy</title><desc id="desc">Spark Stack Academy logo: golden learning portal framing Africa, with the Academy wordmark.</desc>
+<defs><linearGradient id="gold" x1="20" y1="10" x2="130" y2="130" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF0C7"/><stop offset=".48" stop-color="#D6B779"/><stop offset="1" stop-color="#8E6936"/></linearGradient></defs>
+<rect x="3" y="3" width="144" height="144" rx="28" fill="#090F1B" stroke="#D6B779" stroke-opacity=".55"/>
+<path d="M34 111V66c0-24 17-42 41-42s41 18 41 42v45" fill="none" stroke="url(#gold)" stroke-width="5" stroke-linecap="round"/>
+<path d="M75 43l7 6 9-2 2 9 7 6-5 8-1 9-9 2-6 8-7-5-9-1-2-9-6-7 5-8 1-9 9-2 6-8Z" fill="#D6B779" fill-opacity=".15" stroke="#E9CB8E"/>
+<path d="M76 48c-4 2-7 5-6 9l-4 5 3 7-3 7 5 7 6 5 4-6 6-3 1-7 6-5-2-7-7-5-2-7Z" fill="url(#gold)"/>
+<path d="M48 114h54M55 122h40M63 130h24" stroke="url(#gold)" stroke-width="3" stroke-linecap="round"/>
+<text x="178" y="73" fill="#17202A" font-family="Arial,sans-serif" font-size="43" font-weight="700" letter-spacing="2">SPARK STACK</text>
+<text x="180" y="112" fill="#A17B3E" font-family="Arial,sans-serif" font-size="26" font-weight="700" letter-spacing="9">ACADEMY</text>
+<path d="M180 126h350" stroke="#D6B779" stroke-width="1"/>
+</svg>
