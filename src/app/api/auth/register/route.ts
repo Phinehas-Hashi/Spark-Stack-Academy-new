@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyFirebaseIdToken } from "@/lib/firebase/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { getFounderPortalSetting } from "@/lib/founder/portal-settings";
 export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
  try {
@@ -9,6 +10,19 @@ export async function POST(request: NextRequest) {
   const fullName=body.fullName.trim().replace(/\s+/g," "),role=body.role,country=typeof body.country==="string"?body.country.trim():"",region=typeof body.region==="string"?body.region.trim().replace(/\s+/g," "):"",expertise=typeof body.expertise==="string"?body.expertise.trim().replace(/\s+/g," "):"";
   if(fullName.length<2||fullName.length>100)return NextResponse.json({error:"Enter a valid full name."},{status:400});
   if(role!=="student"&&role!=="instructor"&&role!=="institution_owner")return NextResponse.json({error:"Choose Student, Instructor or Institution Owner."},{status:400});
+  const registrationSetting = role === "student" ? "studentRegistrationEnabled"
+    : role === "instructor" ? "instructorApplicationsEnabled" : "institutionApplicationsEnabled";
+  try {
+   if (!(await getFounderPortalSetting(registrationSetting))) {
+    const message = role === "student" ? "Student registration is temporarily closed."
+      : role === "instructor" ? "Instructor applications are temporarily closed."
+      : "Institution applications are temporarily closed.";
+    return NextResponse.json({ error: message }, { status: 403 });
+   }
+  } catch (settingError) {
+   console.error("Founder registration policy lookup failed:", settingError instanceof Error ? settingError.message : "Unknown error");
+   return NextResponse.json({ error: "Registration is temporarily unavailable. Please try again." }, { status: 503 });
+  }
   if(!country||country.length>80||region.length<2||region.length>100)return NextResponse.json({error:"A valid country and region are required."},{status:400});
   if(role==="instructor"&&(expertise.length<2||expertise.length>120))return NextResponse.json({error:"Instructor area of expertise is required."},{status:400});
   if(body.acceptedTerms!==true||body.acceptedPrivacy!==true)return NextResponse.json({error:"You must accept the Terms and Conditions and Privacy Policy."},{status:400});
