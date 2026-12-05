@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     await requireAcademyUser(["student"]);
     const slug = new URL(request.url).searchParams.get("slug");
     const db = createSupabaseAdminClient();
-    let query = db.from("digital_products")
+    const query = db.from("digital_products")
       .select("id,title,slug,description,category,price_kes,currency,file_mime_type,file_size_bytes,published_at")
       .eq("status", "published");
     if (slug) {
