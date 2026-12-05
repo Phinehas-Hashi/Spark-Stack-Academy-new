@@ -148,8 +148,7 @@ begin
   select key_hash
     into v_key_hash
     from public.auth_login_attempt_reservations
-   where attempt_id = p_attempt_id
-   for update;
+   where attempt_id = p_attempt_id;
 
   if not found then
     return pg_catalog.jsonb_build_object('status', 'reservation_missing');
@@ -161,7 +160,11 @@ begin
    where key_hash = v_key_hash
    for update;
 
-  delete from public.auth_login_attempt_reservations where attempt_id = p_attempt_id;
+  delete from public.auth_login_attempt_reservations
+   where attempt_id = p_attempt_id;
+  if not found then
+    return pg_catalog.jsonb_build_object('status', 'reservation_missing');
+  end if;
 
   if p_outcome = 'success' then
     delete from public.auth_login_attempt_reservations where key_hash = v_key_hash;
