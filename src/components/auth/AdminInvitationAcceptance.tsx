@@ -9,6 +9,7 @@ import {
   updateProfile,
   reload,
 } from "firebase/auth";
+import type { User } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
 const countries = ["Kenya","Uganda","Tanzania","Rwanda","Burundi","South Sudan","Ethiopia","Somalia","Nigeria","Ghana","South Africa","United States","United Kingdom","Canada","India","Other"];
@@ -39,7 +40,7 @@ export function AdminInvitationAcceptance({ token, emailVerifiedReturn }: { toke
   const checks=useMemo(()=>[
     password.length>=10,
     /[A-Z]/.test(password)&&/[a-z]/.test(password),
-    /\d/.test(password),
+    /\\d/.test(password),
     /[^A-Za-z0-9]/.test(password),
   ],[password]);
   const field="mt-2 h-12 w-full rounded-xl border border-[#ded8cb] bg-white px-4 text-sm text-[#24211b] outline-none focus:border-[#b8914d] focus:ring-2 focus:ring-[#c9a45c]/15";
@@ -66,9 +67,9 @@ export function AdminInvitationAcceptance({ token, emailVerifiedReturn }: { toke
   async function handleSetup(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setBusy(true);setError("");setNotice("");
     try{
-      const cleanName=fullName.trim().replace(/\s+/g," "),cleanEmail=email.trim().toLowerCase(),cleanRegion=region.trim().replace(/\s+/g," ");
+      const cleanName=fullName.trim().replace(/\\s+/g," "),cleanEmail=email.trim().toLowerCase(),cleanRegion=region.trim().replace(/\\s+/g," ");
       if(cleanName.length<2||cleanName.length>100)throw new Error("Enter your full name.");
-      if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail))throw new Error("Enter a valid invited email address.");
+      if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(cleanEmail))throw new Error("Enter a valid invited email address.");
       if(password.length<10||checks.some(ok=>!ok))throw new Error("Use at least 10 characters with uppercase, lowercase, a number and a symbol.");
       if(cleanRegion.length<2)throw new Error("Enter your region, county or state.");
       if(!acceptedTerms||!acceptedPrivacy)throw new Error("Accept the Terms and Conditions and Privacy Policy to continue.");
