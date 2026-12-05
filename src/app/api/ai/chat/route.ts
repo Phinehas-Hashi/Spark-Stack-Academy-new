@@ -233,7 +233,9 @@ export async function POST(request: Request) {
             const payload = buffer.slice(5).trim();
             if (payload && payload !== "[DONE]") {
               try {
-                const event = JSON.parse(payload) as { choices?: { delta?: { content?: string } }[] };
+                const event = JSON.parse(payload) as { id?: string; usage?: { prompt_tokens?: number; completion_tokens?: number }; choices?: { delta?: { content?: string } }[] };
+                if (typeof event.id === "string" && event.id.startsWith("gen_")) generationId = event.id;
+                if (event.usage) { streamedInputTokens = Number(event.usage.prompt_tokens ?? streamedInputTokens); streamedOutputTokens = Number(event.usage.completion_tokens ?? streamedOutputTokens); }
                 const delta = event.choices?.[0]?.delta?.content;
                 if (typeof delta === "string" && delta) { answerText += delta; controller.enqueue(sse({ type: "delta", text: delta })); }
               } catch { /* Ignore an incomplete final frame. */ }
