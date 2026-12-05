@@ -209,3 +209,26 @@ Do not persist raw webhook bodies unless a documented incident/debug requirement
 - Whether live chat retention follows existing message policy or a separate shorter policy.
 
 The first conversation SQL migration is tracked in the feature branch but has not been applied to the Supabase project. No Spark Live SQL has been generated or applied.
+
+
+## Founder AI governance and usage metering (migration committed, not applied)
+
+### `ai_usage_events`
+
+- `id uuid primary key`
+- `profile_id uuid null references profiles(id) on delete set null`
+- `generation_id text unique null`
+- `model_id text not null`, `provider_name text null`
+- `input_tokens bigint not null default 0`, `output_tokens bigint not null default 0`
+- `estimated_cost_usd numeric(18,10) null`
+- `outcome text`: started, completed, completed_unpriced, failed, interrupted
+- `latency_ms integer null`, `created_at timestamptz not null`
+- Indexes support profile/time and global time/cost reporting.
+- RLS enabled; direct public/anon/authenticated privileges revoked; service_role only.
+- No prompts, response text, lesson content or secrets are stored.
+
+### Atomic reservation function
+
+`public.reserve_spark_ai_request(...)` is SECURITY INVOKER, uses an empty search_path, verifies the service_role JWT claim, obtains a global budget advisory lock and a learner quota lock, checks per-minute/daily request limits and daily/monthly USD ceilings, and inserts a `started` usage event. Execute is revoked from public/anon/authenticated and granted to service_role only. The app must fail closed when this RPC or its ledger is unavailable.
+
+Founder policy is stored as the `spark_ai` section in the existing `founder_configuration` table. Defaults are disabled, emergency stop engaged, student access disabled, and conservative request/spend ceilings. Configuration changes use the existing audited Founder settings RPC/history.
