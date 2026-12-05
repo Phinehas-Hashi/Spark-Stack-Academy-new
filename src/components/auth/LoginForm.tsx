@@ -4,9 +4,12 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   GoogleAuthProvider,
+  reload,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
+  type User,
 } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
@@ -34,10 +37,18 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
   const [showReset, setShowReset] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [verificationPending, setVerificationPending] = useState(false);
   const [busy, setBusy] = useState(false);
   const router = useRouter();
 
-  async function completeLogin(user: { getIdToken: () => Promise<string> }) {
+  async function completeLogin(user: User) {
+    if (!user.emailVerified) {
+      await sendEmailVerification(user);
+      setVerificationPending(true);
+      setNotice(`A verification email has been sent to ${user.email ?? "your account email"}. Open the link in that email, then return here and select “I’ve verified my email”.`);
+      return;
+    }
+    setVerificationPending(false);
     const token = await user.getIdToken();
     if (privateAccess) {
       const bootstrap = await fetch("/api/auth/bootstrap-founder", {
@@ -84,6 +95,45 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
       const { auth } = getFirebaseClient();
       const credential = await signInWithPopup(auth, new GoogleAuthProvider());
       await completeLogin(credential.user);
+    } catch (cause) { setError(authErrorMessage(cause)); }
+    finally { setBusy(false); }
+  }
+
+  async function handleResendVerification() {
+    setError(""); setNotice("");
+    setBusy(true);
+    try {
+      const { auth } = getFirebaseClient();
+      const user = auth.currentUser;
+      if (!user) {
+        setError("Your sign-in session has expired. Sign in again to request a verification email.");
+        setVerificationPending(false);
+        return;
+      }
+      await sendEmailVerification(user);
+      setVerificationPending(true);
+      setNotice(`A new verification email has been sent to ${user.email ?? "your account email"}. Check your inbox and spam folder.`);
+    } catch (cause) { setError(authErrorMessage(cause)); }
+    finally { setBusy(false); }
+  }
+
+  async function handleVerificationCheck() {
+    setError(""); setNotice("");
+    setBusy(true);
+    try {
+      const { auth } = getFirebaseClient();
+      const user = auth.currentUser;
+      if (!user) {
+        setVerificationPending(false);
+        setError("Your sign-in session has expired. Sign in again after verifying your email.");
+        return;
+      }
+      await reload(user);
+      if (!user.emailVerified) {
+        setNotice("Firebase has not confirmed the verification yet. Open the latest email link, then try again.");
+        return;
+      }
+      await completeLogin(user);
     } catch (cause) { setError(authErrorMessage(cause)); }
     finally { setBusy(false); }
   }
@@ -155,6 +205,22 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
         <svg aria-hidden="true" viewBox="0 0 24 24" className="h-4 w-4"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.27-4.75 3.27-8.1Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.65l-3.57-2.77c-.99.66-2.25 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.15v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.84 14.11A6.6 6.6 0 0 1 5.5 12c0-.73.13-1.44.34-2.11V7.05H2.15A11 11 0 0 0 1 12c0 1.78.43 3.45 1.15 4.95l3.69-2.84Z"/><path fill="#EA4335" d="M12 5.36c1.62 0 3.06.56 4.21 1.64l3.15-3.15A10.53 10.53 0 0 0 12 1a11 11 0 0 0-9.85 6.05l3.69 2.84c.87-2.6 3.3-4.53 6.16-4.53Z"/></svg>
         Continue with Google
       </button>
+      {verificationPending && (
+        <div className="space-y-3 rounded-xl border border-[#e8dfcc] bg-[#fbf8f1] p-4">
+          <p className="text-sm font-bold text-[#28251f]">Verify your email to continue</p>
+          <p className="text-xs leading-5 text-[#777064]">The Academy will keep this sign-in on hold until Firebase confirms your email address.</p>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <button type="button" disabled={busy} onClick={handleResendVerification}
+              className="min-h-10 rounded-lg border border-[#c9a45c] px-4 text-xs font-bold text-[#765a2c] hover:bg-[#f3eee3] disabled:opacity-60">
+              {busy ? "Please wait…" : "Resend verification email"}
+            </button>
+            <button type="button" disabled={busy} onClick={handleVerificationCheck}
+              className="min-h-10 rounded-lg bg-[#211f1a] px-4 text-xs font-bold text-white hover:bg-black disabled:opacity-60">
+              I’ve verified my email
+            </button>
+          </div>
+        </div>
+      )}
       {notice && <p role="status" className="rounded-xl border border-[#d8e5d4] bg-[#f3f8f1] p-3 text-xs leading-5 text-[#45623e]">{notice}</p>}
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-700">{error}</p>}
     </div>
