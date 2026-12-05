@@ -6,6 +6,7 @@ import {
   recordLoginFailure,
 } from "@/lib/auth/login-attempts";
 import { getFounderSecuritySettings } from "@/lib/founder/security-settings";
+import { createFirebaseCustomToken, verifyFirebaseIdToken } from "@/lib/firebase/admin";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -117,8 +118,10 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const identity = await verifyFirebaseIdToken(result.idToken);
+    const customToken = await createFirebaseCustomToken(identity.uid);
     return NextResponse.json(
-      { idToken: result.idToken, email: result.email ?? email },
+      { customToken, email: result.email ?? email },
       { status: 200, headers: { "Cache-Control": "no-store" } },
     );
   } catch (error) {
