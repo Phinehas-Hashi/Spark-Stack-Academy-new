@@ -85,7 +85,7 @@ export async function POST(request: Request) {
 
   const db = createSupabaseAdminClient();
 
-  const { data, error } = await db.rpc("process_mpesa_stk_callback", {
+  const callbackArgs = {
     p_checkout_request_id: callback.CheckoutRequestID,
     p_result_code: resultCode,
     p_result_desc: callback.ResultDesc || "",
@@ -99,7 +99,30 @@ export async function POST(request: Request) {
         ? null
         : String(metadata.PhoneNumber),
     p_payload: payload,
-  });
+  };
+
+  // Digital products use their own entitlement and ledger settlement path.
+  // All existing course, membership, assessment, certificate and institution
+  // settlement continues through the established callback function.
+  const { data: digitalResult, error: digitalError } = await db.rpc(
+    "process_mpesa_digital_product_callback",
+    callbackArgs
+  );
+  // Until the new entitlement migration is applied, preserve the existing
+  // callback path for all payment types. PostgREST reports a missing RPC as
+  // PGRST202; other errors must fail closed rather than bypass settlement.
+  if (digitalError && digitalError.code !== "PGRST202" && digitalError.code !== "42883") {
+    console.error("Digital product callback settlement failed", digitalError.message);
+    return NextResponse.json(
+      { ResultCode: 1, ResultDesc: "Settlement processing failed" },
+      { status: 500 }
+    );
+  }
+
+  const isDigitalProduct = !digitalError && digitalResult?.status !== "not_found";
+  const { data, error } = isDigitalProduct
+    ? { data: digitalResult, error: null }
+    : await db.rpc("process_mpesa_stk_callback", callbackArgs);
 
   if (error) {
     console.error("M-Pesa callback settlement failed", error.message);

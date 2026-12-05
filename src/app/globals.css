@@ -66,3 +66,70 @@
 @keyframes ssa-closing-light{0%{opacity:1}65%{opacity:.45}100%{opacity:.18}}
 @keyframes ssa-closing-message{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.ssa-closing-door,.ssa-closing-content,.ssa-closing-ceremony,.ssa-closing-glow{animation:none!important}.ssa-closing-content{opacity:1}}
+
+
+/* Print-ready Academy documents */
+@page ssa-receipt { size: A4 portrait; margin: 12mm; }
+@page ssa-certificate { size: A4 landscape; margin: 10mm; }
+
+@media print {
+  html, body { min-height: 0 !important; background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .ssa-print-page, .ssa-print-page * { visibility: visible !important; }
+  .ssa-print-page {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  .ssa-print-receipt { page: ssa-receipt; }
+  .ssa-print-certificate { page: ssa-certificate; }
+  .ssa-print-document, .ssa-certificate-document {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .ssa-print-receipt .ssa-print-document { padding: 10mm !important; }
+  .ssa-certificate-document { min-height: 175mm !important; padding: 10mm 14mm !important; }
+  a { color: inherit !important; text-decoration: none !important; }
+}
+
+
+/* High-contrast text for dark action surfaces used across the portals.
+   This prevents inherited dark text utilities from disappearing on charcoal buttons. */
+:where(button,a)[class*="bg-[#101114]"],
+:where(button,a)[class*="bg-[#11130f]"],
+:where(button,a)[class*="bg-[#151614]"],
+:where(button,a)[class*="bg-[#191916]"],
+:where(button,a)[class*="bg-[#191a1b]"],
+:where(button,a)[class*="bg-[#1a1b18]"],
+:where(button,a)[class*="bg-[#1b1b18]"],
+:where(button,a)[class*="bg-[#1b1d18]"],
+:where(button,a)[class*="bg-[#24251f]"],
+:where(button,a)[class*="bg-[#25251b]"],
+:where(button,a)[class*="bg-[#292a24]"],
+:where(button,a)[class*="bg-[#2b281f]"],
+:where(button,a)[class*="bg-[#333326]"],
+:where(button,a)[class*="bg-[#393a32]"] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+}
+:where(button,a)[class*="bg-[#d7b66f]"],
+:where(button,a)[class*="bg-[#dfc27f]"],
+:where(button,a)[class*="bg-[#e2c783]"] {
+  color: #211b10 !important;
+  -webkit-text-fill-color: #211b10;
+}
+:where(button,a):disabled,
+:where(button,a)[aria-disabled="true"] {
+  cursor: not-allowed;
+}

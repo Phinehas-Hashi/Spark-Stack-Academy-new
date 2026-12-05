@@ -12,6 +12,7 @@ const links = [
   {href:"/founder/payments",label:"Payments",detail:"Inspect individual transactions and provider receipts"},
   {href:"/founder/revenue",label:"Revenue intelligence",detail:"Review ledger entries and settlement balances"},
   {href:"/founder/marketplace-products",label:"Digital products",detail:"Manage downloadable learning resources"},
+  {href:"/founder/digital-product-sales",label:"Digital product sales",detail:"Review verified purchases, free claims and digital entitlements"},
 ];
 
 export default async function FounderMonetizationPage() {
