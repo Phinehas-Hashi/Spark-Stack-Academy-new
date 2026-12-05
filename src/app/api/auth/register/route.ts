@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifyFirebaseIdToken } from "@/lib/firebase/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { getFounderPortalSetting } from "@/lib/founder/portal-settings";
 export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
  try {
@@ -18,6 +19,19 @@ export async function POST(request: NextRequest) {
   const db=createSupabaseAdminClient();const{data:existing,error:lookupError}=await db.from("profiles").select("id,role,account_status").eq("firebase_uid",identity.uid).maybeSingle();
   if(lookupError){console.error("Registration profile lookup failed:",lookupError.message);return NextResponse.json({error:"We could not verify your Academy profile. Please try again."},{status:503});}
   if(existing){if(existing.role!==role)return NextResponse.json({error:"An Academy profile already exists with a different account type. Please sign in instead."},{status:409});if(existing.account_status!=="active")return NextResponse.json({error:existing.role==="instructor"&&existing.account_status==="pending"?"Your instructor application is awaiting Academy review.":"This Academy account is not active. Contact support."},{status:403});return NextResponse.json({ok:true,role:existing.role,accountStatus:existing.account_status,recovered:true},{status:200});}
+  const registrationSetting = role === "student" ? "studentRegistrationEnabled"
+    : role === "instructor" ? "instructorApplicationsEnabled" : "institutionApplicationsEnabled";
+  try {
+   if (!(await getFounderPortalSetting(registrationSetting))) {
+    const message = role === "student" ? "Student registration is temporarily closed."
+      : role === "instructor" ? "Instructor applications are temporarily closed."
+      : "Institution applications are temporarily closed.";
+    return NextResponse.json({ error: message }, { status: 403 });
+   }
+  } catch (settingError) {
+   console.error("Founder registration policy lookup failed:", settingError instanceof Error ? settingError.message : "Unknown error");
+   return NextResponse.json({ error: "Registration is temporarily unavailable. Please try again." }, { status: 503 });
+  }
   const accountStatus=role==="instructor"?"pending":"active";
   const{error:insertError}=await db.from("profiles").insert({firebase_uid:identity.uid,email,full_name:fullName,role,account_status:accountStatus,country,region,instructor_expertise:role==="instructor"?expertise:null,location_locked_at:new Date().toISOString(),terms_accepted_at:new Date().toISOString(),privacy_accepted_at:new Date().toISOString()});
   if(insertError){console.error("Registration profile creation failed:",insertError.message);return NextResponse.json({error:"Your Academy profile could not be created. Please try again."},{status:503});}

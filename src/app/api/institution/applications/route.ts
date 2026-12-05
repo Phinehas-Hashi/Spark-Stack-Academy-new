@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { getFounderPortalSetting } from "@/lib/founder/portal-settings";
 
 export const runtime = "nodejs";
 const bucket = "institution-applications";
@@ -25,6 +26,9 @@ export async function POST(request: Request) {
   const uploadedPaths: string[] = [];
   try {
     const { profile } = await requireAcademyUser(["institution_owner"]);
+    if (!(await getFounderPortalSetting("institutionApplicationsEnabled"))) {
+      return NextResponse.json({ error: "Institution applications are temporarily closed." }, { status: 403 });
+    }
     const form = await request.formData();
     const name = clean(form.get("name"), 140);
     const legalName = clean(form.get("legalName"), 180);
