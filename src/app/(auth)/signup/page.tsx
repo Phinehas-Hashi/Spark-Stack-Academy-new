@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile, type UserCredential } from "firebase/auth";
+import { createUserWithEmailAndPassword, signInWithCustomToken, updateProfile } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
 type AccountRole = "student" | "instructor";
@@ -40,12 +40,16 @@ export default function SignupPage() {
       if(!country||cleanRegion.length<2)throw new Error("Select your country and enter your region, county or state.");
       if(!acceptedTerms||!acceptedPrivacy)throw new Error("You must accept the Terms and Conditions and Privacy Policy.");
       const {auth}=getFirebaseClient();
-      let credential:UserCredential;
-      try {
-        credential=await signInWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
-      } catch (signInError) {
-        const signInCode=(signInError as {code?:string})?.code;
-        if(!["auth/invalid-credential","auth/user-not-found","auth/wrong-password"].includes(signInCode??"")) throw signInError;
+      let idToken:string;
+      const passwordLogin=await fetch("/api/auth/password",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim().toLowerCase(),password})});
+      const passwordResult=await passwordLogin.json() as {customToken?:string;emailVerificationRequired?:boolean;error?:string};
+      if(passwordLogin.ok){
+        if(passwordResult.emailVerificationRequired) throw new Error("This account exists but its email is not verified. Sign in and complete email verification before continuing.");
+        if(!passwordResult.customToken) throw new Error("The sign-in service returned an incomplete response.");
+        const credential=await signInWithCustomToken(auth,passwordResult.customToken);
+        await updateProfile(credential.user,{displayName:cleanName});
+        idToken=await credential.user.getIdToken(true);
+      }else if(passwordLogin.status===401){
         const availabilityResponse=await fetch("/api/public/portal-availability",{cache:"no-store"});
         if(!availabilityResponse.ok) throw new Error("Registration is temporarily unavailable. Please try again.");
         const availability=await availabilityResponse.json() as {studentRegistration?:boolean;instructorApplications?:boolean};
@@ -53,14 +57,16 @@ export default function SignupPage() {
         if(registrationOpen!==true) throw new Error(role==="student"?"Student registration is temporarily closed.":"Instructor applications are temporarily closed.");
         if(strength<4) throw new Error("Choose a stronger password using all four requirements.");
         try {
-          credential=await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
-        } catch (createError) {
+          const credential=await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
+          await updateProfile(credential.user,{displayName:cleanName});
+          idToken=await credential.user.getIdToken();
+        } catch(createError) {
           if((createError as {code?:string})?.code==="auth/email-already-in-use") throw new Error("This email already has an account. The password entered was not accepted.");
           throw createError;
         }
+      }else{
+        throw new Error(passwordResult.error??"Sign-in or registration is temporarily unavailable. Please try again.");
       }
-      await updateProfile(credential.user,{displayName:cleanName});
-      const idToken=await credential.user.getIdToken();
       const registration=await fetch("/api/auth/register",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken,fullName:cleanName,role,expertise:role==="instructor"?cleanExpertise:null,country,region:cleanRegion,acceptedTerms,acceptedPrivacy})});
       const result=await registration.json() as {error?:string;role?:AccountRole;accountStatus?:string};
       if(!registration.ok)throw new Error(result.error??"We could not create your Academy profile.");

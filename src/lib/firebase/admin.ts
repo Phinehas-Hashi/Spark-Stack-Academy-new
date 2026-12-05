@@ -18,6 +18,11 @@ export async function verifyFirebaseIdToken(token: string) {
   return getAuth(getAdminApp()).verifyIdToken(token, true);
 }
 
+export async function createFirebaseCustomToken(uid: string) {
+  if (!uid) throw new Error("Missing Firebase user ID.");
+  return getAuth(getAdminApp()).createCustomToken(uid);
+}
+
 export async function createFirebaseSessionCookie(idToken: string, expiresIn: number) {
   return getAuth(getAdminApp()).createSessionCookie(idToken, { expiresIn });
 }
