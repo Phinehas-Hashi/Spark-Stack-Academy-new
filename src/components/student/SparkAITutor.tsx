@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, LoaderCircle, Send, Sparkles, Square, X } from "lucide-react";
+import { BookOpen, Send, Sparkles, Square, X } from "lucide-react";
 
 type Course = { id: string; title: string };
 type Source = { number: number; id: string; title: string };
