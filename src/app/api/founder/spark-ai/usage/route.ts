@@ -15,7 +15,7 @@ export async function GET() {
       .select("id,profile_id,model_id,provider_name,input_tokens,output_tokens,estimated_cost_usd,outcome,latency_ms,created_at", { count: "exact" })
       .gte("created_at", since)
       .order("created_at", { ascending: false })
-      .limit(1000);
+      .limit(10000);
     if (error) throw error;
     if ((count ?? 0) > 10000) return NextResponse.json({ error: "Usage history exceeds the dashboard query window. Use Gateway reporting for the full period." }, { status: 503 });
 
@@ -27,9 +27,9 @@ export async function GET() {
       requests: items.length,
       inputTokens: items.reduce((total, row) => total + (row.input_tokens ?? 0), 0),
       outputTokens: items.reduce((total, row) => total + (row.output_tokens ?? 0), 0),
-      spendUsd: items.every((row) => row.estimated_cost_usd !== null)
-        ? items.reduce((total, row) => total + Number(row.estimated_cost_usd), 0)
-        : null,
+      spendUsd: items.some((row) => row.outcome === "completed_unpriced" || row.outcome === "interrupted" || (row.outcome === "completed" && row.estimated_cost_usd === null) || (row.outcome === "started" && new Date(row.created_at).getTime() < Date.now() - 2 * 60 * 1000))
+        ? null
+        : items.filter((row) => row.outcome === "completed").reduce((total, row) => total + Number(row.estimated_cost_usd ?? 0), 0),
       unpricedRequests: items.filter((row) => row.outcome === "completed_unpriced" || row.outcome === "interrupted" || (row.outcome === "completed" && row.estimated_cost_usd === null) || (row.outcome === "started" && new Date(row.created_at).getTime() < Date.now() - 2 * 60 * 1000)).length,
     });
     const daily = sum(rows.filter((row) => new Date(row.created_at) >= dayStart));
