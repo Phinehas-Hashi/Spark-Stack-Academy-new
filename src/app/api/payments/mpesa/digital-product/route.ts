@@ -34,9 +34,10 @@ export async function POST(request: Request) {
     }
 
     const { data: existingPurchase, error: purchaseError } = await db.from("digital_product_purchases")
-      .select("id").eq("student_id", profile.id).eq("product_id", product.id).eq("status", "granted").maybeSingle();
+      .select("id,status").eq("student_id", profile.id).eq("product_id", product.id).maybeSingle();
     if (purchaseError) return NextResponse.json({ error: "Your purchase history could not be checked." }, { status: 503 });
-    if (existingPurchase) return NextResponse.json({ error: "You already own this resource. Open your digital library to download it." }, { status: 409 });
+    if (existingPurchase?.status === "granted") return NextResponse.json({ error: "You already own this resource. Open your digital library to download it." }, { status: 409 });
+    if (existingPurchase) return NextResponse.json({ error: "A previous purchase or access record exists for this resource. Contact Academy support before making another payment." }, { status: 409 });
 
     const { data: openAttempt, error: openAttemptError } = await db.from("payment_transactions")
       .select("id,status,provider_checkout_id")
