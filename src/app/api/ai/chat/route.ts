@@ -75,13 +75,14 @@ export async function POST(request: Request) {
 
     const raw = await request.text();
     if (raw.length > 18000) return NextResponse.json({ error: "Your request is too large. Shorten it and try again." }, { status: 413 });
-    let body: { courseId?: string; conversationId?: string; question?: string };
+    let body: { courseId?: string; conversationId?: string; lessonId?: string; question?: string };
     try { body = JSON.parse(raw) as typeof body; } catch { return NextResponse.json({ error: "Invalid request." }, { status: 400 }); }
 
     const courseId = String(body.courseId ?? "");
     const conversationId = String(body.conversationId ?? "");
+    const lessonId = String(body.lessonId ?? "");
     const question = String(body.question ?? "").trim();
-    if (!UUID.test(courseId) || !UUID.test(conversationId) || question.length < 2 || question.length > 3000) {
+    if (!UUID.test(courseId) || !UUID.test(conversationId) || (lessonId && !UUID.test(lessonId)) || question.length < 2 || question.length > 3000) {
       return NextResponse.json({ error: "Choose an enrolled course and enter a question of up to 3,000 characters." }, { status: 400 });
     }
 
@@ -121,7 +122,9 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Course materials are temporarily unavailable." }, { status: 503 });
     }
 
-    const selected = rankLessons(question, (lessonRows ?? []) as LessonRow[]);
+    const ranked = rankLessons(question, (lessonRows ?? []) as LessonRow[]);
+    const currentLesson = lessonId ? ranked.find(item => item.lesson.id === lessonId) ?? (lessonRows ?? []).filter(item => item.id === lessonId).map(lesson => ({ lesson: lesson as LessonRow, body: lessonText(lesson.content).slice(0, 14000), score: 0 })).filter(item => item.body.trim()) : [];
+    const selected = [...currentLesson, ...ranked.filter(item => item.lesson.id !== lessonId)].slice(0, 5);
     if (!selected.length) {
       return NextResponse.json({ error: "I could not find material in this course that supports an accurate answer to that question. Try referring to a topic or term from one of your lessons." }, { status: 422 });
     }
