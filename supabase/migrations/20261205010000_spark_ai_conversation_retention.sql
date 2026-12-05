@@ -79,7 +79,7 @@ create or replace function public.reserve_spark_ai_request(
   p_monthly_budget_usd numeric
 ) returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = ''
 as $$
 declare
