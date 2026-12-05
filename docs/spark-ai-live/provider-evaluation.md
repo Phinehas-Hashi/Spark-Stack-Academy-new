@@ -1,7 +1,20 @@
 # Spark AI + Spark Live — Provider Evaluation
 
 Evaluation date: 2026-12-05
-Decision status: shortlist only; no provider selected and no account or paid usage activated.
+Decision status: Vercel AI Gateway is approved as Spark AI's primary model interface. The model is not yet selected; no account key, budget, or paid usage has been activated. Spark Live vendor selection is paused.
+
+## Spark AI — approved model interface
+
+Vercel AI Gateway is the approved primary model interface for Spark AI. The application will use one server-side gateway path and exact provider/model IDs from the live catalogue. This keeps model selection and routing changeable without exposing provider credentials to the browser.
+
+Implementation status:
+- The first tutor route uses the Gateway's OpenAI-compatible streaming endpoint.
+- `SPARK_AI_MODEL` is intentionally unset until representative-course benchmarking chooses a default.
+- `SPARK_AI_ENABLED` defaults to false.
+- On Vercel, use the deployment OIDC token where available; local development requires a locally configured `AI_GATEWAY_API_KEY`. Never commit or paste credentials into chat.
+- No API key, budget, auto-top-up, model, or production spend was created or enabled by this decision.
+
+The production model decision remains gated on answer groundedness, citation correctness, refusal behaviour, latency, multilingual course performance, and estimated cost per completed learning interaction.
 
 ## Spark Live providers
 
