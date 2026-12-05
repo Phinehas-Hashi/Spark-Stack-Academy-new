@@ -66,3 +66,39 @@
 @keyframes ssa-closing-light{0%{opacity:1}65%{opacity:.45}100%{opacity:.18}}
 @keyframes ssa-closing-message{to{opacity:1}}
 @media(prefers-reduced-motion:reduce){.ssa-closing-door,.ssa-closing-content,.ssa-closing-ceremony,.ssa-closing-glow{animation:none!important}.ssa-closing-content{opacity:1}}
+
+
+/* Print-ready Academy documents */
+@page ssa-receipt { size: A4 portrait; margin: 12mm; }
+@page ssa-certificate { size: A4 landscape; margin: 10mm; }
+
+@media print {
+  html, body { min-height: 0 !important; background: #fff !important; }
+  body * { visibility: hidden !important; }
+  .ssa-print-page, .ssa-print-page * { visibility: visible !important; }
+  .ssa-print-page {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  .ssa-print-receipt { page: ssa-receipt; }
+  .ssa-print-certificate { page: ssa-certificate; }
+  .ssa-print-document, .ssa-certificate-document {
+    width: 100% !important;
+    max-width: none !important;
+    margin: 0 !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .ssa-print-receipt .ssa-print-document { padding: 10mm !important; }
+  .ssa-certificate-document { min-height: 175mm !important; padding: 10mm 14mm !important; }
+  a { color: inherit !important; text-decoration: none !important; }
+}
