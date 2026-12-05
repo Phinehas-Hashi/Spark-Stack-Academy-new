@@ -64,6 +64,10 @@ export function FounderSparkAIControlCentre() {
       } else {
         setUsage(null);
       }
+      if (modelsResponse.ok) {
+        const modelData = await modelsResponse.json();
+        setModels(modelData.models ?? []);
+      }
     } catch (loadError) {
       setError(loadError instanceof Error ? loadError.message : "Could not load Spark AI controls.");
     } finally { setLoading(false); }
