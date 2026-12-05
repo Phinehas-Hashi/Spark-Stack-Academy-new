@@ -15,14 +15,14 @@ Base commit: `79098899d268916a31ee77745cb3de1c61f46953`
 
 ## Current Spark AI implementation status
 
-The initial student tutor slice now exists on this feature branch:
+The initial student tutor slice and first Founder governance controls now exist on this feature branch:
 - Student route: `/student/spark-ai`.
 - API: `POST /api/ai/chat`.
 - Reuses Firebase session verification and active Supabase profile resolution.
 - Requires an active/completed enrolment in a published course before retrieving lesson material.
 - Retrieves relevant lesson excerpts from that course only and returns clickable source lesson references.
 - Streams text from Vercel AI Gateway; the model ID and gateway credential are server-only environment values.
-- The feature fails closed unless `SPARK_AI_ENABLED=true`, a valid `SPARK_AI_MODEL`, and a gateway credential or Vercel OIDC token are present.
+- The feature fails closed unless the deployment gate `SPARK_AI_ENABLED=true`, Founder policy `spark_ai.enabled=true`, `emergencyStop=false`, `studentAccessEnabled=true`, an approved `provider/model` ID and a Gateway credential or Vercel OIDC token are present.
 - Spark Live has no runtime changes in this slice.
 
 Conversation history and learner deletion controls are now implemented in the feature branch. Conversations expire 30 days after last activity, with a daily authenticated cleanup job. The SQL migration is tracked but not applied to Supabase yet. Usage metering, rate limits, Founder policy controls, model benchmarking, instructor tools, and institution tools remain outstanding. No model selection, API key creation, paid usage, or production deployment has been performed.
@@ -182,3 +182,18 @@ No provider is selected by this document. Do not embed a provider-specific assum
 - Recording, transcription, breakout rooms, whiteboards, or advanced classroom tools.
 - Automatic AI execution of administrative or financial actions.
 - Production database migrations or deployment.
+
+
+## Founder Spark AI Control Centre
+
+- Founder route: `/founder/spark-ai`; the existing Founder Intelligence navigation entry points to this control surface.
+- Reuses the audited `founder_configuration` store and configuration history; no separate secret store is introduced.
+- Controls: deployment readiness indicators, Founder enable switch, emergency stop, approved Gateway model ID, daily/monthly USD budget ceilings, per-learner daily request quota, per-learner requests/minute, maximum response tokens, and student access.
+- Instructor and institution switches remain read-only and disabled because those experiences are not implemented.
+- Server route reads Founder policy before each generation. Deployment flag and Founder policy must both permit access.
+- `ai_usage_events` stores generation IDs, model/provider, token counts, latency, cost and outcome only. It never stores prompts or response text.
+- `reserve_spark_ai_request` uses PostgreSQL advisory transaction locks to atomically enforce per-learner request quotas and global daily/monthly cost ceilings before a Gateway call.
+- The Gateway generation lookup is used to reconcile actual cost. Unpriced/interrupted generations block further model calls until reconciled; a protected 15-minute cron attempts reconciliation.
+- Usage dashboard shows aggregate spend and operational metadata, not student conversation content.
+- The usage table and reservation function are in the existing conversation migration file. That migration remains unapplied; all related runtime features must remain disabled until it is reviewed and applied.
+- Founder controls do not activate the feature by themselves: deployment gate, model credential, successful model benchmark, migration, usage ledger and tests are independent release gates.
