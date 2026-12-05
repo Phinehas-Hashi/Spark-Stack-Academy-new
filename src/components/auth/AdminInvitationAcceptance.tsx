@@ -10,7 +10,6 @@ import {
   updateProfile,
   reload,
 } from "firebase/auth";
-import type { User } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
 const countries = ["Kenya","Uganda","Tanzania","Rwanda","Burundi","South Sudan","Ethiopia","Somalia","Nigeria","Ghana","South Africa","United States","United Kingdom","Canada","India","Other"];
