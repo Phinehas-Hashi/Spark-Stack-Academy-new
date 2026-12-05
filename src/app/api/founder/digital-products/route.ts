@@ -139,7 +139,8 @@ export async function PATCH(request: Request) {
     }
     const { error } = await db.from("digital_products").update(update).eq("id", id);
     if (error) throw error;
-    await audit(db, profile.id, `digital_product_${action}ed`, id, { title: current.title, previousStatus: current.status });
+    const auditAction = action === "publish" ? "digital_product_published" : action === "unpublish" ? "digital_product_unpublished" : "digital_product_archived";
+    await audit(db, profile.id, auditAction, id, { title: current.title, previousStatus: current.status });
     return NextResponse.json({ success: true, message: action === "publish" ? "Product published." : action === "archive" ? "Product archived." : "Product returned to drafts." });
   } catch (error) { return errorResponse(error); }
 }
