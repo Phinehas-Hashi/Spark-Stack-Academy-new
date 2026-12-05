@@ -49,7 +49,7 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
       return;
     }
     setVerificationPending(false);
-    const token = await user.getIdToken();
+    const token = await user.getIdToken(true);
     if (privateAccess) {
       const bootstrap = await fetch("/api/auth/bootstrap-founder", {
         method: "POST", credentials: "same-origin",
