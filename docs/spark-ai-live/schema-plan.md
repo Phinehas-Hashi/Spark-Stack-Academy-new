@@ -1,6 +1,6 @@
 # Spark AI + Spark Live — Proposed Database Schema Plan
 
-Status: design only. No SQL migration has been created or applied.
+Status: first Spark AI conversation schema migration is committed to the feature branch but has NOT been applied to Supabase. Remaining proposed AI and all Spark Live tables are design-only.
 Inspection date: 2026-12-05
 Branch: `feature/spark-ai-live-foundations`
 
@@ -19,7 +19,39 @@ Branch: `feature/spark-ai-live-foundations`
 
 The existing `messages` and `conversations` tables are direct messaging. Keep Spark Live chat separate and scoped to one live session.
 
-## Proposed AI tables
+## Implemented first-release AI conversation tables (migration committed, not applied)
+
+The approved retention decision is 30 days after the last conversation activity. Learners may delete a conversation immediately. Expiry is refreshed after each completed tutor response. A daily Vercel Cron job deletes expired conversation rows; message rows cascade-delete with their parent conversation.
+
+### `ai_conversations`
+
+- `id uuid primary key`
+- `user_id uuid not null references profiles(id) on delete cascade`
+- `course_id uuid null references courses(id) on delete set null`
+- `title text not null` (1–120 characters)
+- `created_at`, `updated_at`, `expires_at timestamptz not null`
+- Indexes: `(user_id, updated_at desc)` and `(expires_at)`.
+
+### `ai_messages`
+
+- `id uuid primary key`
+- `conversation_id uuid not null references ai_conversations(id) on delete cascade`
+- `role text not null` constrained to `user` or `assistant`
+- `content text not null` (1–12,000 characters)
+- `sources jsonb not null` constrained to an array
+- `created_at timestamptz not null`
+- Index: `(conversation_id, created_at)`.
+
+Both tables have RLS enabled and no direct `anon` or `authenticated` grants. Only the server-side `service_role` can access them; application APIs independently enforce the Firebase-backed Academy session and `user_id` ownership. The migration is `supabase/migrations/20261205010000_spark_ai_conversation_retention.sql`.
+
+### Retention execution
+
+- `/api/cron/ai-retention` requires a constant-time checked Bearer token from `CRON_SECRET`.
+- `vercel.json` schedules it daily at 02:00 UTC.
+- The cron route deletes only conversations whose `expires_at` has passed; the foreign key cascades their messages.
+- If `CRON_SECRET` is not configured, cleanup fails closed with HTTP 503.
+
+## Remaining proposed AI tables
 
 ### `ai_conversations`
 
@@ -206,4 +238,4 @@ Do not persist raw webhook bodies unless a documented incident/debug requirement
 - Approved data processing regions and subprocessors.
 - Whether live chat retention follows existing message policy or a separate shorter policy.
 
-No SQL has been generated or applied from this document.
+The first conversation SQL migration is tracked in the feature branch but has not been applied to the Supabase project. No Spark Live SQL has been generated or applied.
