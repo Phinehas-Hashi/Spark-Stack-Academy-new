@@ -43,8 +43,10 @@ export async function POST(request: Request) {
       .in("email", uniqueEmails);
     if (accountError) throw accountError;
     const accountByEmail = new Map((accounts ?? []).map(account => [String(account.email).toLowerCase(), account]));
-    const { data: existingRows, error: existingError } = await db.from("institution_members")
-      .select("profile_id,status").eq("institution_id", institutionId);
+    const accountIds = (accounts ?? []).map(account => account.id);
+    const { data: existingRows, error: existingError } = accountIds.length
+      ? await db.from("institution_members").select("profile_id,status").eq("institution_id", institutionId).in("profile_id", accountIds)
+      : { data: [], error: null };
     if (existingError) throw existingError;
     const existingByProfile = new Map((existingRows ?? []).map(member => [member.profile_id, member.status]));
 
