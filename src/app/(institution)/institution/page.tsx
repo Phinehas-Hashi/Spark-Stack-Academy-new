@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import InstitutionMemberLinker from "@/components/institution/InstitutionMemberLinker";
+import InstitutionBulkStudentImport from "@/components/institution/InstitutionBulkStudentImport";
 import InstitutionInvitationManager from "@/components/institution/InstitutionInvitationManager";
 import InstitutionDepartmentManager from "@/components/institution/InstitutionDepartmentManager";
 import { InstitutionMerchantFinance } from "@/components/institution/InstitutionMerchantFinance";
@@ -127,7 +128,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     const subset = members.filter(m => view === "students" ? m.member_role === "student" : m.member_role !== "student");
     section = <><SectionTitle eyebrow="People directory" title={view === "students" ? "Student register" : "Staff & instructor directory"} description="Institution-linked accounts and their assigned institution roles. Membership access is scoped to this organisation."/>
       {view === "staff" && (membership?.member_role === "owner" || membership?.member_role === "admin") ? <InstitutionInvitationManager institutionId={institutionId} canInviteAdmin={membership.member_role === "owner"}/> : null}
-      {view === "students" && membership && hasInstitutionPermission(activeRole, "students.link") ? <InstitutionMemberLinker kind="student" institutionId={institutionId}/> : null}
+      {view === "students" && membership && hasInstitutionPermission(activeRole, "students.link") ? <><InstitutionBulkStudentImport institutionId={institutionId}/><InstitutionMemberLinker kind="student" institutionId={institutionId}/></> : null}
       <Table headers={["Member","Email","Institution role","Account","Joined"]} rows={subset.map(m=>{const p=profileMap[m.profile_id];return [p?.full_name ?? "Pending profile",p?.email ?? "—",({owner:"Owner",admin:"Administrator",department_manager:"Department manager",finance_manager:"Finance manager",moderator:"Moderator",instructor:"Instructor",staff:"Staff",student:"Student"} as Record<string,string>)[m.member_role] ?? m.member_role,m.status,date(m.created_at)]})}/>
       <p className="mt-4 text-xs text-[#858177]">Institution access is activated only after a verified invitation is accepted. The owner alone can assign administrator privileges.</p></>;
   } else if (view === "courses") {
