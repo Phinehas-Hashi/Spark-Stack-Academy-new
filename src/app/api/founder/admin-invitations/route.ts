@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { getFounderSecuritySettings } from "@/lib/founder/security-settings";
 
 export const runtime = "nodejs";
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -40,7 +41,8 @@ export async function POST(request: Request) {
 
     const token = randomBytes(32).toString("base64url");
     const tokenHash = createHash("sha256").update(token).digest("hex");
-    const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000).toISOString();
+    const security = await getFounderSecuritySettings();
+    const expiresAt = new Date(Date.now() + security.adminInvitationHours * 60 * 60 * 1000).toISOString();
 
     const { error: revokeError } = await db
       .from("admin_invitations")
@@ -68,7 +70,7 @@ export async function POST(request: Request) {
 
     const inviteUrl = new URL("/admin-invite", request.url);
     inviteUrl.searchParams.set("token", token);
-    return NextResponse.json({ ok: true, email, expiresAt, inviteUrl: inviteUrl.toString() }, { status: 201 });
+    return NextResponse.json({ ok: true, email, expiresAt, expiresInHours: security.adminInvitationHours, inviteUrl: inviteUrl.toString() }, { status: 201 });
   } catch (error) {
     console.error("Admin invitation creation failed:", error instanceof Error ? error.message : "Unknown error");
     return NextResponse.json({ error: "The invitation could not be created." }, { status: 500 });
