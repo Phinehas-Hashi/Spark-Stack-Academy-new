@@ -1,20 +1,78 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, LoaderCircle, Send, Sparkles, Square, X } from "lucide-react";
 
 type Course = { id: string; title: string };
 type Source = { number: number; id: string; title: string };
 type Message = { role: "user" | "assistant"; content: string; sources?: Source[] };
+type SavedConversation = { id: string; course_id: string; title: string; updated_at: string; expires_at: string };
 
 export default function SparkAITutor({ courses }: { courses: Course[] }) {
   const [courseId, setCourseId] = useState(courses[0]?.id ?? "");
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
+  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [conversations, setConversations] = useState<SavedConversation[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const controller = useRef<AbortController | null>(null);
   const selectedCourse = useMemo(() => courses.find((course) => course.id === courseId), [courses, courseId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function restoreLatest() {
+      setConversationId(null);
+      setMessages([]);
+      if (!courseId) return;
+      try {
+        const listResponse = await fetch("/api/ai/conversations?courseId=" + encodeURIComponent(courseId));
+        if (!listResponse.ok) return;
+        const list = await listResponse.json() as { conversations?: SavedConversation[] };
+        if (cancelled) return;
+        const items = list.conversations ?? [];
+        setConversations(items);
+        if (!items.length) return;
+        const detailResponse = await fetch("/api/ai/conversations/" + encodeURIComponent(items[0].id));
+        if (!detailResponse.ok) return;
+        const detail = await detailResponse.json() as { messages?: { role: "user" | "assistant"; content: string; sources?: Source[] }[] };
+        if (cancelled) return;
+        setConversationId(items[0].id);
+        setMessages((detail.messages ?? []).map((item) => ({ role: item.role, content: item.content, sources: item.sources ?? [] })));
+      } catch {
+        if (!cancelled) setError("Saved conversations could not be loaded.");
+      }
+    }
+    void restoreLatest();
+    return () => { cancelled = true; };
+  }, [courseId]);
+
+  async function openConversation(id: string) {
+    if (!id || busy) return;
+    setError("");
+    try {
+      const response = await fetch("/api/ai/conversations/" + encodeURIComponent(id));
+      const payload = await response.json() as { error?: string; messages?: { role: "user" | "assistant"; content: string; sources?: Source[] }[] };
+      if (!response.ok) throw new Error(payload.error || "Could not open this conversation.");
+      setConversationId(id);
+      setMessages((payload.messages ?? []).map((item) => ({ role: item.role, content: item.content, sources: item.sources ?? [] })));
+    } catch (openError) {
+      setError(openError instanceof Error ? openError.message : "Could not open this conversation.");
+    }
+  }
+
+  async function deleteConversation() {
+    if (!conversationId || busy) return;
+    try {
+      const response = await fetch("/api/ai/conversations/" + encodeURIComponent(conversationId), { method: "DELETE" });
+      if (!response.ok) throw new Error("Could not delete this conversation.");
+      setConversations((items) => items.filter((item) => item.id !== conversationId));
+      setConversationId(null);
+      setMessages([]);
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Could not delete this conversation.");
+    }
+  }
 
   async function send() {
     const prompt = question.trim();
@@ -27,10 +85,22 @@ export default function SparkAITutor({ courses }: { courses: Course[] }) {
     const abort = new AbortController();
     controller.current = abort;
     try {
+      let activeConversationId = conversationId;
+      if (!activeConversationId) {
+        const createResponse = await fetch("/api/ai/conversations", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ courseId, title: prompt.slice(0, 100) }),
+        });
+        const created = await createResponse.json() as { error?: string; conversation?: SavedConversation };
+        if (!createResponse.ok || !created.conversation) throw new Error(created.error || "Could not start a saved conversation.");
+        activeConversationId = created.conversation.id;
+        setConversationId(activeConversationId);
+        setConversations((items) => [created.conversation!, ...items]);
+      }
       const response = await fetch("/api/ai/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ courseId, question: prompt, history: messages.slice(-6).map(({ role, content }) => ({ role, content })) }),
+        body: JSON.stringify({ courseId, conversationId: activeConversationId, question: prompt }),
         signal: abort.signal,
       });
       if (!response.ok) {
@@ -85,7 +155,12 @@ export default function SparkAITutor({ courses }: { courses: Course[] }) {
     <section className="overflow-hidden rounded-[22px] border border-[#e8e2d6] bg-white shadow-[0_18px_50px_rgba(25,23,17,.05)]">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#eeeae2] p-4 sm:px-5">
         <div className="flex items-center gap-2"><span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#f6f0e2] text-[#98763b]"><Sparkles size={16}/></span><div><p className="text-xs font-bold">Course tutor</p><p className="text-[10px] text-[#918b80]">Grounded in published lessons</p></div></div>
-        <label className="flex items-center gap-2 text-[10px] font-semibold text-[#77736b]"><span>Course</span><select value={courseId} onChange={(event) => { setCourseId(event.target.value); setMessages([]); setError(""); }} disabled={busy} className="max-w-[220px] rounded-lg border border-[#e8e2d6] bg-[#fbfaf7] px-3 py-2 text-xs text-[#292820] outline-none">{courses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-[10px] font-semibold text-[#77736b]"><span>Course</span><select value={courseId} onChange={(event) => { setCourseId(event.target.value); setMessages([]); setConversationId(null); setError(""); }} disabled={busy} className="max-w-[180px] rounded-lg border border-[#e8e2d6] bg-[#fbfaf7] px-3 py-2 text-xs text-[#292820] outline-none">{courses.map((course) => <option key={course.id} value={course.id}>{course.title}</option>)}</select></label>
+          <select aria-label="Saved conversations" value={conversationId ?? ""} onChange={(event) => { if (event.target.value) void openConversation(event.target.value); else { setConversationId(null); setMessages([]); } }} disabled={busy || !conversations.length} className="max-w-[180px] rounded-lg border border-[#e8e2d6] bg-[#fbfaf7] px-3 py-2 text-xs text-[#292820] outline-none"><option value="">Recent chats</option>{conversations.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}</select>
+          <button type="button" onClick={() => { setConversationId(null); setMessages([]); setError(""); }} disabled={busy} className="rounded-lg border border-[#e8e2d6] px-3 py-2 text-[10px] font-semibold text-[#786743] disabled:opacity-40">New chat</button>
+          <button type="button" onClick={() => void deleteConversation()} disabled={busy || !conversationId} className="rounded-lg border border-rose-200 px-3 py-2 text-[10px] font-semibold text-rose-700 disabled:opacity-40">Delete chat</button>
+        </div>
       </div>
       <div className="min-h-[360px] max-h-[620px] space-y-5 overflow-y-auto bg-[#fbfaf7] p-4 sm:p-6" aria-live="polite">
         {!messages.length && <div className="mx-auto flex max-w-lg flex-col items-center py-12 text-center"><div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f3ecdc] text-[#98763b]"><BookOpen size={24}/></div><h3 className="mt-4 text-lg font-semibold">What are you learning today?</h3><p className="mt-2 text-xs leading-5 text-[#77736b]">Ask for an explanation, a worked example, or help understanding a concept in {selectedCourse?.title ?? "your course"}.</p><div className="mt-5 flex flex-wrap justify-center gap-2">{["Explain a key concept","Give me a worked example","Summarise this topic"].map((suggestion) => <button key={suggestion} type="button" onClick={() => setQuestion(suggestion)} className="rounded-full border border-[#e6dfd1] bg-white px-3 py-2 text-[10px] font-semibold text-[#786743] hover:border-[#c7a665]">{suggestion}</button>)}</div></div>}
@@ -104,7 +179,7 @@ export default function SparkAITutor({ courses }: { courses: Course[] }) {
           <textarea id="spark-ai-question" value={question} onChange={(event) => setQuestion(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void send(); } }} rows={2} maxLength={3000} placeholder="Ask a question about your course…" disabled={busy} className="max-h-36 min-h-[48px] flex-1 resize-y bg-transparent px-2 py-2 text-sm text-[#292820] outline-none placeholder:text-[#a49d91] disabled:opacity-50"/>
           {busy ? <button type="button" onClick={stop} aria-label="Stop response" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#ede8dc] text-[#6d5a35]"><Square size={14}/></button> : <button type="submit" disabled={!question.trim()} aria-label="Send question" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#d7b66f] text-[#211b10] disabled:opacity-40"><Send size={15}/></button>}
         </div>
-        <p className="mt-2 px-1 text-[9px] text-[#a09a8e]">Enter to send · Shift + Enter for a new line · Responses are based on course sources.</p>
+        <p className="mt-2 px-1 text-[9px] text-[#a09a8e]">Enter to send · Shift + Enter for a new line · Chats expire 30 days after last activity. You can delete them at any time.</p>
       </form>
     </section>
   );
