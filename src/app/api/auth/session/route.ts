@@ -34,20 +34,19 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid request origin." }, { status: 403 });
   }
 
-  let security: Awaited<ReturnType<typeof getFounderSecuritySettings>>;
-  try {
-    security = await getFounderSecuritySettings();
-  } catch (error) {
-    console.error("Founder security policy lookup failed:", error instanceof Error ? error.message : "Unknown error");
-    return NextResponse.json({ error: "Secure sign-in is temporarily unavailable. Please try again." }, { status: 503 });
-  }
-
   try {
     const body = await request.json() as { idToken?: string };
     if (!body.idToken) {
       return NextResponse.json({ error: "Missing identity token." }, { status: 400 });
     }
     const identity = await verifyFirebaseIdToken(body.idToken);
+    let security: Awaited<ReturnType<typeof getFounderSecuritySettings>>;
+    try {
+      security = await getFounderSecuritySettings();
+    } catch (error) {
+      console.error("Founder security policy lookup failed:", error instanceof Error ? error.message : "Unknown error");
+      return NextResponse.json({ error: "Secure sign-in is temporarily unavailable. Please try again." }, { status: 503 });
+    }
     if (security.requireVerifiedEmail && identity.email_verified !== true) {
       return NextResponse.json({ error: "Verify your email address before signing in to the Academy." }, { status: 403 });
     }
