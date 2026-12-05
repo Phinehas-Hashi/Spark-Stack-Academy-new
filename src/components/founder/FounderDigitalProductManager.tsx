@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 type Product = {
@@ -102,7 +103,7 @@ export default function FounderDigitalProductManager() {
         <p className="text-[10px] font-extrabold uppercase tracking-[.22em] text-[#dfc17e]">Founder OS · Digital commerce</p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div><h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">Product management</h1><p className="mt-3 max-w-2xl text-sm leading-6 text-white/60">Create and govern downloadable educational resources. Every product file stays private in storage; public access is never granted through a permanent file URL.</p></div>
-          <span className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-white/70">Digital only</span>
+          <div className="flex flex-wrap items-center gap-2"><Link href="/founder/digital-product-sales" className="inline-flex min-h-10 items-center rounded-lg border border-[#dfc17e]/50 bg-[#dfc17e]/15 px-4 py-2 text-[10px] font-bold text-[#f3dfb2] hover:bg-[#dfc17e]/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#dfc17e]">View sales</Link><span className="rounded-full border border-white/15 bg-white/5 px-3 py-2 text-[10px] font-bold uppercase tracking-wider text-white/85">Digital only</span></div>
         </div>
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           {[["Published products",published],["Draft products",drafts],["Archived products",archived]].map(([name,value])=><div key={String(name)} className="rounded-xl border border-white/10 bg-white/5 px-4 py-3"><p className="text-[9px] font-bold uppercase tracking-[.16em] text-white/45">{name}</p><p className="mt-2 text-2xl font-semibold">{value}</p></div>)}
