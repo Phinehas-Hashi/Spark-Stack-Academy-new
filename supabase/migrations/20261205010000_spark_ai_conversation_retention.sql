@@ -68,3 +68,87 @@ grant select, insert, update on table public.ai_usage_events to service_role;
 
 comment on table public.ai_usage_events is
   'Spark AI operational usage and cost ledger. Contains no prompts, message bodies or secrets.';
+
+-- Atomically reserve a learner request under the global spend lock and per-learner quota lock.
+create or replace function public.reserve_spark_ai_request(
+  p_profile_id uuid,
+  p_model_id text,
+  p_minute_limit integer,
+  p_daily_request_limit integer,
+  p_daily_budget_usd numeric,
+  p_monthly_budget_usd numeric
+) returns jsonb
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_now timestamptz := now();
+  v_day_start timestamptz := date_trunc('day', now() at time zone 'UTC') at time zone 'UTC';
+  v_month_start timestamptz := date_trunc('month', now() at time zone 'UTC') at time zone 'UTC';
+  v_minute_count integer;
+  v_daily_count integer;
+  v_daily_spend numeric;
+  v_monthly_spend numeric;
+  v_unpriced boolean;
+  v_id uuid;
+begin
+  if coalesce(current_setting('request.jwt.claim.role', true), '') <> 'service_role' then
+    raise exception 'service_role_required';
+  end if;
+  if p_profile_id is null or p_model_id is null or length(p_model_id) > 160
+     or p_minute_limit < 1 or p_daily_request_limit < 1
+     or p_daily_budget_usd <= 0 or p_monthly_budget_usd <= 0 then
+    raise exception 'invalid_spark_ai_reservation';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtextextended('spark-ai-global-budget', 0));
+  perform pg_advisory_xact_lock(hashtextextended('spark-ai-learner:' || p_profile_id::text, 0));
+
+  select count(*)::integer into v_minute_count
+  from public.ai_usage_events
+  where profile_id = p_profile_id and created_at >= v_now - interval '1 minute'
+    and outcome in ('started','completed','completed_unpriced','interrupted');
+
+  if v_minute_count >= p_minute_limit then
+    return jsonb_build_object('status', 'minute_limit');
+  end if;
+
+  select count(*)::integer into v_daily_count
+  from public.ai_usage_events
+  where profile_id = p_profile_id and created_at >= v_day_start
+    and outcome in ('started','completed','completed_unpriced','interrupted');
+
+  if v_daily_count >= p_daily_request_limit then
+    return jsonb_build_object('status', 'daily_limit');
+  end if;
+
+  select
+    coalesce(sum(estimated_cost_usd) filter (where created_at >= v_day_start), 0),
+    coalesce(sum(estimated_cost_usd), 0),
+    coalesce(bool_or(outcome in ('completed_unpriced','interrupted') or
+      (outcome = 'completed' and estimated_cost_usd is null)), false)
+  into v_daily_spend, v_monthly_spend, v_unpriced
+  from public.ai_usage_events
+  where created_at >= v_month_start;
+
+  if v_unpriced then
+    return jsonb_build_object('status', 'unpriced_usage');
+  end if;
+  if v_daily_spend >= p_daily_budget_usd then
+    return jsonb_build_object('status', 'daily_budget');
+  end if;
+  if v_monthly_spend >= p_monthly_budget_usd then
+    return jsonb_build_object('status', 'monthly_budget');
+  end if;
+
+  insert into public.ai_usage_events(profile_id, model_id, outcome, created_at)
+  values (p_profile_id, p_model_id, 'started', v_now)
+  returning id into v_id;
+
+  return jsonb_build_object('status', 'reserved', 'usage_event_id', v_id);
+end;
+$$;
+
+revoke all on function public.reserve_spark_ai_request(uuid,text,integer,integer,numeric,numeric) from public, anon, authenticated;
+grant execute on function public.reserve_spark_ai_request(uuid,text,integer,integer,numeric,numeric) to service_role;
