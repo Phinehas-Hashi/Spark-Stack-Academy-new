@@ -1,7 +1,9 @@
 import {createSupabaseAdminClient} from "@/lib/supabase/server";
+import {requireAcademyRole} from "@/lib/auth/require-user";
 import {CommercialPricingCatalogue} from "@/components/founder/CommercialPricingCatalogue";
 export const dynamic="force-dynamic";
 export default async function PremiumManagementPage(){
+ await requireAcademyRole(["founder"],"/admin-login");
  const db=createSupabaseAdminClient();
  const [{data:prices,error},{data:history}]=await Promise.all([
   db.from("commercial_price_catalogue").select("price_key,revenue_stream_key,label,description,amount_kes,currency,billing_unit,status,approved_at").order("revenue_stream_key").order("label"),
