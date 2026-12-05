@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getStudentData } from "@/lib/student/data";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { ReceiptPrintButton } from "@/components/student/ReceiptPrintButton";
 
 export default async function CertificateViewPage({
@@ -21,13 +22,37 @@ export default async function CertificateViewPage({
 
   if (!certificate || certificate.status !== "active") notFound();
 
-  const [{ data: course }, { data: release }] = await Promise.all([
-    db.from("courses").select("title").eq("id", certificate.course_id).maybeSingle(),
+  const adminDb = createSupabaseAdminClient();
+  const [{ data: course }, { data: release }, { data: academyRow }, { data: founder }] = await Promise.all([
+    db.from("courses").select("title,instructor_id").eq("id", certificate.course_id).maybeSingle(),
     certificate.course_version_id
       ? db.from("course_versions").select("title,version_number").eq("id", certificate.course_version_id).maybeSingle()
       : Promise.resolve({ data: null }),
+    adminDb.from("academy_public_profile").select("published_profile").eq("singleton", true).maybeSingle(),
+    adminDb.from("profiles").select("full_name").eq("role", "founder").limit(1).maybeSingle(),
   ]);
+  const { data: instructor } = course?.instructor_id
+    ? await db.from("profiles").select("full_name").eq("id", course.instructor_id).maybeSingle()
+    : { data: null };
 
+  type AcademyProfile = {
+    academyName?: string; legalName?: string; logoPath?: string; sealPath?: string;
+    supportEmail?: string; phone?: string; physicalAddress?: string; country?: string;
+    visibility?: Record<string, boolean>;
+  };
+  const academy = (academyRow?.published_profile ?? {}) as AcademyProfile;
+  const academyName = academy.academyName || "Spark Stack Academy";
+  const legalName = academy.legalName || "Spark Stack International Tech Firm";
+  const logoPath = academy.logoPath || "/brand/academy-mark.svg";
+  const sealPath = academy.sealPath || "/brand/academy-seal.svg";
+  const visibility = academy.visibility || {};
+  const contactDetails = [
+    visibility.physicalAddress !== false ? academy.physicalAddress : "",
+    visibility.phone !== false ? academy.phone : "",
+    visibility.supportEmail !== false ? academy.supportEmail : "",
+  ].filter(Boolean).join(" · ");
+  const instructorName = instructor?.full_name || "Course Instructor";
+  const founderName = founder?.full_name || "Academy Founder";
   const courseTitle = release?.title || course?.title || "Academy course";
   const issuedDate = new Date(certificate.issued_at).toLocaleDateString("en-KE", {
     day: "numeric",
@@ -54,12 +79,18 @@ export default async function CertificateViewPage({
             className="pointer-events-none absolute left-1/2 top-1/2 z-0 w-[390px] max-w-[72%] -translate-x-1/2 -translate-y-1/2 opacity-[.055]"
           />
           <div className="relative z-10">
-            <div className="flex items-center justify-center gap-3">
-              <img src="/brand/academy-mark.svg" alt="" className="h-12 w-12" />
-              <div className="text-left">
-                <p className="text-[11px] font-extrabold tracking-[.19em] text-[#27251f]">SPARK STACK</p>
-                <p className="mt-1 text-[9px] font-bold tracking-[.32em] text-[#98763f]">ACADEMY</p>
-                <p className="mt-1 text-[8px] text-[#77736b]">Spark Stack International Tech Firm</p>
+            <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#e8dfce] pb-4">
+              <div className="flex items-center gap-3 text-left">
+                <img src={logoPath} alt="" className="h-12 w-12 object-contain" />
+                <div>
+                  <p className="text-[11px] font-extrabold tracking-[.14em] text-[#27251f]">{academyName}</p>
+                  <p className="mt-1 text-[8px] text-[#77736b]">{legalName}</p>
+                  {contactDetails && <p className="mt-1 max-w-md text-[8px] leading-4 text-[#77736b]">{contactDetails}</p>}
+                </div>
+              </div>
+              <div className="text-right">
+                <p className="text-[8px] font-extrabold uppercase tracking-[.16em] text-[#98763f]">Issued by</p>
+                <p className="mt-1 text-[9px] font-semibold text-[#35332d]">{legalName}</p>
               </div>
             </div>
 
@@ -76,17 +107,17 @@ export default async function CertificateViewPage({
             <div className="mx-auto mt-8 grid max-w-3xl gap-6 sm:grid-cols-3 sm:items-end">
               <div className="text-center">
                 <div className="mx-auto mb-2 h-px w-40 bg-[#9d8a66]" />
-                <p className="text-[9px] font-semibold text-[#35332d]">Academic Registrar</p>
-                <p className="mt-1 text-[8px] text-[#8b877d]">Spark Stack Academy</p>
+                <p className="text-[9px] font-semibold text-[#35332d]">{instructorName}</p>
+                <p className="mt-1 text-[8px] text-[#8b877d]">Course Instructor</p>
               </div>
               <div className="flex flex-col items-center">
-                <img src="/brand/academy-seal.svg" alt="Spark Stack Academy seal" className="h-16 w-16 opacity-90" />
+                <img src={sealPath} alt="Spark Stack Academy seal" className="h-16 w-16 opacity-90" />
                 <p className="mt-1 text-[8px] font-bold tracking-[.16em] text-[#98763f]">ACADEMY SEAL</p>
               </div>
               <div className="text-center">
                 <div className="mx-auto mb-2 h-px w-40 bg-[#9d8a66]" />
-                <p className="text-[9px] font-semibold text-[#35332d]">Authorised Signatory</p>
-                <p className="mt-1 text-[8px] text-[#8b877d]">Spark Stack International Tech Firm</p>
+                <p className="text-[9px] font-semibold text-[#35332d]">{founderName}</p>
+                <p className="mt-1 text-[8px] text-[#8b877d]">Founder · {legalName}</p>
               </div>
             </div>
 
