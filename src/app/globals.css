@@ -102,3 +102,34 @@
   .ssa-certificate-document { min-height: 175mm !important; padding: 10mm 14mm !important; }
   a { color: inherit !important; text-decoration: none !important; }
 }
+
+
+/* High-contrast text for dark action surfaces used across the portals.
+   This prevents inherited dark text utilities from disappearing on charcoal buttons. */
+:where(button,a)[class*="bg-[#101114]"],
+:where(button,a)[class*="bg-[#11130f]"],
+:where(button,a)[class*="bg-[#151614]"],
+:where(button,a)[class*="bg-[#191916]"],
+:where(button,a)[class*="bg-[#191a1b]"],
+:where(button,a)[class*="bg-[#1a1b18]"],
+:where(button,a)[class*="bg-[#1b1b18]"],
+:where(button,a)[class*="bg-[#1b1d18]"],
+:where(button,a)[class*="bg-[#24251f]"],
+:where(button,a)[class*="bg-[#25251b]"],
+:where(button,a)[class*="bg-[#292a24]"],
+:where(button,a)[class*="bg-[#2b281f]"],
+:where(button,a)[class*="bg-[#333326]"],
+:where(button,a)[class*="bg-[#393a32]"] {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff;
+}
+:where(button,a)[class*="bg-[#d7b66f]"],
+:where(button,a)[class*="bg-[#dfc27f]"],
+:where(button,a)[class*="bg-[#e2c783]"] {
+  color: #211b10 !important;
+  -webkit-text-fill-color: #211b10;
+}
+:where(button,a):disabled,
+:where(button,a)[aria-disabled="true"] {
+  cursor: not-allowed;
+}
