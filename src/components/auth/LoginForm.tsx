@@ -6,6 +6,7 @@ import {
   GoogleAuthProvider,
   sendEmailVerification,
   sendPasswordResetEmail,
+  signInWithCustomToken,
   signInWithPopup,
   type User,
 } from "firebase/auth";
@@ -85,15 +86,17 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
       });
-      const result = await response.json() as { idToken?: string; email?: string; emailVerificationRequired?: boolean; error?: string };
+      const result = await response.json() as { customToken?: string; email?: string; emailVerificationRequired?: boolean; error?: string };
       if (!response.ok) throw new Error(result.error ?? "Sign-in failed. Please try again.");
       if (result.emailVerificationRequired) {
         setVerificationPending(true);
         setNotice(`A verification email has been sent to ${result.email ?? email}. Open the link, then return here and select “I’ve verified my email”.`);
         return;
       }
-      if (!result.idToken) throw new Error("The sign-in service returned an incomplete response.");
-      await completeLogin(result.idToken);
+      if (!result.customToken) throw new Error("The sign-in service returned an incomplete response.");
+      const { auth } = getFirebaseClient();
+      const credential = await signInWithCustomToken(auth, result.customToken);
+      await completeLogin(await credential.user.getIdToken(true), credential.user);
     } catch (cause) { setError(authErrorMessage(cause)); }
     finally { setBusy(false); }
   }
