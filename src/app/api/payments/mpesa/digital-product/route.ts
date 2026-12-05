@@ -38,6 +38,21 @@ export async function POST(request: Request) {
     if (purchaseError) return NextResponse.json({ error: "Your purchase history could not be checked." }, { status: 503 });
     if (existingPurchase) return NextResponse.json({ error: "You already own this resource. Open your digital library to download it." }, { status: 409 });
 
+    const { data: openAttempt, error: openAttemptError } = await db.from("payment_transactions")
+      .select("id,status,provider_checkout_id")
+      .eq("payer_id", profile.id)
+      .eq("order_type", "digital_product")
+      .contains("metadata", { digital_product_id: product.id })
+      .in("status", ["initiated", "pending"])
+      .maybeSingle();
+    if (openAttemptError) return NextResponse.json({ error: "An existing checkout could not be checked." }, { status: 503 });
+    if (openAttempt) {
+      if (openAttempt.provider_checkout_id) {
+        return NextResponse.json({ status: openAttempt.status, checkoutRequestId: openAttempt.provider_checkout_id, reused: true });
+      }
+      return NextResponse.json({ error: "A checkout request for this resource is already being prepared. Wait briefly and check your payment history before trying again." }, { status: 409 });
+    }
+
     const { data: stream, error: streamError } = await db.from("commercial_revenue_streams")
       .select("status,enabled").eq("stream_key", "digital_learning_marketplace").maybeSingle();
     if (streamError) return NextResponse.json({ error: "Digital product sales availability could not be checked." }, { status: 503 });
