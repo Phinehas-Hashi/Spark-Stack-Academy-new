@@ -73,7 +73,7 @@ export default async function CertificateViewPage({
         <article className="ssa-certificate-document relative isolate overflow-hidden border-[7px] border-double border-[#b99553] bg-[#fffdf7] p-5 text-center shadow-[0_18px_55px_rgba(35,31,22,.10)] sm:p-10">
           <div className="pointer-events-none absolute inset-3 border border-[#e5d6b5]" />
           <img
-            src="/brand/academy-seal.svg"
+            src={sealPath}
             alt=""
             aria-hidden="true"
             className="pointer-events-none absolute left-1/2 top-1/2 z-0 w-[390px] max-w-[72%] -translate-x-1/2 -translate-y-1/2 opacity-[.055]"
