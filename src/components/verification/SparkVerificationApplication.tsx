@@ -46,7 +46,7 @@ export function SparkVerificationApplication({role,institutionId,accountName}:{r
  useEffect(()=>{void load();},[load]);
 
  const active=apps.find(x=>["draft","pending","needs_information"].includes(x.status))??null;
- const verified=!!verification&&verification.status==="verified"&&(role==="institution"||!!verification.basicExpiresAt&&Date.parse(verification.basicExpiresAt)>Date.now());
+ const verified=!!verification&&verification.status==="verified"&&!!verification.basicExpiresAt&&Date.parse(verification.basicExpiresAt)>Date.now();
  const updateDraft=(index:number,patch:Partial<Draft>)=>setDrafts(old=>old.map((item,i)=>i===index?{...item,...patch}:item));
 
  async function submit(event:FormEvent<HTMLFormElement>){
@@ -97,7 +97,7 @@ export function SparkVerificationApplication({role,institutionId,accountName}:{r
   {error&&<p role="alert" className="rounded-lg border border-[#ecd8d3] bg-[#fff6f4] p-3 text-xs text-[#98473d]">{error}</p>}
   <section className="rounded-xl border border-[#e9e5dc] bg-white p-5 sm:p-6">
    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-[9px] font-extrabold uppercase tracking-[.2em] text-[#9a7940]">Free · annual renewal</p><h2 className="mt-2 text-lg font-bold text-[#292820]">Your verification</h2></div>
-    {verified&&verification?<SparkVerifiedBadge verification={verification} size="md" showRole/>:<span className="rounded-full bg-[#f4f1e9] px-3 py-1.5 text-[10px] font-bold text-[#786b52]">{loading?"Checking…":verification?.status==="expired"?"Expired":"Not verified"}</span>}
+    {verified&&verification?<SparkVerifiedBadge verification={verification} size="md" showRole/>:<span className="rounded-full bg-[#f4f1e9] px-3 py-1.5 text-[10px] font-bold text-[#786b52]">{loading?"Checking…":verification?pretty(verification.status):"Not verified"}</span>}
    </div>
    <p className="mt-3 text-xs leading-5 text-[#817a6e]">{verified&&verification?"Your Basic Verified status is active until "+new Date(verification.basicExpiresAt!).toLocaleDateString("en-KE",{day:"numeric",month:"long",year:"numeric"})+".":"Submit evidence for Founder review. A badge appears only after approval and remains valid for 12 months."}</p>
   </section>

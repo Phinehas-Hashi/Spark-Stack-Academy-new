@@ -78,9 +78,10 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     organisation: "members.read", departments: "departments.read", students: "students.read",
     staff: "members.read", courses: "courses.read", enrolments: "enrolments.read",
     finance: "finance.read", reports: "reports.read", communications: "communications.manage",
-    settings: "settings.manage", verification: "settings.manage",
+    settings: "settings.manage",
   };
   const visibleNavigation = navigation.filter(([key]) => {
+    if (key === "verification") return profile.role === "institution_owner" && membership?.member_role === "owner";
     const permission = navPermissions[key];
     return !permission || (!!membership && hasInstitutionPermission(activeRole, permission));
   });

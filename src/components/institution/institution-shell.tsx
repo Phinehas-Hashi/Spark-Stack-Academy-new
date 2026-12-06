@@ -33,6 +33,7 @@ const groups: { label: string; items: NavItem[] }[] = [
   ]},
   { label: "Account", items: [
     ["settings", "Settings", Settings],
+    ["verification", "Spark Verified", ShieldCheck],
   ]},
 ];
 
