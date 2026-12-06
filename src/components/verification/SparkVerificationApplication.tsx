@@ -9,7 +9,7 @@ type DocType="identity_document"|"institution_registration"|"teaching_credential
 type Draft={type:DocType;file:File|null};
 type Evidence={original_filename:string;mime_type:string;size_bytes:number;upload_status:string};
 type App={id:string;status:string;applicant_statement:string;submitted_at:string|null;evidence:Evidence[];latestReview?:{decision:string;reason:string;created_at:string}|null};
-type RecordRow={subject_institution_id?:string;subject_role:string;status:string;internally_assigned?:boolean;expires_at:string|null};
+type RecordRow={subject_institution_id?:string;subject_role:string;status:string;internally_assigned?:boolean;expires_at:string|null;plusExpiresAt?:string|null};
 const choices:Record<Role,{value:DocType;label:string}[]> = {
  student:[{value:"identity_document",label:"Identity document"},{value:"enrolment_evidence",label:"Enrolment evidence"},{value:"supporting_document",label:"Supporting document"}],
  instructor:[{value:"identity_document",label:"Identity document"},{value:"teaching_credential",label:"Teaching credential"},{value:"supporting_document",label:"Supporting document"}],
@@ -38,7 +38,7 @@ export function SparkVerificationApplication({role,institutionId,accountName}:{r
    if(!a.ok||!s.ok)throw new Error(ad.error||sd.error||"Verification information could not be loaded.");
    setApps(ad.applications??[]);
    const record=role==="institution"?sd.institutionVerifications?.find(x=>x.subject_institution_id===institutionId):sd.profileVerification;
-   setVerification(record?{role,status:record.status as VerificationPublicState["status"],basicExpiresAt:record.expires_at,internallyAssigned:record.internally_assigned??false}:null);
+   setVerification(record?{role,status:record.status as VerificationPublicState["status"],basicExpiresAt:record.expires_at,plusExpiresAt:record.plusExpiresAt??null,internallyAssigned:record.internally_assigned??false}:null);
    const active=(ad.applications??[]).find(x=>["draft","pending","needs_information"].includes(x.status));
    if(active)setStatement(active.applicant_statement||"");
   }catch(e){setError(e instanceof Error?e.message:"Verification information is unavailable.");}
