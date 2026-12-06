@@ -43,6 +43,14 @@ create table public.test_settlement_calls (
   called_at timestamptz not null default now()
 );
 
+create or replace function private.post_payment_to_financial_ledger(
+  uuid, text, text, numeric, numeric, numeric, uuid, uuid, uuid, jsonb
+) returns void language plpgsql as $
+begin
+  return;
+end;
+$;
+
 create or replace function private.process_mpesa_stk_callback(
   text, integer, text, numeric, text, text, jsonb
 ) returns jsonb language plpgsql as $$
