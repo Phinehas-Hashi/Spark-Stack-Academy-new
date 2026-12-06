@@ -75,10 +75,10 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
       throw new Error(result.error ?? "Identity verification failed. Please try again.");
     }
     setTransitionStep("verified");
-    setTransitionStep("workspace");
     const destination = await fetch("/api/auth/destination?private=" + (privateAccess ? "1" : "0"), { credentials: "same-origin", cache: "no-store" });
     const result = await destination.json() as { redirectTo?: string; error?: string };
     if (!destination.ok || !result.redirectTo) throw new Error(result.error ?? "This account does not have access to the selected portal.");
+    setTransitionStep("workspace");
     router.replace(result.redirectTo);
     router.refresh();
   }
