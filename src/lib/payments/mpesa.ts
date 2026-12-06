@@ -10,7 +10,7 @@ type StkQueryBody = ProviderError & {
   ResultCode?: string | number;
   ResultDesc?: string;
 };
-type StkPushBody = ProviderError & {
+export type MpesaStkPushResponse = ProviderError & {
   ResponseCode?: string;
   ResponseDescription?: string;
   CustomerMessage?: string;
