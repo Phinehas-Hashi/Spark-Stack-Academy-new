@@ -70,7 +70,8 @@ jobs:
           psql "$CALLBACK_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 \
             -f supabase/migrations/20261206150000_unified_mpesa_callback_dispatcher.sql \
             -f supabase/migrations/20261206151000_mpesa_callback_inbox_replay.sql \
-            -f supabase/migrations/20261205200000_digital_product_purchases_and_callback.sql
+            -f supabase/migrations/20261205200000_digital_product_purchases_and_callback.sql \
+            -f supabase/migrations/20261206123000_spark_verified_plus_mpesa_settlement.sql
           psql "$CALLBACK_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/payment_callback_dispatch_integration.sql
       - name: Prepare isolated course settlement database
         run: |
