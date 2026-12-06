@@ -72,7 +72,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const items = callback.CallbackMetadata?.Item ?? [];
+  console.info("M-Pesa callback received", { checkoutRequestId: callback.CheckoutRequestID, resultCode });\n\n  const items = callback.CallbackMetadata?.Item ?? [];
 
   const metadata = Object.fromEntries(
     items
