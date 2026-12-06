@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
 import {requireAcademyUser} from "@/lib/auth/require-user";
 import {createSupabaseAdminClient} from "@/lib/supabase/server";
 import {storeVerificationEvidence} from "@/lib/verification/evidence";
@@ -6,6 +7,7 @@ export const runtime="nodejs";
 const TYPES:Record<string,string[]>={institution:["institution_registration","authorisation_document","supporting_document"],instructor:["identity_document","teaching_credential","supporting_document"],student:["identity_document","enrolment_evidence","supporting_document"]};
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 export async function POST(request:Request){
+  if (!isSparkVerifiedEnabled()) return NextResponse.json({ error: "Spark Verified is not enabled." }, { status: 404 });
  let profile;try{({profile}=await requireAcademyUser());}catch{return NextResponse.json({error:"Sign in to upload verification evidence."},{status:401});}
  let form:FormData;try{form=await request.formData();}catch{return NextResponse.json({error:"Invalid evidence upload."},{status:400});}
  const applicationId=String(form.get("applicationId")??""),documentType=String(form.get("documentType")??""),file=form.get("file");
