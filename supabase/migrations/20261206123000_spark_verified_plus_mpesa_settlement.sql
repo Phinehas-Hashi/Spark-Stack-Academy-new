@@ -76,6 +76,7 @@ begin
 
   v_phone:=regexp_replace(coalesce(p_phone,''),'[^0-9]','','g');
   if p_amount is null or p_receipt is null or length(trim(p_receipt))=0 or v_phone=''
+    or v_payment.currency<>'KES' or v_subscription.currency<>'KES'
     or round(p_amount,2)<>round(v_payment.amount_kes,2)
     or v_phone<>regexp_replace(coalesce(v_payment.metadata->>'phone_number',''),'[^0-9]','','g')
     or exists(select 1 from public.payment_transactions where provider_receipt=p_receipt and id<>v_payment.id) then
@@ -87,8 +88,16 @@ begin
   v_profile_id:=nullif(v_payment.metadata->>'subject_profile_id','')::uuid;
   v_institution_id:=nullif(v_payment.metadata->>'subject_institution_id','')::uuid;
   if v_subject_type not in ('profile','institution')
-    or (v_subject_type='profile' and (v_profile_id is null or v_institution_id is not null))
-    or (v_subject_type='institution' and (v_institution_id is null or v_profile_id is not null))
+    or (v_subject_type='profile' and (v_profile_id is null or v_institution_id is not null
+      or v_payment.payer_id is distinct from v_profile_id or v_payment.institution_id is not null))
+    or (v_subject_type='institution' and (v_institution_id is null or v_profile_id is not null
+      or v_payment.institution_id is distinct from v_institution_id
+      or not exists(select 1 from public.institutions i
+        where i.id=v_institution_id and (
+          i.created_by=v_payment.payer_id
+          or exists(select 1 from public.institution_members m where m.institution_id=i.id
+            and m.profile_id=v_payment.payer_id and m.member_role='owner' and m.status='active')
+        ))))
     or v_subscription.subject_type<>v_subject_type
     or v_subscription.subject_profile_id is distinct from v_profile_id
     or v_subscription.subject_institution_id is distinct from v_institution_id
