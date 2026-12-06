@@ -52,8 +52,8 @@ All routes authenticate the Firebase session and resolve the trusted Academy pro
 
 Private bucket: `spark-verification-evidence`.
 
-- PDF, JPEG and PNG only; maximum 8 MB per document and three documents per application.
-- The server creates signed upload URLs. Browser uploads use the Supabase SDK's `uploadToSignedUrl` method with the one-use token; no service-role key is exposed.
+- PDF, JPEG and PNG only; maximum 4 MB per document and three documents per application.
+- The server creates server-side uploads through the Next.js API. Each document is uploaded separately and limited to 4 MB to stay below the Vercel function request-body limit; no browser storage key or service-role key is exposed.
 - The completion endpoint downloads objects through the server and checks actual file signatures, declared MIME and stored size.
 - Storage paths are generated server-side and scoped to the application.
 - Founder previews use signed URLs valid for 60 seconds.

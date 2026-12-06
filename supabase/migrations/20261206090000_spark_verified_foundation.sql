@@ -31,7 +31,7 @@ create table public.verification_evidence (
   document_type text not null check (document_type in ('identity_document','institution_registration','teaching_credential','enrolment_evidence','authorisation_document','supporting_document')),
   original_filename text not null check (char_length(original_filename) between 1 and 180),
   mime_type text not null check (mime_type in ('application/pdf','image/jpeg','image/png')),
-  size_bytes bigint not null check (size_bytes between 1 and 8388608),
+  size_bytes bigint not null check (size_bytes between 1 and 4194304),
   upload_status text not null default 'awaiting_upload' check (upload_status in ('awaiting_upload','uploaded','rejected')),
   uploaded_at timestamptz,
   review_status text not null default 'pending' check (review_status in ('pending','accepted','rejected')),
@@ -112,7 +112,7 @@ revoke all on public.verification_applications,public.verification_evidence,publ
 grant all on public.verification_applications,public.verification_evidence,public.verification_records,public.verification_reviews,public.verification_entitlements to service_role;
 
 insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
-values ('spark-verification-evidence','spark-verification-evidence',false,8388608,array['application/pdf','image/jpeg','image/png'])
+values ('spark-verification-evidence','spark-verification-evidence',false,4194304,array['application/pdf','image/jpeg','image/png'])
 on conflict (id) do update set public=false,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
 
 create or replace function public.review_spark_verification_application(
