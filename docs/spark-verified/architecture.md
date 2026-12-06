@@ -40,7 +40,8 @@ The Founder review RPC checks the active Founder role and applicant eligibility 
 
 ## Server endpoints
 
-- `GET/POST/PATCH /api/verification/applications`: list own applications, create a draft with signed evidence upload links, or add evidence after a request for more information.
+- `GET/POST/PATCH /api/verification/applications`: list own applications, create a draft, or update the statement after a request for more information.
+- `POST /api/verification/applications/evidence`: upload one private evidence document per request.
 - `POST /api/verification/applications/complete`: verify uploaded objects server-side and submit the application for review.
 - `GET /api/verification/status`: return safe verification state for the signed-in profile and active institution memberships.
 - `GET/POST /api/founder/verification`: Founder-only review queue and decision endpoint.
