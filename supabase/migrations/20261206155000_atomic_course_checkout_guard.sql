@@ -61,18 +61,26 @@ begin
      and old.status in ('initiated', 'pending')
      and new.status not in ('initiated', 'pending')
      and old.payer_id is not null
-     and old.course_id is not null
-     and not exists (
-       select 1 from public.payment_transactions p
-       where p.provider = 'mpesa'
-         and p.order_type = 'course'
-         and p.status in ('initiated', 'pending')
-         and p.payer_id = old.payer_id
-         and p.course_id = old.course_id
-         and p.id <> old.id
-     ) then
-    delete from private.mpesa_course_checkout_guards
-    where payer_id = old.payer_id and course_id = old.course_id;
+     and old.course_id is not null then
+    -- Serialize terminal transitions for legacy duplicate attempts. Without
+    -- this lock, two concurrent callbacks could each see the other open row
+    -- and leave a stale guard behind. Recheck only after acquiring the lock.
+    perform pg_advisory_xact_lock(
+      hashtextextended(old.payer_id::text || ':' || old.course_id::text, 0)
+    );
+
+    if not exists (
+      select 1 from public.payment_transactions p
+      where p.provider = 'mpesa'
+        and p.order_type = 'course'
+        and p.status in ('initiated', 'pending')
+        and p.payer_id = old.payer_id
+        and p.course_id = old.course_id
+        and p.id <> old.id
+    ) then
+      delete from private.mpesa_course_checkout_guards
+      where payer_id = old.payer_id and course_id = old.course_id;
+    end if;
   end if;
   return new;
 end;
