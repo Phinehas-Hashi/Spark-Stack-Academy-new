@@ -19,6 +19,8 @@ export function AcademyOverlay({
   const titleId = useId();
   const descriptionId = useId();
   const panelRef = useRef<HTMLElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -34,7 +36,7 @@ export function AcademyOverlay({
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.preventDefault();
-        onClose();
+        onCloseRef.current();
       }
       if (event.key !== "Tab" || !panel) return;
       const focusable = Array.from(panel.querySelectorAll<HTMLElement>(
@@ -62,7 +64,7 @@ export function AcademyOverlay({
       document.body.style.overflow = previousOverflow;
       previous?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
@@ -116,7 +118,7 @@ export function AcademyConfirmDialog({
   busy = false, tone = "neutral",
 }: AcademyConfirmDialogProps) {
   return (
-    <AcademyOverlay open={open} onClose={onClose} title={title} description={description} size="sm">
+    <AcademyOverlay open={open} onClose={onClose} title={title} size="sm">
       <div className="flex gap-3">
         <div className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${tone === "danger" ? "bg-[#faece9] text-[#a44739]" : "bg-[#f4efe3] text-[#8b6b35]"}`}>
           <AlertTriangle size={19}/>
