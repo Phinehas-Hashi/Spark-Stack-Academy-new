@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
 
     // signInWithPassword does not return emailVerified. Verify the ID token
     // with Firebase Admin and use its trusted email_verified claim instead.
-    let identity;
+    let identity: Awaited<ReturnType<typeof verifyFirebaseIdToken>>;
     try {
       identity = await verifyFirebaseIdToken(result.idToken);
     } catch (error) {
