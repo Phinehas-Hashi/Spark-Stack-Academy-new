@@ -67,8 +67,8 @@ jobs:
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "CREATE DATABASE callback_test"
           export CALLBACK_TEST_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/callback_test"
           psql "$CALLBACK_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/payment_callback_dispatch_schema.sql
-          psql "$CALLBACK_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 \\
-            -f supabase/migrations/20261206150000_unified_mpesa_callback_dispatcher.sql \\
+          psql "$CALLBACK_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/20261206150000_unified_mpesa_callback_dispatcher.sql \
             -f supabase/migrations/20261206151000_mpesa_callback_inbox_replay.sql
           psql "$CALLBACK_TEST_DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/payment_callback_dispatch_integration.sql
       - name: Verify concurrent checkout submissions
