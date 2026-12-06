@@ -1,0 +1,82 @@
+# Spark Verified — Implementation Foundation
+
+Status: implementation foundation under review  
+Product model: free annual Basic Verified + optional recurring Verified Plus subscription  
+Review authority: Founder only
+
+## Product rules
+
+- Basic verification is free and valid for 12 months from approval.
+- Verified Plus is an optional subscription layered on top of active Basic Verified.
+- Subscription payment cannot buy verification approval.
+- Founder and Administrator identities are internally assigned, never purchased.
+- Verification does not change Academy account roles or permissions.
+
+## Role mapping
+
+| Academy identity | Spark Verified subject |
+| --- | --- |
+| founder | Founder profile; internal assignment only |
+| admin | Administrator profile; internal assignment only |
+| institution_owner / institution_staff | Institution entity; verification belongs to the institution |
+| instructor | Instructor profile |
+| student | Student profile |
+
+Only an active institution owner can submit an institution application. Staff membership does not independently confer the institution badge.
+
+## Database
+
+Migration: `20261206090000_spark_verified_foundation.sql`.
+
+- `verification_applications`: application subject, applicant, role, statement and workflow state.
+- `verification_evidence`: private object key, document metadata, upload validation and review state.
+- `verification_records`: approved Basic Verified status and 12-month validity.
+- `verification_reviews`: Founder decision history.
+- `verification_entitlements`: server-managed benefit grants. Plus billing remains deferred.
+
+Applications progress through draft, pending, needs_information, approved, rejected or withdrawn. Verification records progress through verified, suspended, expired or revoked.
+
+The Founder review RPC checks the active Founder role and applicant eligibility from the database, then applies the decision, verification record and audit event in one transaction. The migration seeds internal, non-expiring badges for existing active Founder and Administrator accounts.
+
+## Server endpoints
+
+- `GET/POST/PATCH /api/verification/applications`: list own applications, create a draft, or update the statement after a request for more information.
+- `POST /api/verification/applications/evidence`: upload one private evidence document per request.
+- `POST /api/verification/applications/complete`: verify uploaded objects server-side and submit the application for review.
+- `GET /api/verification/status`: return safe verification state for the signed-in profile and active institution memberships.
+- `GET/POST /api/founder/verification`: Founder-only review queue and decision endpoint.
+- `GET /api/founder/verification/evidence?evidenceId=...`: Founder-only 60-second signed evidence URL.
+
+All routes authenticate the Firebase session and resolve the trusted Academy profile through `requireAcademyUser`. The database review function independently checks the active Founder role.
+
+## Evidence storage
+
+Private bucket: `spark-verification-evidence`.
+
+- PDF, JPEG and PNG only; maximum 4 MB per document and three documents per application.
+- The server creates server-side uploads through the Next.js API. Each document is uploaded separately and limited to 4 MB to stay below the Vercel function request-body limit; no browser storage key or service-role key is exposed.
+- The completion endpoint downloads objects through the server and checks actual file signatures, declared MIME and stored size.
+- Storage paths are generated server-side and scoped to the application.
+- Founder previews use signed URLs valid for 60 seconds.
+- Raw document contents and signed URLs are not stored in application or audit metadata.
+
+The evidence retention and deletion policy must be approved before production use.
+
+## Row-level security
+
+RLS is enabled on every new verification table. Direct access is revoked from `public`, `anon` and `authenticated`; only `service_role` receives table grants. The Next.js server uses the existing server-only Supabase client after explicit session, role and ownership checks.
+
+## Deferred
+
+- Badge placement in course cards, public instructor directories and learner-facing institution listings.
+- Annual renewal reminders and renewal workflow.
+- Founder/Admin internal badge assignment workflow.
+- Verified Plus package definitions, prices, subscriptions, payment callbacks and entitlement automation.
+- Evidence retention/deletion policy.
+- Automated security and integration tests.
+
+## Release controls
+
+The migration is committed for review only and has not been applied to Supabase. Before applying it, review schema constraints, function privileges and storage behavior; test upload validation, ownership checks and Founder decisions in a non-production environment; run Supabase security/performance advisors; and obtain explicit approval before any production schema or storage changes.
+
+No payment product, subscription price, account-role change or production data change is included.

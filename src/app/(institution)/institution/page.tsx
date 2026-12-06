@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import InstitutionMemberLinker from "@/components/institution/InstitutionMemberLinker";
@@ -14,6 +16,8 @@ import { InstitutionShell } from "@/components/institution/institution-shell";
 import { InstitutionCsvExport } from "@/components/institution/InstitutionCsvExport";
 import { InstitutionAnnouncements } from "@/components/institution/InstitutionAnnouncements";
 import { InstitutionMemberDirectory } from "@/components/institution/InstitutionMemberDirectory";
+import { SparkVerificationApplication } from "@/components/verification/SparkVerificationApplication";
+import { getInstitutionSparkVerification } from "@/lib/verification/read";
 
 const navigation = [
   ["overview", "Overview", "◫"], ["organisation", "Organisation", "▦"],
@@ -21,7 +25,7 @@ const navigation = [
   ["staff", "Staff & instructors", "♧"], ["courses", "Courses", "▣"],
   ["enrolments", "Enrolments", "☷"], ["finance", "Finance & billing", "◇"],
   ["reports", "Reports", "▥"], ["communications", "Communications", "✉"],
-  ["settings", "Settings", "⚙"],
+  ["settings", "Settings", "⚙"], ["verification", "Spark Verified", "✓"],
 ] as const;
 
 // Supabase select results are dynamically shaped by each section's projection.
@@ -50,6 +54,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const params = await searchParams;
   const requestedInstitutionId = params.institutionId;
   const requestedView = params.view ?? "overview";
+  if (requestedView === "verification" && !isSparkVerifiedEnabled()) notFound();
 
   const { data: memberships } = await db.from("institution_members").select("institution_id,member_role,created_at").eq("profile_id", profile.id).eq("status", "active").order("created_at", { ascending: true });
   const membershipRows = memberships ?? [];
@@ -80,6 +85,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     settings: "settings.manage",
   };
   const visibleNavigation = navigation.filter(([key]) => {
+    if (key === "verification") return isSparkVerifiedEnabled() && profile.role === "institution_owner" && membership?.member_role === "owner";
     const permission = navPermissions[key];
     return !permission || (!!membership && hasInstitutionPermission(activeRole, permission));
   });
@@ -126,6 +132,8 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
       <div className="mt-6 grid gap-5 xl:grid-cols-[1.35fr_.85fr]"><div className="rounded-2xl border border-[#e9e4da] bg-white p-6"><div className="flex items-center justify-between"><div><p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a27e3f]">Learning portfolio</p><h2 className="mt-1 text-lg font-semibold text-[#292a25]">Recent courses</h2></div><Link href={`/institution?view=courses&institutionId=${institutionId}`} className="text-xs font-semibold text-[#9b783d]">View all →</Link></div><div className="mt-5 space-y-3">{courses.slice(0,5).map(c=><div key={c.id} className="flex items-center justify-between gap-4 border-b border-[#f0ede7] pb-3 last:border-0"><div><p className="text-sm font-semibold text-[#373831]">{c.title}</p><p className="mt-1 text-xs text-[#8a867c]">Created {date(c.created_at)}</p></div><span className="rounded-full bg-[#f3f1eb] px-3 py-1 text-[10px] font-semibold text-[#77736a]">{c.status}</span></div>)}{!courses.length && <Empty title="Your course portfolio is ready to begin" detail="Institution-linked courses will appear here when an instructor is assigned to your organisation."/>}</div></div>
       <div className="rounded-2xl border border-[#e9e4da] bg-white p-6"><p className="text-[10px] font-bold uppercase tracking-[.17em] text-[#a27e3f]">Account & billing</p><h2 className="mt-1 text-lg font-semibold text-[#292a25]">Institution account</h2><div className="mt-5 space-y-4 text-sm"><div className="flex justify-between gap-3"><span className="text-[#858177]">Billing plan</span><strong className="text-[#34352e]">{institution.billing_cycle ?? "Not selected"}</strong></div><div className="flex justify-between gap-3"><span className="text-[#858177]">Next billing date</span><strong className="text-[#34352e]">{date(institution.next_billing_at)}</strong></div><div className="flex justify-between gap-3"><span className="text-[#858177]">Outstanding invoices</span><strong className="text-[#34352e]">{money(outstanding)}</strong></div><div className="flex justify-between gap-3"><span className="text-[#858177]">Trial ends</span><strong className="text-[#34352e]">{date(institution.trial_ends_at)}</strong></div></div><Link href={`/institution?view=finance&institutionId=${institutionId}`} className="mt-6 inline-flex text-xs font-semibold text-[#9b783d]">Open billing centre →</Link></div></div>
       <div className="mt-6 grid gap-4 sm:grid-cols-3"><Link href={`/institution?view=staff&institutionId=${institutionId}`} className="rounded-2xl border border-[#e9e4da] bg-white p-5 hover:border-[#c9ad77]"><p className="text-xs text-[#8a867c]">People & access</p><p className="mt-2 text-xl font-semibold text-[#292a25]">{staffCount + instructorCount} team members</p><p className="mt-2 text-xs text-[#9b783d]">Manage team →</p></Link><Link href={`/institution?view=students&institutionId=${institutionId}`} className="rounded-2xl border border-[#e9e4da] bg-white p-5 hover:border-[#c9ad77]"><p className="text-xs text-[#8a867c]">Learner administration</p><p className="mt-2 text-xl font-semibold text-[#292a25]">{studentCount} active learners</p><p className="mt-2 text-xs text-[#9b783d]">Open learner register →</p></Link><Link href={`/institution?view=reports&institutionId=${institutionId}`} className="rounded-2xl border border-[#e9e4da] bg-white p-5 hover:border-[#c9ad77]"><p className="text-xs text-[#8a867c]">Academic reporting</p><p className="mt-2 text-xl font-semibold text-[#292a25]">{enrolments.length} recent records</p><p className="mt-2 text-xs text-[#9b783d]">View reporting →</p></Link></div></>;
+  } else if (view === "verification") {
+    section = <><SectionTitle eyebrow="Identity & credibility" title="Spark Verified" description="Submit institution registration and authorised representative evidence for Founder review."/><SparkVerificationApplication role="institution" institutionId={institutionId} accountName={institution.name}/></>;
   } else if (view === "organisation") {
     section = <><SectionTitle eyebrow="Organisation identity" title="Institution profile" description="Review the registered identity and verification status associated with this workspace."/><div className="grid gap-4 md:grid-cols-2">{[["Trading name",institution.name],["Legal name",institution.legal_name ?? "Not provided"],["Registration number",institution.registration_number ?? "Not provided"],["Application status",institution.application_status],["Workspace created",date(institution.created_at)],["Institution ID",institution.id]].map(([k,v])=><div key={k} className="rounded-xl border border-[#e9e4da] bg-white p-5"><p className="text-[10px] font-bold uppercase tracking-wider text-[#8c877d]">{k}</p><p className="mt-2 break-all text-sm font-semibold text-[#373831]">{v}</p></div>)}</div><p className="mt-5 text-xs text-[#858177]">Changes to legal identity and registration details should be submitted for Academy review. This workspace does not allow unverified edits to legal records.</p></>;
   } else if (view === "staff" || view === "students") {
@@ -151,7 +159,9 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     section = <><SectionTitle eyebrow="Workspace controls" title="Institution settings" description="Manage your personal notification preferences, appearance and time zone. Institution access remains role-scoped."/><AccountPreferences portal="Institution portal"/><div className="rounded-2xl border border-[#e9e4da] bg-white p-6"><p className="font-semibold text-[#34352e]">Access is role-scoped</p><p className="mt-2 text-sm leading-6 text-[#77766f]">Institution owners and authorised staff can manage only the institution to which their active membership belongs. Academy-wide pricing, fee configuration and approval decisions remain under Founder control.</p><p className="mt-4 text-xs text-[#8c877d]">Signed in as {profile.email} · {membership?.member_role ?? "owner"}</p></div></>;
   }
 
+  const sparkVerification = await getInstitutionSparkVerification(institutionId);
   return <InstitutionShell
+    verification={sparkVerification}
     institutionId={institutionId}
     institutionName={institution.name}
     userName={profile.full_name || "Institution user"}
