@@ -160,11 +160,11 @@ export function SparkVerifiedOperations() {
         <p className="mt-1 text-[11px] leading-5 text-[#898377]">Configure monthly and annual subscription pricing and benefit descriptions. Enable checkout only after the Verified Plus revenue stream is activated in Founder Commercial Controls.</p>
         <div className="mt-4 space-y-4">
           {plans.map(plan => <div key={plan.plan_key} className="rounded-lg border border-[#eee9e0] p-4">
-            <div className="flex items-center justify-between gap-2"><h4 className="text-xs font-bold text-[#403d35]">{plan.display_name}</h4><span className="rounded-full bg-[#f4f1e9] px-2 py-1 text-[9px] font-bold text-[#786b52]">Draft only</span></div>
+            <div className="flex items-center justify-between gap-2"><h4 className="text-xs font-bold text-[#403d35]">{plan.display_name}</h4><span className="rounded-full bg-[#f4f1e9] px-2 py-1 text-[9px] font-bold text-[#786b52]">{planDrafts[plan.plan_key]?.enabled ? "Enabled" : "Draft only"}</span></div>
             <label className="mt-3 block text-[10px] font-semibold text-[#716b60]">Price (KSh)<input inputMode="numeric" value={planDrafts[plan.plan_key]?.amount ?? "0"} onChange={e => setPlanDrafts(old => ({ ...old, [plan.plan_key]: { ...old[plan.plan_key], amount: e.target.value } }))} className="mt-1.5 w-full rounded-md border border-[#e4ded2] px-3 py-2 text-xs" /></label>
             <label className="mt-3 flex items-center gap-2 text-[10px] font-semibold text-[#716b60]"><input type="checkbox" checked={!!planDrafts[plan.plan_key]?.enabled} onChange={e => setPlanDrafts(old => ({ ...old, [plan.plan_key]: { ...old[plan.plan_key], enabled: e.target.checked } }))} /> Enable checkout for this plan</label>
             <label className="mt-3 block text-[10px] font-semibold text-[#716b60]">Included benefits (one per line)<textarea rows={4} value={planDrafts[plan.plan_key]?.benefits ?? ""} onChange={e => setPlanDrafts(old => ({ ...old, [plan.plan_key]: { ...old[plan.plan_key], benefits: e.target.value } }))} className="mt-1.5 w-full rounded-md border border-[#e4ded2] px-3 py-2 text-xs" placeholder="Add the benefits included in Verified Plus…" /></label>
-            <button type="button" disabled={busy} onClick={() => void savePlan(plan)} className="mt-3 rounded-lg border border-[#e5dfd3] px-3 py-2 text-[10px] font-bold text-[#625d53] disabled:opacity-50">Save pricing draft</button>
+            <button type="button" disabled={busy} onClick={() => void savePlan(plan)} className="mt-3 rounded-lg border border-[#e5dfd3] px-3 py-2 text-[10px] font-bold text-[#625d53] disabled:opacity-50">{planDrafts[plan.plan_key]?.enabled ? "Save plan settings" : "Save pricing draft"}</button>
           </div>)}
         </div>
       </section>
