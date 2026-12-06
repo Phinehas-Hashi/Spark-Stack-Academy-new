@@ -66,14 +66,10 @@ export async function POST(request: Request) {
   if (refreshedPayment.status !== "pending" && refreshedPayment.status !== "initiated") {
     return NextResponse.json({ status: refreshedPayment.status, final: true });
   }
-  if (payment.status !== "pending" && payment.status !== "initiated") {
-    return NextResponse.json({ status: payment.status, final: true });
-  }
-
   try {
     const provider = await queryMpesaStk(checkoutRequestId);
     const resultCode = provider.ResultCode == null ? null : Number(provider.ResultCode);
-    let status = payment.status;
+    let status = refreshedPayment.status;
 
     // A query result without a receipt is never allowed to fulfil an order.
     // Successful settlement remains callback-driven and receipt-validated.
@@ -87,7 +83,7 @@ export async function POST(request: Request) {
           provider_payload: provider,
           updated_at: new Date().toISOString(),
         })
-        .eq("id", payment.id)
+        .eq("id", refreshedPayment.id)
         .in("status", ["initiated", "pending"]);
       if (updateError) {
         return NextResponse.json({ error: "Provider result was received but could not be saved." }, { status: 503 });
