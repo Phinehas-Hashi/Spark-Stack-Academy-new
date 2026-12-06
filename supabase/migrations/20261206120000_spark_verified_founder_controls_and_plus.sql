@@ -55,6 +55,7 @@ create table if not exists public.verification_plus_subscriptions (
   status text not null default 'pending' check (status in ('pending','active','cancelled','expired','failed')),
   amount_kes numeric(12,2) not null check (amount_kes > 0),
   currency text not null default 'KES' check (currency='KES'),
+  benefits_snapshot jsonb not null default '[]'::jsonb check (jsonb_typeof(benefits_snapshot)='array'),
   payment_transaction_id uuid references public.payment_transactions(id) on delete restrict,
   current_period_start timestamptz,
   current_period_end timestamptz,
