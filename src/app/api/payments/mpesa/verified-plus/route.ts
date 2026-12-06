@@ -104,7 +104,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const response = await initiateMpesaStk({ phone, amountKes, accountReference: "SSAVP" + payment.id.slice(0, 6) });
+    const response = await initiateMpesaStk({ phone, amountKes, accountReference: "SSAVP" + payment.id.slice(0, 6), transactionDesc: "Spark Verified Plus" });
     const { error: updateError } = await db.from("payment_transactions").update({
       status: "pending", provider_checkout_id: response.CheckoutRequestID,
       provider_payment_id: response.MerchantRequestID || null, provider_payload: response,
