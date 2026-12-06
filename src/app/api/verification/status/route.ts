@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
@@ -10,6 +11,7 @@ function currentStatus(record: { status: string; expires_at?: string | null }) {
 }
 
 export async function GET() {
+  if (!isSparkVerifiedEnabled()) return NextResponse.json({ error: "Spark Verified is not enabled." }, { status: 404 });
   let profile;
   try { ({ profile } = await requireAcademyUser()); }
   catch { return NextResponse.json({ error: "Sign in to view verification status." }, { status: 401 }); }
