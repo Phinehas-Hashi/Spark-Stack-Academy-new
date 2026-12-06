@@ -27,7 +27,7 @@ export function MpesaCheckout({ courseId, amountKes }: { courseId: string; amoun
       setState({
         status: result.status === "succeeded" ? "succeeded" : "pending",
         checkoutRequestId: result.checkoutRequestId,
-        message: result.message || "STK prompt sent. Complete the payment on your phone.",
+        message: result.message || "Safaricom accepted the request. Prompt delivery has not yet been confirmed.",
       });
     } catch (error) {
       setState({ status: "idle", message: error instanceof Error ? error.message : "Payment could not be started." });
@@ -54,6 +54,38 @@ export function MpesaCheckout({ courseId, amountKes }: { courseId: string; amoun
     }
   }
 
+  async function checkSafaricom() {
+    if (!state.checkoutRequestId) return;
+    try {
+      const response = await fetch("/api/payments/mpesa/query", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ checkoutRequestId: state.checkoutRequestId }),
+        cache: "no-store",
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Safaricom could not be queried.");
+      if (result.status === "cancelled" || result.status === "failed") {
+        setState({
+          status: result.status,
+          checkoutRequestId: state.checkoutRequestId,
+          message: result.providerResult || "Safaricom reports that this payment did not complete.",
+        });
+        return;
+      }
+      setState({
+        ...state,
+        status: "pending",
+        message: result.providerResult || "Safaricom has not returned a final result. The payment remains pending.",
+      });
+    } catch (error) {
+      setState({
+        ...state,
+        message: error instanceof Error ? error.message : "Safaricom query failed.",
+      });
+    }
+  }
+
   if (state.status === "succeeded") {
     return <div className="mt-5 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
       <p className="text-sm font-bold text-emerald-900">Payment confirmed</p>
@@ -67,7 +99,10 @@ export function MpesaCheckout({ courseId, amountKes }: { courseId: string; amoun
     return <div className="mt-5 rounded-xl border border-[#e9e4da] bg-[#faf8f3] p-4">
       <p className="text-sm font-bold text-[#28251e]">Waiting for M-Pesa confirmation</p>
       <p className="mt-1 text-xs leading-5 text-[#77736b]">{state.message}</p>
-      <button type="button" onClick={checkStatus} className="mt-3 rounded-lg bg-[#1b1b18] px-4 py-2.5 text-xs font-bold text-white">Check payment status</button>
+      <div className="mt-3 flex flex-wrap gap-2">
+        <button type="button" onClick={checkStatus} className="rounded-lg bg-[#1b1b18] px-4 py-2.5 text-xs font-bold text-white">Refresh Academy status</button>
+        <button type="button" onClick={checkSafaricom} className="rounded-lg border border-[#b99a5d] px-4 py-2.5 text-xs font-bold text-[#725629]">Query Safaricom</button>
+      </div>
     </div>;
   }
 
