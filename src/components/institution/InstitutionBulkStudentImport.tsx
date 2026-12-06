@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
+import { AcademyConfirmDialog } from "@/components/ui/academy-overlay";
 
 type PreviewRow = { email: string; line: number; issue?: string };
 type ImportResult = { email: string; status: "linked" | "already_member" | "membership_exists" | "not_found" | "not_student" | "inactive" | "invalid" | "error"; message: string };
@@ -48,6 +49,7 @@ export default function InstitutionBulkStudentImport({ institutionId }: { instit
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [results, setResults] = useState<ImportResult[]>([]);
+  const [confirmImport, setConfirmImport] = useState(false);
 
   const validRows = useMemo(() => rows.filter(row => !row.issue), [rows]);
   const invalidCount = rows.length - validRows.length;
@@ -118,6 +120,7 @@ export default function InstitutionBulkStudentImport({ institutionId }: { instit
   const unresolved = results.filter(item => !["linked", "already_member"].includes(item.status)).length;
 
   return (
+    <>
     <section className="mb-6 overflow-hidden rounded-2xl border border-[#e7dfd0] bg-white shadow-[0_14px_40px_rgba(33,31,25,.045)]">
       <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#eee9df] bg-gradient-to-r from-[#fbf8f0] to-white px-5 py-5 sm:px-6">
         <div>
@@ -150,7 +153,7 @@ export default function InstitutionBulkStudentImport({ institutionId }: { instit
             <div className="rounded-lg border border-[#eee9df] p-3"><p className="text-[9px] uppercase tracking-wider text-[#898377]">Valid</p><p className="mt-1 text-xl font-semibold text-[#39744a]">{validRows.length}</p></div>
             <div className="rounded-lg border border-[#eee9df] p-3"><p className="text-[9px] uppercase tracking-wider text-[#898377]">Skipped</p><p className="mt-1 text-xl font-semibold text-[#a45a42]">{invalidCount}</p></div>
           </div>}
-          {rows.length > 0 && <button type="button" onClick={() => void importStudents()} disabled={busy || validRows.length === 0} className="mt-4 w-full rounded-lg bg-[#24251f] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#393a32] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Importing students…" : `Import ${validRows.length} valid students`}</button>}
+          {rows.length > 0 && <button type="button" onClick={() => setConfirmImport(true)} disabled={busy || validRows.length === 0} className="mt-4 w-full rounded-lg bg-[#24251f] px-4 py-3 text-xs font-semibold text-white transition hover:bg-[#393a32] disabled:cursor-not-allowed disabled:opacity-50">{busy ? "Importing students…" : `Import ${validRows.length} valid students`}</button>}
           {progress && <p role="status" className="mt-3 text-xs text-[#6f654f]">{progress}</p>}
           {error && <p role="alert" className="mt-3 text-xs text-[#a33d31]">{error}</p>}
         </div>
@@ -167,5 +170,10 @@ export default function InstitutionBulkStudentImport({ institutionId }: { instit
         </div>
       </div>
     </section>
+    <AcademyConfirmDialog open={confirmImport} onClose={() => !busy && setConfirmImport(false)} onConfirm={() => { setConfirmImport(false); void importStudents(); }}
+      title="Import this student register?"
+      description={`You are about to process ${validRows.length} valid student email(s). ${invalidCount} row(s) will be skipped. Eligible existing Academy student accounts will be linked to this institution; no accounts will be created.`}
+      confirmLabel={`Import ${validRows.length} students`} busy={busy} tone="neutral"/>
+    </>
   );
 }
