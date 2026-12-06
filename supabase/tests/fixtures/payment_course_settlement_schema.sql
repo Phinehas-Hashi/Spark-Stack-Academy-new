@@ -183,3 +183,22 @@ create table public.instructor_ledger_entries (
   original_gross_amount numeric(12,2),
   exchange_rate_kes numeric(12,4)
 );
+
+-- The historical ledger migration revokes permissions on this public RPC.
+-- Its implementation is not exercised by this fixture; settlement assertions call
+-- the production private handler created by the later settlement migration.
+create function public.process_mpesa_stk_callback(
+  p_checkout_request_id text,
+  p_result_code integer,
+  p_result_desc text,
+  p_amount numeric,
+  p_receipt text,
+  p_phone text,
+  p_payload jsonb
+) returns jsonb
+language sql
+security invoker
+set search_path = pg_catalog
+as $fixture$
+  select jsonb_build_object('status','fixture_wrapper_not_used');
+$fixture$;
