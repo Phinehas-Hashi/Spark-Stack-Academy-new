@@ -45,16 +45,17 @@ const groups: { label: string; items: [string, string, LucideIcon][] }[] = [
 
 const allItems = groups.flatMap((group) => group.items);
 
-export function StudentShell({ children, name, avatarUrl, verification }: { children: ReactNode; name: string; avatarUrl: string | null; verification?: VerificationPublicState | null }) {
+export function StudentShell({ children, name, avatarUrl, verification, sparkVerifiedEnabled = false }: { children: ReactNode; name: string; avatarUrl: string | null; verification?: VerificationPublicState | null; sparkVerifiedEnabled?: boolean }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const initials = name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "S";
   const active = allItems.find(([, href]) => href === "/student" ? pathname === href : pathname === href || pathname.startsWith(href + "/"));
   const pageTitle = active?.[0] ?? "Student workspace";
+  const visibleGroups = sparkVerifiedEnabled ? groups : groups.map(group => ({ ...group, items: group.items.filter(([, href]) => href !== "/student/verification") }));
 
   function Navigation({ mobile = false }: { mobile?: boolean }) {
     return <nav className="ssa-student-nav space-y-6">
-      {groups.map((group) => <div key={group.label}>
+      {visibleGroups.map((group) => <div key={group.label}>
         <p className="mb-2 px-3 text-[9px] font-extrabold uppercase tracking-[.2em] text-[#85817a]">{group.label}</p>
         <div className="space-y-1">
           {group.items.map(([label, href, Icon]) => {
