@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { AcademyConfirmDialog } from "@/components/ui/academy-overlay";
 
 type SocialLink = { label: string; url: string };
 type Profile = {
@@ -29,6 +30,7 @@ export function AcademyProfileEditor() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [preview, setPreview] = useState(false);
+  const [publishConfirmOpen, setPublishConfirmOpen] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
 
@@ -154,7 +156,11 @@ export function AcademyProfileEditor() {
 
     <section className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#e5e0d5] bg-white/95 p-3 shadow-lg backdrop-blur">
       <button type="button" onClick={()=>setPreview(v=>!v)} className="rounded-lg border border-[#ded6c6] px-4 py-3 text-xs font-bold text-[#5b5549]">{preview ? "Hide preview" : "Preview draft"}</button>
-      <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={saveDraft} className="rounded-lg border border-[#cfc3ab] px-5 py-3 text-xs font-bold text-[#5b5549] disabled:opacity-50">{busy ? "Saving…" : "Save draft"}</button><button type="button" disabled={busy} onClick={publish} className="rounded-lg bg-[#1b1d18] px-5 py-3 text-xs font-bold text-[#f4e6c6] disabled:opacity-50">{busy ? "Publishing…" : published ? "Update public profile" : "Publish profile"}</button></div>
+      <div className="flex flex-wrap gap-2"><button type="button" disabled={busy} onClick={saveDraft} className="rounded-lg border border-[#cfc3ab] px-5 py-3 text-xs font-bold text-[#5b5549] disabled:opacity-50">{busy ? "Saving…" : "Save draft"}</button><button type="button" disabled={busy} onClick={()=>setPublishConfirmOpen(true)} className="rounded-lg bg-[#1b1d18] px-5 py-3 text-xs font-bold text-[#f4e6c6] disabled:opacity-50">{busy ? "Publishing…" : published ? "Update public profile" : "Publish profile"}</button></div>
     </section>
+    <AcademyConfirmDialog open={publishConfirmOpen} onClose={()=>!busy&&setPublishConfirmOpen(false)} onConfirm={()=>{setPublishConfirmOpen(false);void publish();}}
+      title={published ? "Publish profile updates?" : "Publish the Academy profile?"}
+      description="This will make the current Academy identity and enabled public information visible on public Academy surfaces. Review the draft and visibility settings before continuing."
+      confirmLabel={published ? "Publish updates" : "Publish profile"} busy={busy} tone="neutral"/>
   </main>;
 }
