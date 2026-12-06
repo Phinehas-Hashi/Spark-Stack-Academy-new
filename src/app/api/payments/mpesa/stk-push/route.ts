@@ -67,6 +67,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This checkout attempt has already been used. Start a new attempt." }, { status: 409 });
     }
 
+    const { data: openCourseAttempts, error: openCourseAttemptsError } = await db.from("payment_transactions")
+      .select("id,status,provider_checkout_id")
+      .eq("payer_id", profile.id).eq("course_id", courseId).eq("order_type", "course")
+      .in("status", ["initiated", "pending"]).order("created_at", { ascending: false }).limit(2);
+    if (openCourseAttemptsError) return NextResponse.json({ error: "An earlier course payment could not be checked. Do not start another payment yet." }, { status: 503 });
+    if (openCourseAttempts?.length) {
+      if (openCourseAttempts.length === 1 && openCourseAttempts[0].provider_checkout_id) {
+        return NextResponse.json({
+          status: openCourseAttempts[0].status,
+          checkoutRequestId: openCourseAttempts[0].provider_checkout_id,
+          reused: true,
+          message: "An earlier course payment is still awaiting Safaricom confirmation. Do not start another payment.",
+        });
+      }
+      return NextResponse.json({ error: "More than one course payment is unresolved. Do not start another payment; the existing attempts require reconciliation." }, { status: 409 });
+    }
+
     const { data: existingEnrollment, error: enrollmentReadError } = await db.from("enrollments")
       .select("id,status").eq("course_id", courseId).eq("student_id", profile.id).maybeSingle();
     if (enrollmentReadError) return NextResponse.json({ error: "Could not verify course enrolment." }, { status: 500 });
