@@ -31,6 +31,11 @@ export async function POST(request:Request){
   const {data:price,error:priceError}=await db.from("commercial_price_catalogue").select("amount_kes,status,approved_at").eq("price_key",quiz.pricing_key).maybeSingle();
   if(priceError||!price||price.status!=="approved"||!price.amount_kes)return NextResponse.json({error:"The Founder has not approved a price for this assessment."},{status:409});
   if(prior){if(prior.provider_checkout_id)return NextResponse.json({status:prior.status,checkoutRequestId:prior.provider_checkout_id,reused:true});return NextResponse.json({error:"This checkout key has already been used."},{status:409});}
+  const {data:openAttempts,error:openError}=await db.from("payment_transactions").select("id,status,provider_checkout_id")
+   .eq("payer_id",profile.id).eq("order_type","assessment").contains("metadata",{quiz_id:quizId})
+   .in("status",["initiated","pending"]).order("created_at",{ascending:false}).limit(2);
+  if(openError)return NextResponse.json({error:"An earlier assessment payment could not be checked. Do not start another payment."},{status:503});
+  if(openAttempts?.length){if(openAttempts.length===1&&openAttempts[0].provider_checkout_id)return NextResponse.json({status:openAttempts[0].status,checkoutRequestId:openAttempts[0].provider_checkout_id,reused:true});return NextResponse.json({error:"An assessment payment is already unresolved. Reconcile it before trying again."},{status:409});}
   const amount=Number(price.amount_kes);
   const {data:payment,error}=await db.from("payment_transactions").insert({payer_id:profile.id,provider:"mpesa",amount_kes:amount,amount_original:amount,currency:"KES",exchange_rate_kes:1,order_type:"assessment",revenue_stream_key:"assessments_examinations",idempotency_key:key,status:"initiated",metadata:{phone_number:phone,quiz_id:quiz.id,price_key:quiz.pricing_key,price_amount_kes:amount,price_approved_at:price.approved_at}}).select("id").single();
   if(error||!payment)return NextResponse.json({error:"Could not create assessment payment."},{status:409});
