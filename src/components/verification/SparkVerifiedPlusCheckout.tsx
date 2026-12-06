@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 type Plan = { plan_key: "monthly" | "annual"; display_name: string; amount_kes: number; billing_interval: string; benefits: string[] };
 type Subscription = { plan_key: string; status: string; current_period_end: string | null };
-export function SparkVerifiedPlusCheckout({ role, institutionId, verified }: { role: "student" | "instructor" | "institution"; institutionId?: string; verified: boolean }) {
+export function SparkVerifiedPlusCheckout({ institutionId, verified }: { institutionId?: string; verified: boolean }) {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
   const [planKey, setPlanKey] = useState<"monthly" | "annual">("monthly");
@@ -15,18 +15,18 @@ export function SparkVerifiedPlusCheckout({ role, institutionId, verified }: { r
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
-  async function load() {
+  const load = useCallback(async () => {
     const query = institutionId ? "?institutionId=" + encodeURIComponent(institutionId) : "";
     const response = await fetch("/api/verification/plus-plans" + query, { credentials: "same-origin", cache: "no-store" });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Verified Plus plans could not be loaded.");
     setPlans(data.plans ?? []);
     setSubscription(data.subscription ?? null);
-  }
+  }, [institutionId]);
 
   useEffect(() => {
     if (verified) void load().catch(e => setError(e instanceof Error ? e.message : "Verified Plus is unavailable."));
-  }, [verified, institutionId]);
+  }, [verified, load]);
 
   async function startCheckout() {
     setBusy(true); setError(""); setNotice("");
