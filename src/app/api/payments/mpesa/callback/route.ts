@@ -101,6 +101,38 @@ export async function POST(request: Request) {
     p_payload: payload,
   };
 
+  // Verified Plus subscriptions have their own atomic entitlement settlement.
+  const { data: verifiedPlusResult, error: verifiedPlusError } = await db.rpc(
+    "process_mpesa_verified_plus_callback",
+    callbackArgs
+  );
+  if (verifiedPlusError && verifiedPlusError.code !== "PGRST202" && verifiedPlusError.code !== "42883") {
+    console.error("Verified Plus callback settlement failed", verifiedPlusError.message);
+    return NextResponse.json(
+      { ResultCode: 1, ResultDesc: "Settlement processing failed" },
+      { status: 500 }
+    );
+  }
+  if (!verifiedPlusError && verifiedPlusResult?.status !== "not_found") {
+    const status = verifiedPlusResult?.status;
+    if (typeof status !== "string" || !knownStatuses.has(status)) {
+      console.error("Unexpected Verified Plus callback response", verifiedPlusResult);
+      return NextResponse.json(
+        { ResultCode: 1, ResultDesc: "Unexpected settlement response" },
+        { status: 500 }
+      );
+    }
+    if (status === "rejected" || status === "unknown") {
+      console.warn("Verified Plus callback requires reconciliation", {
+        checkoutRequestId: callback.CheckoutRequestID, status, reason: verifiedPlusResult?.reason,
+      });
+    }
+    return NextResponse.json({
+      ResultCode: 0,
+      ResultDesc: status === "rejected" || status === "unknown" ? "Received for reconciliation" : "Accepted",
+    });
+  }
+
   // Digital products use their own entitlement and ledger settlement path.
   // All existing course, membership, assessment, certificate and institution
   // settlement continues through the established callback function.
