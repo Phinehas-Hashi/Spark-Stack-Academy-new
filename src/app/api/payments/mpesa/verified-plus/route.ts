@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { persistMpesaStkAcceptance } from "@/lib/payments/submit-stk-checkout";
 import { initiateMpesaStk, normalizeKenyanPhone } from "@/lib/payments/mpesa";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
@@ -105,13 +106,7 @@ export async function POST(request: Request) {
 
   try {
     const response = await initiateMpesaStk({ phone, amountKes, accountReference: "SSAVP" + payment.id.slice(0, 6), transactionDesc: "SparkVerify" });
-    const { error: updateError } = await db.from("payment_transactions").update({
-      status: "pending", provider_checkout_id: response.CheckoutRequestID,
-      provider_payment_id: response.MerchantRequestID || null, provider_payload: response,
-      updated_at: new Date().toISOString(),
-    }).eq("id", payment.id);
-    if (updateError) throw new Error("PAYMENT_REFERENCE_SAVE_FAILED");
-      await db.rpc("replay_mpesa_callback_inbox", { p_checkout_request_id: response.CheckoutRequestID });
+    await persistMpesaStkAcceptance({ db, paymentId: payment.id, response });
     return NextResponse.json({
       status: "pending", checkoutRequestId: response.CheckoutRequestID,
       message: response.CustomerMessage || "Check your phone and enter your M-Pesa PIN to approve Verified Plus.",
