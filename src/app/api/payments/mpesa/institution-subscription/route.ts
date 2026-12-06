@@ -75,6 +75,7 @@ export async function POST(request: Request) {
         updated_at: new Date().toISOString(),
       }).eq("id", payment.id);
       if (updateError) throw new Error("PAYMENT_REFERENCE_SAVE_FAILED");
+      await db.rpc("replay_mpesa_callback_inbox", { p_checkout_request_id: result.CheckoutRequestID });
       return NextResponse.json({ status: "pending", checkoutRequestId: result.CheckoutRequestID, message: result.CustomerMessage || "Approve the M-Pesa prompt on your phone." });
     } catch {
       await db.from("payment_transactions").update({ status: "failed", failure_code: "MPESA_REQUEST_FAILED", updated_at: new Date().toISOString() }).eq("id", payment.id);
