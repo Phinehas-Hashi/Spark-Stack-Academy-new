@@ -13,7 +13,6 @@ export const dynamic = "force-dynamic";
 type FirebasePasswordResponse = {
   idToken?: string;
   email?: string;
-  emailVerified?: boolean;
   error?: { message?: string };
 };
 
@@ -101,18 +100,34 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Sign-in service is temporarily unavailable. Please try again." }, { status: 503 });
     }
 
-    await finalize("success");
+    // signInWithPassword does not return emailVerified. Verify the ID token
+    // with Firebase Admin and use its trusted email_verified claim instead.
+    let identity: Awaited<ReturnType<typeof verifyFirebaseIdToken>>;
+    try {
+      identity = await verifyFirebaseIdToken(result.idToken);
+    } catch (error) {
+      await finalize("release");
+      throw error;
+    }
 
-    if (settings.requireVerifiedEmail && result.emailVerified !== true) {
-      const verificationResponse = await fetch(
-        `https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${encodeURIComponent(apiKey)}`,
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ requestType: "VERIFY_EMAIL", idToken: result.idToken }),
-          cache: "no-store",
-        },
-      );
+    if (settings.requireVerifiedEmail && identity.email_verified !== true) {
+      let verificationResponse: Response;
+      try {
+        verificationResponse = await fetch(
+          `https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ requestType: "VERIFY_EMAIL", idToken: result.idToken }),
+            cache: "no-store",
+          },
+        );
+      } catch {
+        await finalize("release");
+        return NextResponse.json({ error: "Verify your email before signing in. We could not send a new verification email; try again shortly." }, { status: 403 });
+      }
+
+      await finalize("release");
       if (!verificationResponse.ok) {
         return NextResponse.json({ error: "Verify your email before signing in. We could not send a new verification email; try again shortly." }, { status: 403 });
       }
@@ -122,8 +137,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const identity = await verifyFirebaseIdToken(result.idToken);
-    const customToken = await createFirebaseCustomToken(identity.uid);
+    let customToken: string;
+    try {
+      customToken = await createFirebaseCustomToken(identity.uid);
+    } catch (error) {
+      await finalize("release");
+      throw error;
+    }
+
+    await finalize("success");
     return NextResponse.json(
       { customToken, email: result.email ?? email },
       { status: 200, headers: { "Cache-Control": "no-store" } },
