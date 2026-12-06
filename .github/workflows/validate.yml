@@ -22,3 +22,8 @@ jobs:
         run: npm run lint
       - name: Build Next.js application
         run: npm run build
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Spark Verified retention Edge Function
+        run: deno check supabase/functions/spark-verified-retention/index.ts

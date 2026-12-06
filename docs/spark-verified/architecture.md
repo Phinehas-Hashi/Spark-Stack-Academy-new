@@ -70,7 +70,7 @@ Private bucket: `spark-verification-evidence`.
 - Founder previews use signed URLs valid for 60 seconds.
 - Raw document contents and signed URLs are not stored in application or audit metadata.
 
-The evidence retention and deletion policy must be approved before production use.
+The approved evidence and Spark Verified audit retention policy is 90 days after a final Founder decision. The scheduled purge removes private evidence objects, evidence metadata, review-history rows and linked Spark Verified audit events; see `docs/spark-verified/retention.md`.
 
 ## Row-level security
 
@@ -82,11 +82,11 @@ RLS is enabled on every new verification table. Direct access is revoked from `p
 - Annual renewal reminders and renewal workflow.
 - Founder/Admin internal badge assignment workflow.
 - Verified Plus package definitions, prices, subscriptions, payment callbacks and entitlement automation.
-- Evidence retention/deletion policy.
+- Deploy and verify the scheduled 90-day evidence and audit retention job.
 - Automated security and integration tests.
 
 ## Release controls
 
-The migration was applied to the production Supabase project on 2026-12-06 after CI passed. Post-application checks confirmed all five tables have RLS enabled, direct access is revoked from anon/authenticated, the evidence bucket is private, and the Founder review RPC is SECURITY INVOKER with execute granted only to service_role. The feature flag remains absent (fail-closed), so applicant workflows are not yet enabled. Complete browser/API role testing and approve the evidence retention policy before activating Spark Verified.
+The migration was applied to the production Supabase project on 2026-12-06 after CI passed. Post-application checks confirmed all five tables have RLS enabled, direct access is revoked from anon/authenticated, the evidence bucket is private, and the Founder review RPC is SECURITY INVOKER with execute granted only to service_role. The feature flag remains absent (fail-closed), so applicant workflows are not yet enabled. Complete browser/API role testing and verify the scheduled retention job before activating Spark Verified.
 
 No payment product, subscription price or account-role change is included. The migration added only the verification records for the existing active Founder and Administrator accounts.
