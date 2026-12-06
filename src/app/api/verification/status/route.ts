@@ -31,7 +31,14 @@ export async function GET() {
     const { data: memberships, error: membershipError } = await db.from("institution_members")
       .select("institution_id,member_role,status").eq("profile_id", profile.id).eq("status", "active");
     if (membershipError) return NextResponse.json({ error: "Institution verification status could not be loaded." }, { status: 500 });
-    const ids = [...new Set((memberships ?? []).map((item) => item.institution_id))];
+    const ownedInstitutions = profile.role === "institution_owner"
+      ? await db.from("institutions").select("id").eq("created_by", profile.id)
+      : { data: [], error: null };
+    if (ownedInstitutions.error) return NextResponse.json({ error: "Institution verification status could not be loaded." }, { status: 500 });
+    const ids = [...new Set([
+      ...(memberships ?? []).map((item) => item.institution_id),
+      ...(ownedInstitutions.data ?? []).map((item) => item.id),
+    ])];
     if (ids.length) {
       const { data, error } = await db.from("verification_records")
         .select("subject_institution_id,subject_role,status,level,issued_at,expires_at")
