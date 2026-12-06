@@ -68,7 +68,7 @@ create table public.certificate_replacement_requests (
   updated_at timestamptz
 );
 create table public.certificates (
-  id uuid primary key,
+  id uuid primary key default gen_random_uuid(),
   enrollment_id uuid,
   student_id uuid,
   course_id uuid,
@@ -80,6 +80,34 @@ create table public.certificates (
   last_replaced_at timestamptz,
   verification_data jsonb
 );
+
+create table public.student_memberships (
+  student_id uuid primary key,
+  plan_key text not null,
+  status text not null,
+  starts_at timestamptz,
+  ends_at timestamptz,
+  current_payment_transaction_id uuid,
+  updated_at timestamptz not null default now()
+);
+create table public.assessment_access_grants (
+  id bigint generated always as identity primary key,
+  quiz_id uuid not null,
+  student_id uuid not null,
+  payment_transaction_id uuid not null unique,
+  price_key text not null
+);
+create table public.certificate_verification_history (
+  id bigint generated always as identity primary key,
+  certificate_id uuid not null,
+  student_id uuid not null,
+  certificate_number text not null,
+  verification_code text not null,
+  status text not null,
+  replacement_certificate_number text,
+  replaced_at timestamptz not null default now()
+);
+
 create table public.commercial_settings (
   setting_key text primary key,
   value jsonb
