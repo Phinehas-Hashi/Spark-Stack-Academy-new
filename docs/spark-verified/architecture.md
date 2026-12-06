@@ -52,6 +52,7 @@ The Founder review RPC checks the active Founder role and applicant eligibility 
 - `GET/POST /api/founder/verification/records`: Founder-only verification lifecycle controls and reward grants.
 - `GET /api/founder/verification/directory?q=...`: search active instructors, students and institutions for founder-issued rewards.
 - `GET/PATCH /api/founder/verification/plus-plans`: Founder-managed monthly and annual plan configuration.
+- `GET /api/founder/verification/plus-subscriptions`: Founder-only subscriber, billing-period and M-Pesa receipt oversight.
 - `GET /api/founder/verification/evidence?evidenceId=...`: Founder-only 60-second signed evidence URL.
 - `GET /api/verification/plus-plans`: eligible user plans and current subscription state.
 - `POST /api/payments/mpesa/verified-plus` and `GET /api/payments/mpesa/verified-plus/status`: M-Pesa checkout and payer-scoped payment status.
