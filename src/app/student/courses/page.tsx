@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Search, BookOpen, ArrowUpRight } from "lucide-react";
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, EmptyState } from "@/components/student/student-shell";
-import { getProfilesSparkVerification, getInstitutionSparkVerification } from "@/lib/verification/read";
+import { getProfilesSparkVerification, getInstitutionsSparkVerification } from "@/lib/verification/read";
 import { isSparkVerifiedPlusActive } from "@/lib/verification/types";
 import { SparkVerifiedBadge } from "@/components/verification/SparkVerifiedBadge";
 
@@ -25,11 +25,10 @@ export default async function StudentCoursesPage({ searchParams }: { searchParam
   const courses = cr.data ?? [];
   const instructorIds = [...new Set(courses.flatMap(course => course.instructor_id ? [course.instructor_id] : []))];
   const institutionIds = [...new Set(courses.flatMap(course => course.institution_id ? [course.institution_id] : []))];
-  const [verification, institutionVerificationEntries] = await Promise.all([
+  const [verification, institutionVerification] = await Promise.all([
     getProfilesSparkVerification(instructorIds, "instructor"),
-    Promise.all(institutionIds.map(async id => [id, await getInstitutionSparkVerification(id)] as const)),
+    getInstitutionsSparkVerification(institutionIds),
   ]);
-  const institutionVerification = new Map(institutionVerificationEntries.flatMap(([id, state]) => state ? [[id, state] as const] : []));
   // Plus placement only reorders the already-filtered catalogue; it never bypasses search or level filters.
   const rankedCourses = courses.map((course, index) => ({ course, index }))
     .sort((a, b) => {
