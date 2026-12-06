@@ -14,11 +14,11 @@ The production migration history currently does not include the digital-product 
 4. `20261206151000_mpesa_callback_inbox_replay.sql`
 5. `20261206152000_restore_approved_30_70_commission.sql`
 6. `20261206153000_complete_financial_account_codes_and_commission_fallback.sql`
-7. `20261206154000_prevent_duplicate_open_mpesa_attempts.sql`
+7. `20261206154000_prevent_duplicate_open_mpesa_attempts.sql`\n8. `20261206155000_atomic_course_checkout_guard.sql`
 
 These migrations are additive or replace database functions/constraints. They do not delete payment transactions, ledger rows, receipts, refunds, payout history, or existing digital products. Validate them on an isolated database before production application.
 
-The production audit found two pending course-payment attempts for the same learner and course. Both have Safaricom checkout references and neither has a receipt or definitive result. Preserve both records and reconcile them with Safaricom before considering any full unique course-attempt constraint. The new application guard blocks further attempts for that course while either remains open. The new migration adds database uniqueness for open membership, assessment, certificate, institution-invoice, and unreferenced course attempts; it deliberately does not create a full course unique index that would fail against the existing duplicate rows.
+The production audit found two pending course-payment attempts for the same learner and course. Both have Safaricom checkout references and neither has a receipt or definitive result. Preserve both records and reconcile them with Safaricom before considering any full unique course-attempt constraint. The application guard blocks further attempts for that course while either remains open. Database uniqueness covers open membership, assessment, certificate, institution-invoice, and unreferenced course attempts. The atomic course guard migration seeds one guard key for every learner/course with any open course payment, preserving duplicate payment rows, then enforces a unique durable guard key at payment insertion. A guard is released only after no open course attempts remain.
 
 ## Required server environment
 
