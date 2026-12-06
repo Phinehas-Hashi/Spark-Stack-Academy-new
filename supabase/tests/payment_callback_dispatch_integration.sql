@@ -43,6 +43,38 @@ begin
     raise exception 'Dispatcher routed one or more order types to the wrong settlement handler';
   end if;
 
+  -- The real digital-product handler must settle payment and grant exactly one purchase.
+  insert into public.profiles(id)
+  values ('60000000-0000-4000-8000-000000000001');
+  insert into public.digital_products(id,title,currency)
+  values ('70000000-0000-4000-8000-000000000001','Synthetic Test Guide','KES');
+  insert into public.payment_transactions(
+    provider,provider_checkout_id,order_type,status,amount_kes,payer_id,metadata
+  ) values (
+    'mpesa','test-real-digital-checkout','digital_product','pending',200,
+    '60000000-0000-4000-8000-000000000001',
+    '{"phone_number":"254700000002","digital_product_id":"70000000-0000-4000-8000-000000000001","digital_product_price_kes":"200"}'::jsonb
+  );
+
+  v_result := public.process_mpesa_callback_dispatch(
+    'test-real-digital-checkout',0,'Success',200,'TEST-DIGITAL-REAL',
+    '254700000002','{"test":"digital-real"}'::jsonb
+  );
+  if v_result->>'status' <> 'succeeded' then
+    raise exception 'Real digital-product settlement failed: %',v_result;
+  end if;
+  if not exists (
+    select 1 from public.digital_product_purchases
+    where product_id='70000000-0000-4000-8000-000000000001'
+      and student_id='60000000-0000-4000-8000-000000000001'
+      and source='mpesa' and status='granted'
+  ) then
+    raise exception 'Successful digital-product callback did not grant purchase entitlement';
+  end if;
+  select count(*) into v_count from public.digital_product_purchases
+  where payment_transaction_id=(select id from public.payment_transactions where provider_checkout_id='test-real-digital-checkout');
+  if v_count <> 1 then raise exception 'Expected one digital-product entitlement, found %',v_count; end if;
+
   -- An early callback must be durably retained when its checkout row is not yet present.
   v_result := public.process_mpesa_callback_dispatch(
     'test-early-checkout', 0, 'Success', 400.00, 'TEST-RCPT-4',
