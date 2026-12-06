@@ -1,0 +1,1 @@
+Temporary CI trigger for Spark Verified release-candidate validation. Remove after checks.
