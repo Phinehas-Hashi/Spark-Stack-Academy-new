@@ -36,7 +36,7 @@ Migration: `20261206090000_spark_verified_foundation.sql`.
 
 Applications progress through draft, pending, needs_information, approved, rejected or withdrawn. Verification records progress through verified, suspended, expired or revoked.
 
-The Founder review RPC checks the active Founder role and applicant eligibility from the database, then applies the decision, verification record and audit event in one transaction.
+The Founder review RPC checks the active Founder role and applicant eligibility from the database, then applies the decision, verification record and audit event in one transaction. The migration seeds internal, non-expiring badges for existing active Founder and Administrator accounts.
 
 ## Server endpoints
 
@@ -68,7 +68,7 @@ RLS is enabled on every new verification table. Direct access is revoked from `p
 
 ## Deferred
 
-- Role-specific application forms and portal-wide badge integration.
+- Badge placement in course cards, public instructor directories and learner-facing institution listings.
 - Annual renewal reminders and renewal workflow.
 - Founder/Admin internal badge assignment workflow.
 - Verified Plus package definitions, prices, subscriptions, payment callbacks and entitlement automation.

@@ -73,6 +73,31 @@ create unique index verification_records_profile_uidx on public.verification_rec
 create unique index verification_records_institution_uidx on public.verification_records(subject_institution_id) where subject_institution_id is not null;
 create index verification_records_status_expiry_idx on public.verification_records(status,expires_at);
 
+-- Existing active Founder and Administrator accounts receive their internal identity marks.
+-- These records are not applicant-approved and carry no annual expiry.
+insert into public.verification_records (
+  subject_type,subject_profile_id,subject_role,status,level,internally_assigned,
+  issued_at,expires_at,approved_by,source_application_id
+)
+select
+  'profile',
+  p.id,
+  p.role::text,
+  'verified',
+  'basic',
+  true,
+  pg_catalog.now(),
+  null,
+  coalesce(
+    (select f.id from public.profiles f where f.role::text='founder' and f.account_status='active' limit 1),
+    p.id
+  ),
+  null
+from public.profiles p
+where p.role::text in ('founder','admin') and p.account_status='active'
+on conflict (subject_profile_id) where subject_profile_id is not null do nothing;
+
+
 create table public.verification_reviews (
   id uuid primary key default gen_random_uuid(),
   application_id uuid not null references public.verification_applications(id) on delete restrict,
