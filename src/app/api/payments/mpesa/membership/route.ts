@@ -70,6 +70,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This checkout attempt has already been used. Start a new attempt." }, { status: 409 });
     }
 
+    const { data: openMembershipAttempts, error: openMembershipAttemptsError } = await db.from("payment_transactions")
+      .select("id,status,provider_checkout_id,metadata")
+      .eq("payer_id", profile.id).eq("order_type", "membership")
+      .in("status", ["initiated", "pending"]).order("created_at", { ascending: false }).limit(2);
+    if (openMembershipAttemptsError) return NextResponse.json({ error: "An earlier membership payment could not be checked. Do not start another payment yet." }, { status: 503 });
+    if (openMembershipAttempts?.length) {
+      if (openMembershipAttempts.length === 1 &&
+          (openMembershipAttempts[0].metadata as { plan_key?: string } | null)?.plan_key === planKey &&
+          openMembershipAttempts[0].provider_checkout_id) {
+        return NextResponse.json({ status: openMembershipAttempts[0].status, checkoutRequestId: openMembershipAttempts[0].provider_checkout_id, reused: true });
+      }
+      return NextResponse.json({ error: "A previous membership payment is still unresolved. Confirm its status before starting another membership payment." }, { status: 409 });
+    }
+
     const { data: payment, error: paymentError } = await db.from("payment_transactions").insert({
       payer_id: profile.id,
       provider: "mpesa",
