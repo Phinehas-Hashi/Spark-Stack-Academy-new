@@ -78,23 +78,6 @@ Deno.serve(async (request: Request) => {
     }
 
     const evidenceIds = (evidence ?? []).map((item) => item.id);
-    const { error: evidenceDeleteError } = await db
-      .from("verification_evidence")
-      .delete()
-      .eq("application_id", application.id);
-    if (evidenceDeleteError) {
-      failed++;
-      continue;
-    }
-
-    const { error: reviewDeleteError, count: reviewCount } = await db
-      .from("verification_reviews")
-      .delete({ count: "exact" })
-      .eq("application_id", application.id);
-    if (reviewDeleteError) {
-      failed++;
-      continue;
-    }
 
     const { error: appAuditError, count: appAuditCount } = await db
       .from("audit_logs")
@@ -120,6 +103,24 @@ Deno.serve(async (request: Request) => {
         continue;
       }
       evidenceAuditCount = count ?? 0;
+    }
+
+    const { error: reviewDeleteError, count: reviewCount } = await db
+      .from("verification_reviews")
+      .delete({ count: "exact" })
+      .eq("application_id", application.id);
+    if (reviewDeleteError) {
+      failed++;
+      continue;
+    }
+
+    const { error: evidenceDeleteError } = await db
+      .from("verification_evidence")
+      .delete()
+      .eq("application_id", application.id);
+    if (evidenceDeleteError) {
+      failed++;
+      continue;
     }
 
     const { error: markError } = await db
