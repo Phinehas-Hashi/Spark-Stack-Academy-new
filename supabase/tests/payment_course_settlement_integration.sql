@@ -68,6 +68,92 @@ begin
   select count(*) into v_count from public.test_financial_posts where payment_transaction_id=v_payment_id;
   if v_count <> 1 then raise exception 'Duplicate callback created % financial postings',v_count; end if;
 
+
+  -- Membership callback activates a monthly/annual membership record.
+  insert into public.payment_transactions(
+    id,provider,provider_checkout_id,order_type,status,amount_kes,payer_id,metadata
+  ) values (
+    '10000000-0000-4000-8000-000000000004','mpesa','settlement-membership-checkout',
+    'membership','pending',999,v_student_id,'{"phone_number":"254700000001","plan_key":"premium_monthly"}'::jsonb
+  );
+  v_result := private.process_mpesa_stk_callback(
+    'settlement-membership-checkout',0,'Success',999,'TEST-MEMBERSHIP-RCPT',
+    '254700000001','{"synthetic":true}'::jsonb
+  );
+  if v_result->>'status' <> 'succeeded' then raise exception 'Membership settlement failed: %',v_result; end if;
+  if not exists(select 1 from public.student_memberships where student_id=v_student_id and plan_key='premium_monthly' and status='active') then
+    raise exception 'Membership callback did not activate membership';
+  end if;
+
+  -- Assessment callback grants access only for a published paid quiz and enrolled learner.
+  insert into public.quizzes(id,status,is_paid,pricing_key,course_id)
+  values('60000000-0000-4000-8000-000000000001','published',true,'assessment_standard',v_course_id);
+  insert into public.payment_transactions(
+    id,provider,provider_checkout_id,order_type,status,amount_kes,payer_id,metadata
+  ) values (
+    '10000000-0000-4000-8000-000000000005','mpesa','settlement-assessment-checkout',
+    'assessment','pending',500,v_student_id,
+    '{"phone_number":"254700000001","price_key":"assessment_standard","quiz_id":"60000000-0000-4000-8000-000000000001"}'::jsonb
+  );
+  v_result := private.process_mpesa_stk_callback(
+    'settlement-assessment-checkout',0,'Success',500,'TEST-ASSESSMENT-RCPT',
+    '254700000001','{"synthetic":true}'::jsonb
+  );
+  if v_result->>'status' <> 'succeeded' then raise exception 'Assessment settlement failed: %',v_result; end if;
+  if not exists(select 1 from public.assessment_access_grants where payment_transaction_id='10000000-0000-4000-8000-000000000005') then
+    raise exception 'Assessment callback did not grant assessment access';
+  end if;
+
+  -- Certificate payment issues one certificate only after course completion.
+  insert into public.enrollments(id,course_id,student_id,status)
+  values('30000000-0000-4000-8000-000000000002',v_course_id,v_student_id,'completed');
+  insert into public.payment_transactions(
+    id,provider,provider_checkout_id,order_type,status,amount_kes,payer_id,metadata
+  ) values (
+    '10000000-0000-4000-8000-000000000006','mpesa','settlement-certificate-checkout',
+    'certificate','pending',800,v_student_id,
+    '{"phone_number":"254700000001","price_key":"certificate_completion","enrollment_id":"30000000-0000-4000-8000-000000000002"}'::jsonb
+  );
+  v_result := private.process_mpesa_stk_callback(
+    'settlement-certificate-checkout',0,'Success',800,'TEST-CERTIFICATE-RCPT',
+    '254700000001','{"synthetic":true}'::jsonb
+  );
+  if v_result->>'status' <> 'succeeded' then raise exception 'Certificate settlement failed: %',v_result; end if;
+  if (select count(*) from public.certificates where enrollment_id='30000000-0000-4000-8000-000000000002') <> 1 then
+    raise exception 'Certificate callback did not issue exactly one certificate';
+  end if;
+
+  -- Certificate replacement records the old verification identity and completes its request.
+  insert into public.certificates(
+    id,enrollment_id,student_id,course_id,certificate_number,verification_code,status,verification_data
+  ) values (
+    '70000000-0000-4000-8000-000000000002','30000000-0000-4000-8000-000000000002',
+    v_student_id,v_course_id,'SSA-OLD-0001','OLD-VERIFY-0001','active','{"verification_status":"verified"}'::jsonb
+  );
+  insert into public.certificate_replacement_requests(
+    id,student_id,status,certificate_id
+  ) values (
+    '80000000-0000-4000-8000-000000000001',v_student_id,'requested',
+    '70000000-0000-4000-8000-000000000002'
+  );
+  insert into public.payment_transactions(
+    id,provider,provider_checkout_id,order_type,status,amount_kes,payer_id,metadata
+  ) values (
+    '10000000-0000-4000-8000-000000000007','mpesa','settlement-replacement-checkout',
+    'certificate_replacement','pending',1200,v_student_id,
+    '{"phone_number":"254700000001","price_key":"certificate_replacement","replacement_request_id":"80000000-0000-4000-8000-000000000001"}'::jsonb
+  );
+  v_result := private.process_mpesa_stk_callback(
+    'settlement-replacement-checkout',0,'Success',1200,'TEST-REPLACEMENT-RCPT',
+    '254700000001','{"synthetic":true}'::jsonb
+  );
+  if v_result->>'status' <> 'succeeded' then raise exception 'Certificate replacement settlement failed: %',v_result; end if;
+  if (select status from public.certificate_replacement_requests where id='80000000-0000-4000-8000-000000000001') <> 'completed'
+     or (select count(*) from public.certificate_verification_history where certificate_id='70000000-0000-4000-8000-000000000002') <> 1
+     or (select replacement_count from public.certificates where id='70000000-0000-4000-8000-000000000002') <> 1 then
+    raise exception 'Certificate replacement history or request state was not updated correctly';
+  end if;
+
   -- Non-success result codes transition only an open payment to failed/cancelled.
   insert into public.payment_transactions(id,provider,provider_checkout_id,order_type,status,amount_kes,payer_id,metadata)
   values('10000000-0000-4000-8000-000000000002','mpesa','settlement-failed-checkout','course','pending',1500,v_student_id,'{"phone_number":"254700000001"}'::jsonb);
