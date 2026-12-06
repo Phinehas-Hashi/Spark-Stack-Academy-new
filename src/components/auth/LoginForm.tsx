@@ -102,7 +102,7 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
       const { auth } = getFirebaseClient();
       const credential = await signInWithCustomToken(auth, result.customToken);
       await completeLogin(await credential.user.getIdToken(true), credential.user);
-    } catch (cause) { setError(authErrorMessage(cause)); }
+    } catch (cause) { setTransitionStep(null); setError(authErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
@@ -117,7 +117,7 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
       const { auth } = getFirebaseClient();
       const credential = await signInWithPopup(auth, new GoogleAuthProvider());
       await completeLogin(await credential.user.getIdToken(true), credential.user);
-    } catch (cause) { setError(authErrorMessage(cause)); }
+    } catch (cause) { setTransitionStep(null); setError(authErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
@@ -133,7 +133,7 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
       await sendEmailVerification(user);
       setVerificationPending(true);
       setNotice(`A new verification email has been sent to ${user.email ?? "your account email"}. Check your inbox and spam folder.`);
-    } catch (cause) { setError(authErrorMessage(cause)); }
+    } catch (cause) { setTransitionStep(null); setError(authErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
@@ -152,7 +152,7 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
         return;
       }
       await completeLogin(await user.getIdToken(true), user);
-    } catch (cause) { setError(authErrorMessage(cause)); }
+    } catch (cause) { setTransitionStep(null); setError(authErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
@@ -169,7 +169,7 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
       await sendPasswordResetEmail(auth, normalizedEmail);
       setNotice("If an account exists for this email, Firebase has sent password-reset instructions. Check your inbox and spam folder.");
       setShowReset(false);
-    } catch (cause) { setError(authErrorMessage(cause)); }
+    } catch (cause) { setTransitionStep(null); setError(authErrorMessage(cause)); }
     finally { setBusy(false); }
   }
 
