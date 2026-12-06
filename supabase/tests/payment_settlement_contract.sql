@@ -73,5 +73,13 @@ begin
   ) then
     raise exception 'Missing durable M-Pesa callback inbox';
   end if;
+
+  if not exists (select 1 from pg_indexes where schemaname='public' and indexname='payment_transactions_one_open_membership_per_payer_uidx')
+     or not exists (select 1 from pg_indexes where schemaname='public' and indexname='payment_transactions_one_open_assessment_per_quiz_uidx')
+     or not exists (select 1 from pg_indexes where schemaname='public' and indexname='payment_transactions_one_open_certificate_per_enrollment_uidx')
+     or not exists (select 1 from pg_indexes where schemaname='public' and indexname='payment_transactions_one_open_institution_invoice_uidx')
+     or not exists (select 1 from pg_indexes where schemaname='public' and indexname='payment_transactions_one_unreferenced_course_attempt_uidx') then
+    raise exception 'Missing order-level M-Pesa open-attempt uniqueness safeguards';
+  end if;
 end;
 $$;
