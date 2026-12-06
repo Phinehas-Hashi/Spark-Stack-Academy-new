@@ -1,6 +1,7 @@
 "use client";
 import {useCallback,useEffect,useState,type FormEvent} from "react";
 import {SparkVerifiedBadge} from "@/components/verification/SparkVerifiedBadge";
+import { SparkVerifiedPlusCheckout } from "@/components/verification/SparkVerifiedPlusCheckout";
 import type {VerificationPublicState} from "@/lib/verification/types";
 
 type Role="student"|"instructor"|"institution";
@@ -8,7 +9,7 @@ type DocType="identity_document"|"institution_registration"|"teaching_credential
 type Draft={type:DocType;file:File|null};
 type Evidence={original_filename:string;mime_type:string;size_bytes:number;upload_status:string};
 type App={id:string;status:string;applicant_statement:string;submitted_at:string|null;evidence:Evidence[];latestReview?:{decision:string;reason:string;created_at:string}|null};
-type RecordRow={subject_institution_id?:string;subject_role:string;status:string;internally_assigned?:boolean;expires_at:string|null};
+type RecordRow={subject_institution_id?:string;subject_role:string;status:string;internally_assigned?:boolean;expires_at:string|null;plusExpiresAt?:string|null};
 const choices:Record<Role,{value:DocType;label:string}[]> = {
  student:[{value:"identity_document",label:"Identity document"},{value:"enrolment_evidence",label:"Enrolment evidence"},{value:"supporting_document",label:"Supporting document"}],
  instructor:[{value:"identity_document",label:"Identity document"},{value:"teaching_credential",label:"Teaching credential"},{value:"supporting_document",label:"Supporting document"}],
@@ -37,7 +38,7 @@ export function SparkVerificationApplication({role,institutionId,accountName}:{r
    if(!a.ok||!s.ok)throw new Error(ad.error||sd.error||"Verification information could not be loaded.");
    setApps(ad.applications??[]);
    const record=role==="institution"?sd.institutionVerifications?.find(x=>x.subject_institution_id===institutionId):sd.profileVerification;
-   setVerification(record?{role,status:record.status as VerificationPublicState["status"],basicExpiresAt:record.expires_at,internallyAssigned:record.internally_assigned??false}:null);
+   setVerification(record?{role,status:record.status as VerificationPublicState["status"],basicExpiresAt:record.expires_at,plusExpiresAt:record.plusExpiresAt??null,internallyAssigned:record.internally_assigned??false}:null);
    const active=(ad.applications??[]).find(x=>["draft","pending","needs_information"].includes(x.status));
    if(active)setStatement(active.applicant_statement||"");
   }catch(e){setError(e instanceof Error?e.message:"Verification information is unavailable.");}
@@ -47,6 +48,7 @@ export function SparkVerificationApplication({role,institutionId,accountName}:{r
 
  const active=apps.find(x=>["draft","pending","needs_information"].includes(x.status))??null;
  const verified=!!verification&&verification.status==="verified"&&!!verification.basicExpiresAt&&Date.parse(verification.basicExpiresAt)>Date.now();
+ const renewalWindow=verified&&!!verification?.basicExpiresAt&&Date.parse(verification.basicExpiresAt)<=Date.now()+30*24*60*60*1000;
  const updateDraft=(index:number,patch:Partial<Draft>)=>setDrafts(old=>old.map((item,i)=>i===index?{...item,...patch}:item));
 
  async function submit(event:FormEvent<HTMLFormElement>){
@@ -101,14 +103,15 @@ export function SparkVerificationApplication({role,institutionId,accountName}:{r
    </div>
    <p className="mt-3 text-xs leading-5 text-[#817a6e]">{verified&&verification?"Your Basic Verified status is active until "+new Date(verification.basicExpiresAt!).toLocaleDateString("en-KE",{day:"numeric",month:"long",year:"numeric"})+".":"Submit evidence for Founder review. A badge appears only after approval and remains valid for 12 months."}</p>
   </section>
+  <SparkVerifiedPlusCheckout institutionId={institutionId} verified={verified}/>
   {latest&&<section className="rounded-xl border border-[#e9e5dc] bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-bold text-[#292820]">Latest application</h2><p className="mt-1 text-[10px] text-[#898377]">{latest.submitted_at?new Date(latest.submitted_at).toLocaleDateString("en-KE"):"Draft not yet submitted"}</p></div><span className="rounded-full bg-[#f5f1e8] px-3 py-1.5 text-[10px] font-bold text-[#786b52]">{pretty(latest.status)}</span></div>
    <p className="mt-3 text-[11px] text-[#898377]">{latest.status==="pending"?"The Founder is reviewing your documents.":latest.status==="needs_information"?"The Founder requested additional information.":latest.status==="draft"?"Finish uploading your evidence to submit the application.":latest.status==="approved"?"Your application was approved.":"Your application was not approved."}</p>
    {latest.latestReview?.reason&&<div className="mt-3 rounded-lg border border-[#eee5d4] bg-[#fbf8f0] p-3"><p className="text-[9px] font-extrabold uppercase tracking-[.16em] text-[#8b713f]">Founder feedback · {pretty(latest.latestReview.decision)}</p><p className="mt-1 whitespace-pre-wrap text-[11px] leading-5 text-[#6f695e]">{latest.latestReview.reason}</p></div>}
   </section>}
-  {!verified&&!pending&&<section className="rounded-xl border border-[#e9e5dc] bg-white p-5 sm:p-6">
+  {(!verified||renewalWindow)&&!pending&&<section className="rounded-xl border border-[#e9e5dc] bg-white p-5 sm:p-6">
    <p className="text-[9px] font-extrabold uppercase tracking-[.2em] text-[#9a7940]">Application</p>
-   <h2 className="mt-2 text-lg font-bold text-[#292820]">{active?.status==="needs_information"?"Complete your application":"Apply for Basic Verified"}</h2>
-   <p className="mt-1 text-xs text-[#898377]">Upload up to three PDF, JPEG or PNG files. Each file must be 4 MB or smaller.</p>
+   <h2 className="mt-2 text-lg font-bold text-[#292820]">{active?.status==="needs_information"?"Complete your application":renewalWindow||verification?.status==="expired"?"Renew Basic Verified":"Apply for Basic Verified"}</h2>
+   <p className="mt-1 text-xs text-[#898377]">{renewalWindow||verification?.status==="expired"?"Submit updated evidence to renew your 12-month Basic Verified period. Renewal opens 30 days before expiry.":"Upload up to three PDF, JPEG or PNG files. Each file must be 4 MB or smaller."}</p>
    <form onSubmit={submit} className="mt-5 space-y-5">
     <label className="block text-xs font-bold text-[#39362f]">Application statement<textarea value={statement} onChange={e=>setStatement(e.target.value)} rows={3} maxLength={2000} placeholder="Briefly explain the identity or credentials submitted for review." className="mt-2 w-full rounded-lg border border-[#e4ded2] px-3 py-2.5 text-xs outline-none focus:border-[#b18c4e]"/></label>
     <div><div className="flex items-center justify-between"><p className="text-xs font-bold text-[#39362f]">Supporting documents</p><span className="text-[10px] text-[#989185]">{drafts.length}/3</span></div>

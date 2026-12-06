@@ -2,6 +2,7 @@
 
 import {useCallback,useEffect,useMemo,useState} from "react";
 import {AcademyConfirmDialog,AcademyOverlay} from "@/components/ui/academy-overlay";
+import { SparkVerifiedOperations } from "@/components/founder/SparkVerifiedOperations";
 
 type Evidence={
  id:string;document_type:string;original_filename:string;mime_type:string;
@@ -98,6 +99,8 @@ export function FounderVerificationCentre(){
     <span className="rounded-full border border-[#d9bc7b]/25 bg-[#d9bc7b]/10 px-3 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#e7d3a5]">Founder review authority</span>
    </div>
   </section>
+
+  <SparkVerifiedOperations />
 
   <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
    {[["Awaiting review",counts.pending,"text-[#98713a]"],["Needs information",counts.needs,"text-[#50739b]"],["Approved",counts.approved,"text-[#3d8058]"],["Rejected",counts.rejected,"text-[#a34d42]"]].map(([title,value,color])=><article key={String(title)} className="rounded-xl border border-[#e9e5dc] bg-white p-4"><p className="text-[11px] font-semibold text-[#888276]">{title}</p><p className={"mt-2 text-3xl font-semibold "+color}>{value}</p></article>)}

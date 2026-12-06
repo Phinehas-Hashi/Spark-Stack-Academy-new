@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { getProfilesSparkVerification } from "@/lib/verification/read";
 
 export const runtime="nodejs";
 function validId(value:string){return /^[0-9a-f-]{36}$/i.test(value);}
@@ -21,7 +22,8 @@ export async function GET(request:Request){
   const ids=[...new Set((reviews??[]).map(r=>r.student_id))];
   const {data:profiles}=ids.length?await db.from("profiles").select("id,full_name").in("id",ids):{data:[]};
   const names=new Map((profiles??[]).map(p=>[p.id,p.full_name]));
-  const items=(reviews??[]).map(r=>({id:r.id,rating:r.rating,review:r.review,createdAt:r.created_at,reviewer:(names.get(r.student_id)||"Academy learner").split(" ").slice(0,1).join("")}));
+  const verificationByStudent=await getProfilesSparkVerification(ids,"student");
+  const items=(reviews??[]).map(r=>({id:r.id,rating:r.rating,review:r.review,createdAt:r.created_at,reviewer:(names.get(r.student_id)||"Academy learner").split(" ").slice(0,1).join(""),verification:verificationByStudent.get(r.student_id)??null}));
   const average=items.length?items.reduce((sum,r)=>sum+r.rating,0)/items.length:0;
   return NextResponse.json({average,count:items.length,reviews:items,myReview:mine??null});
  }catch{return NextResponse.json({error:"Sign in to view course reviews."},{status:401});}

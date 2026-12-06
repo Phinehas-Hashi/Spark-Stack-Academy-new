@@ -1,6 +1,6 @@
 # Spark Verified — Implementation Foundation
 
-Status: production database migration applied; feature remains disabled pending release testing  
+Status: foundation applied; completion implementation in PR #26; feature flag remains disabled pending migrations, release tests and evidence-retention approval  
 Product model: free annual Basic Verified + optional recurring Verified Plus subscription  
 Review authority: Founder only
 
@@ -32,7 +32,11 @@ Applied migration: `20261206043610_spark_verified_foundation.sql`.
 - `verification_evidence`: private object key, document metadata, upload validation and review state.
 - `verification_records`: approved Basic Verified status and 12-month validity.
 - `verification_reviews`: Founder decision history.
-- `verification_entitlements`: server-managed benefit grants. Plus billing remains deferred.
+- `verification_entitlements`: server-managed benefit grants, including the `verified_plus` entitlement.
+- `verification_plus_plans`: Founder-managed monthly and annual KSh pricing, descriptive benefits and checkout activation.
+- `verification_plus_subscriptions`: payment-linked subscription periods for profiles and institutions. Renewals are manual M-Pesa payments; automatic recurring charges are not implemented.
+
+The completion migrations are `20261206120000_spark_verified_founder_controls_and_plus.sql` and `20261206123000_spark_verified_plus_mpesa_settlement.sql`. They have been syntax-checked inside a transaction and rolled back; they are not yet applied to production.
 
 Applications progress through draft, pending, needs_information, approved, rejected or withdrawn. Verification records progress through verified, suspended, expired or revoked.
 
@@ -45,7 +49,13 @@ The Founder review RPC checks the active Founder role and applicant eligibility 
 - `POST /api/verification/applications/complete`: verify uploaded objects server-side and submit the application for review.
 - `GET /api/verification/status`: return safe verification state for the signed-in profile and active institution memberships.
 - `GET/POST /api/founder/verification`: Founder-only review queue and decision endpoint.
+- `GET/POST /api/founder/verification/records`: Founder-only verification lifecycle controls and reward grants.
+- `GET /api/founder/verification/directory?q=...`: search active instructors, students and institutions for founder-issued rewards.
+- `GET/PATCH /api/founder/verification/plus-plans`: Founder-managed monthly and annual plan configuration.
+- `GET /api/founder/verification/plus-subscriptions`: Founder-only subscriber, billing-period and M-Pesa receipt oversight.
 - `GET /api/founder/verification/evidence?evidenceId=...`: Founder-only 60-second signed evidence URL.
+- `GET /api/verification/plus-plans`: eligible user plans and current subscription state.
+- `POST /api/payments/mpesa/verified-plus` and `GET /api/payments/mpesa/verified-plus/status`: M-Pesa checkout and payer-scoped payment status.
 
 All routes authenticate the Firebase session and resolve the trusted Academy profile through `requireAcademyUser`. The database review function independently checks the active Founder role.
 

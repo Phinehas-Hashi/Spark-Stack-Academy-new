@@ -19,11 +19,15 @@ export async function GET() {
   const db = createSupabaseAdminClient();
   let profileVerification = null;
   if (["founder","admin","instructor","student"].includes(profile.role)) {
-    const { data, error } = await db.from("verification_records")
-      .select("subject_role,status,level,internally_assigned,issued_at,expires_at")
-      .eq("subject_profile_id", profile.id).maybeSingle();
-    if (error) return NextResponse.json({ error: "Verification status could not be loaded." }, { status: 500 });
-    profileVerification = data ? { ...data, status: currentStatus(data) } : null;
+    const [{ data, error }, { data: plus, error: plusError }] = await Promise.all([
+      db.from("verification_records").select("subject_role,status,level,internally_assigned,issued_at,expires_at")
+        .eq("subject_profile_id", profile.id).maybeSingle(),
+      db.from("verification_entitlements").select("ends_at").eq("subject_type", "profile")
+        .eq("subject_profile_id", profile.id).eq("benefit_code", "verified_plus").eq("source", "plus")
+        .eq("status", "active").gt("ends_at", new Date().toISOString()).order("ends_at", { ascending: false }).limit(1).maybeSingle(),
+    ]);
+    if (error || plusError) return NextResponse.json({ error: "Verification status could not be loaded." }, { status: 500 });
+    profileVerification = data ? { ...data, status: currentStatus(data), plusExpiresAt: plus?.ends_at ?? null } : null;
   }
 
   let institutionVerifications: Array<Record<string, unknown>> = [];
@@ -40,13 +44,17 @@ export async function GET() {
       ...(ownedInstitutions.data ?? []).map((item) => item.id),
     ])];
     if (ids.length) {
-      const { data, error } = await db.from("verification_records")
-        .select("subject_institution_id,subject_role,status,level,issued_at,expires_at")
-        .in("subject_institution_id", ids);
-      if (error) return NextResponse.json({ error: "Institution verification status could not be loaded." }, { status: 500 });
+      const [{ data, error }, { data: plusRows, error: plusError }] = await Promise.all([
+        db.from("verification_records").select("subject_institution_id,subject_role,status,level,issued_at,expires_at").in("subject_institution_id", ids),
+        db.from("verification_entitlements").select("subject_institution_id,ends_at").eq("subject_type", "institution")
+          .in("subject_institution_id", ids).eq("benefit_code", "verified_plus").eq("source", "plus")
+          .eq("status", "active").gt("ends_at", new Date().toISOString()),
+      ]);
+      if (error || plusError) return NextResponse.json({ error: "Institution verification status could not be loaded." }, { status: 500 });
       institutionVerifications = (data ?? []).map((record) => ({
         ...record,
         status: currentStatus(record),
+        plusExpiresAt: plusRows?.find((item) => item.subject_institution_id === record.subject_institution_id)?.ends_at ?? null,
         membershipRole: memberships?.find((item) => item.institution_id === record.subject_institution_id)?.member_role ?? null,
       }));
     }
