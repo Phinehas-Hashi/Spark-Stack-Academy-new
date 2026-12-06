@@ -65,7 +65,8 @@ create table public.institution_invoices (
   institution_id uuid,
   total_kes numeric(12,2),
   period_start date,
-  period_end date
+  period_end date,
+  updated_at timestamptz not null default now()
 );
 
 create table public.institutions (
