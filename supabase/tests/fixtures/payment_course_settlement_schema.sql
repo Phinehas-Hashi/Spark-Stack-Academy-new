@@ -10,6 +10,15 @@ $$;
 
 create schema if not exists private;
 
+create table public.profiles (id uuid primary key);
+create table public.commercial_revenue_streams (stream_key text primary key);
+insert into public.commercial_revenue_streams(stream_key) values
+  ('individual_course_sales'),
+  ('premium_learner_memberships'),
+  ('assessments_examinations'),
+  ('certificates_verification'),
+  ('institution_subscriptions');
+
 create table public.payment_transactions (
   id uuid primary key default gen_random_uuid(),
   provider text not null,
@@ -174,23 +183,3 @@ create table public.instructor_ledger_entries (
   original_gross_amount numeric(12,2),
   exchange_rate_kes numeric(12,4)
 );
-create table public.financial_ledger_entries (
-  id bigint generated always as identity primary key,
-  account_code text not null
-);
-create table public.test_financial_posts (
-  id bigint generated always as identity primary key,
-  payment_transaction_id uuid not null unique,
-  gross_amount numeric(12,2) not null,
-  academy_amount numeric(12,2) not null,
-  instructor_amount numeric(12,2) not null
-);
-create or replace function private.post_payment_to_financial_ledger(
-  uuid, text, text, numeric, numeric, numeric, uuid, uuid, uuid, jsonb
-) returns void language plpgsql as $$
-begin
-  insert into public.test_financial_posts(payment_transaction_id,gross_amount,academy_amount,instructor_amount)
-  values ($1,$4,$5,$6)
-  on conflict(payment_transaction_id) do nothing;
-end;
-$$;
