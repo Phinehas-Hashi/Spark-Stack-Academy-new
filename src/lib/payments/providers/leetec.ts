@@ -120,10 +120,15 @@ export async function initiateLeeTecStk(input: {
 
   const cfg = getConfig();
   const phoneNumber = normalizeKenyanPhone(input.phone);
+  const accountReference = input.accountReference.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+  if (!accountReference) {
+    throw new Error("LEETEC_INVALID_ACCOUNT_REFERENCE");
+  }
+
   const requestBody = {
     phoneNumber,
     amount: input.amountKes,
-    accountReference: input.accountReference.trim().toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12),
+    accountReference,
     requestId: input.paymentId,
     ...(cfg.payoutMethodId ? { tillId: cfg.payoutMethodId } : {}),
   };
