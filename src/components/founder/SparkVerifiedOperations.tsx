@@ -147,7 +147,7 @@ export function SparkVerifiedOperations() {
               const name = record.subject_type === "institution" ? record.institution?.name : record.profile?.full_name || record.profile?.email;
               return <div key={record.id} className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-[#eee9e0] p-3">
                 <div className="min-w-0"><p className="truncate text-xs font-semibold text-[#403d35]">{name || "Unknown identity"}</p><p className="mt-1 text-[10px] text-[#918a7d]">{readable(record.subject_role)} · {readable(record.status)} · {record.expires_at ? "Expires " + new Date(record.expires_at).toLocaleDateString("en-KE") : "No expiry"}</p></div>
-                <button type="button" disabled={record.internally_assigned} onClick={() => chooseRecord(record)} className="rounded-md border border-[#e6dfd2] px-3 py-2 text-[10px] font-bold text-[#71603f] disabled:cursor-not-allowed disabled:opacity-40">{record.internally_assigned ? "Protected" : "Manage"}</button>
+                <button type="button" disabled={record.internally_assigned} onClick={() => chooseRecord(record)} className="rounded-md border border-[#e6dfd2] px-3 py-2 text-[10px] font-bold text-[#71603f] disabled:cursor-not-allowed disabled:opacity-40">{record.internally_assigned ? "Protected" : record.status === "revoked" ? "Revoked" : "Manage"}</button>
               </div>;
             })}
             {!records.length && <p className="text-xs text-[#918a7d]">{loading ? "Loading records…" : "No verification records yet."}</p>}
