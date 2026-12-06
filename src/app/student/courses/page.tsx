@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Search, BookOpen, ArrowUpRight } from "lucide-react";
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, EmptyState } from "@/components/student/student-shell";
-import { getProfilesSparkVerification } from "@/lib/verification/read";
+import { getProfilesSparkVerification, getInstitutionSparkVerification } from "@/lib/verification/read";
 import { isSparkVerifiedPlusActive } from "@/lib/verification/types";
 import { SparkVerifiedBadge } from "@/components/verification/SparkVerifiedBadge";
 
@@ -24,12 +24,21 @@ export default async function StudentCoursesPage({ searchParams }: { searchParam
   const enrolled = new Map((er.data ?? []).map(row => [row.course_id, row.status]));
   const courses = cr.data ?? [];
   const instructorIds = [...new Set(courses.flatMap(course => course.instructor_id ? [course.instructor_id] : []))];
-  const verification = await getProfilesSparkVerification(instructorIds, "instructor");
+  const institutionIds = [...new Set(courses.flatMap(course => course.institution_id ? [course.institution_id] : []))];
+  const [verification, institutionVerificationEntries] = await Promise.all([
+    getProfilesSparkVerification(instructorIds, "instructor"),
+    Promise.all(institutionIds.map(async id => [id, await getInstitutionSparkVerification(id)] as const)),
+  ]);
+  const institutionVerification = new Map(institutionVerificationEntries.flatMap(([id, state]) => state ? [[id, state] as const] : []));
   // Plus placement only reorders the already-filtered catalogue; it never bypasses search or level filters.
   const rankedCourses = courses.map((course, index) => ({ course, index }))
     .sort((a, b) => {
-      const aPlus = verification.has(a.course.instructor_id ?? "") && isSparkVerifiedPlusActive(verification.get(a.course.instructor_id!)!);
-      const bPlus = verification.has(b.course.instructor_id ?? "") && isSparkVerifiedPlusActive(verification.get(b.course.instructor_id!)!);
+      const aInstructor = a.course.instructor_id ? verification.get(a.course.instructor_id) : undefined;
+      const bInstructor = b.course.instructor_id ? verification.get(b.course.instructor_id) : undefined;
+      const aInstitution = a.course.institution_id ? institutionVerification.get(a.course.institution_id) : undefined;
+      const bInstitution = b.course.institution_id ? institutionVerification.get(b.course.institution_id) : undefined;
+      const aPlus = !!((aInstructor && isSparkVerifiedPlusActive(aInstructor)) || (aInstitution && isSparkVerifiedPlusActive(aInstitution)));
+      const bPlus = !!((bInstructor && isSparkVerifiedPlusActive(bInstructor)) || (bInstitution && isSparkVerifiedPlusActive(bInstitution)));
       return Number(bPlus) - Number(aPlus) || a.index - b.index;
     }).map(item => item.course);
 
@@ -48,11 +57,12 @@ export default async function StudentCoursesPage({ searchParams }: { searchParam
         : <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {rankedCourses.map(course => {
             const instructorVerification = course.instructor_id ? verification.get(course.instructor_id) : undefined;
-            const plus = instructorVerification && isSparkVerifiedPlusActive(instructorVerification);
+            const institutionState = course.institution_id ? institutionVerification.get(course.institution_id) : undefined;
+            const plus = (instructorVerification && isSparkVerifiedPlusActive(instructorVerification)) || (institutionState && isSparkVerifiedPlusActive(institutionState));
             return <article key={course.id} className="flex flex-col rounded-2xl border border-[#e9e4da] bg-white p-5">
               <div className="flex items-start justify-between"><span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f5f0e5] text-[#98763b]"><BookOpen size={19} /></span><span className="rounded-full bg-[#f7f5ef] px-2.5 py-1 text-[10px] font-semibold capitalize text-[#81704d]">{course.level || "All levels"}</span></div>
               <h2 className="mt-4 text-base font-semibold">{course.title}</h2>
-              {plus && instructorVerification && <div className="mt-2"><SparkVerifiedBadge verification={instructorVerification} /></div>}
+              {plus && <div className="mt-2"><SparkVerifiedBadge verification={(instructorVerification && isSparkVerifiedPlusActive(instructorVerification)) ? instructorVerification : institutionState!} /></div>}
               <p className="mt-2 line-clamp-3 flex-1 text-xs leading-5 text-[#77736b]">{course.description}</p>
               <div className="mt-5 flex items-center justify-between border-t border-[#f0ede7] pt-4"><strong className="text-sm">{Number(course.price_kes) === 0 ? "Free" : "KSh " + Number(course.price_kes).toLocaleString("en-KE")}</strong><span className="text-[10px] capitalize text-[#918a7e]">{course.delivery_mode || "Recorded"}</span></div>
               <Link href={"/student/course-details?courseId=" + course.id} className="mt-4 inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-[#1b1b18] text-xs font-semibold text-white">{enrolled.has(course.id) ? "Open course" : "View course"} <ArrowUpRight size={14} /></Link>
