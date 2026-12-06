@@ -44,7 +44,7 @@ export async function POST(request: Request) {
     if (membership.member_role !== "owner") return NextResponse.json({ error: "Only the institution owner can register its merchant account." }, { status: 403 });
     const accountType = String(body.accountType || "");
     const merchantName = String(body.merchantName || "").trim();
-    const merchantNumber = String(body.merchantNumber || "").replace(/\\s/g, "");
+    const merchantNumber = String(body.merchantNumber || "").replace(/\s/g, "");
     const accountReference = String(body.accountReference || "").trim();
     if (!["paybill", "till"].includes(accountType) || merchantName.length < 2 || merchantName.length > 120 ||
         !/^[0-9]{5,10}$/.test(merchantNumber) || accountReference.length > 40) {

@@ -75,7 +75,10 @@ export async function PATCH(request: Request) {
       if (description.length > 500) return NextResponse.json({ error: "Department description must be 500 characters or fewer." }, { status: 400 });
       patch.description = description;
     }
-    if (body.isActive !== undefined) patch.is_active = body.isActive;
+    if (body.isActive !== undefined) {
+      if (typeof body.isActive !== "boolean") return NextResponse.json({ error: "Department active status must be true or false." }, { status: 400 });
+      patch.is_active = body.isActive;
+    }
     if (!Object.keys(patch).length) return NextResponse.json({ error: "No department changes were supplied." }, { status: 400 });
     patch.updated_at = new Date().toISOString();
     const { data, error } = await db.from("institution_departments").update(patch)
