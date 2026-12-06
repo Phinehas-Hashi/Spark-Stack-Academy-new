@@ -154,6 +154,73 @@ begin
     raise exception 'Certificate replacement history or request state was not updated correctly';
   end if;
 
+
+  -- Institution subscription payment settles the invoice and activates billing.
+  insert into public.institutions(id,billing_status)
+  values('90000000-0000-4000-8000-000000000001','past_due');
+  insert into public.institution_members(institution_id,profile_id,status,member_role)
+  values(
+    '90000000-0000-4000-8000-000000000001',v_student_id,'active','owner'
+  );
+  insert into public.institution_invoices(
+    id,status,institution_id,total_kes,period_start,period_end
+  ) values (
+    '91000000-0000-4000-8000-000000000001','issued',
+    '90000000-0000-4000-8000-000000000001',2500,
+    current_date,current_date+interval '1 month'
+  );
+  insert into public.institution_invoice_items(
+    invoice_id,price_key,price_amount_snapshot_kes,unit_amount_kes
+  ) values (
+    '91000000-0000-4000-8000-000000000001',
+    'institution_monthly_subscription',2500,2500
+  );
+  insert into public.payment_transactions(
+    id,provider,provider_checkout_id,order_type,status,amount_kes,payer_id,institution_id,metadata
+  ) values (
+    '10000000-0000-4000-8000-000000000008','mpesa',
+    'settlement-institution-subscription-checkout','subscription','pending',2500,
+    v_student_id,'90000000-0000-4000-8000-000000000001',
+    jsonb_build_object(
+      'phone_number','254700000001',
+      'invoice_id','91000000-0000-4000-8000-000000000001'
+    )
+  );
+  v_result := private.process_mpesa_stk_callback(
+    'settlement-institution-subscription-checkout',0,'Success',2500,
+    'TEST-INSTITUTION-SUBSCRIPTION-RCPT','254700000001','{"synthetic":true}'::jsonb
+  );
+  if v_result->>'status' <> 'succeeded' then
+    raise exception 'Institution subscription settlement failed: %',v_result;
+  end if;
+  if (select status from public.payment_transactions where id='10000000-0000-4000-8000-000000000008') <> 'succeeded'
+     or (select status from public.institution_invoices where id='91000000-0000-4000-8000-000000000001') <> 'paid'
+     or (select billing_status from public.institutions where id='90000000-0000-4000-8000-000000000001') <> 'current'
+     or (select billing_cycle from public.institutions where id='90000000-0000-4000-8000-000000000001') <> 'monthly'
+     or not exists (
+       select 1 from public.institution_subscriptions
+       where institution_id='90000000-0000-4000-8000-000000000001'
+         and price_key='institution_monthly_subscription'
+         and status='current'
+         and last_payment_transaction_id='10000000-0000-4000-8000-000000000008'
+     )
+     or (select count(*) from public.institution_billing_payments
+         where payment_transaction_id='10000000-0000-4000-8000-000000000008'
+           and status='succeeded') <> 1 then
+    raise exception 'Institution subscription settlement did not complete all billing state transitions';
+  end if;
+  v_result := private.process_mpesa_stk_callback(
+    'settlement-institution-subscription-checkout',0,'Success',2500,
+    'TEST-INSTITUTION-SUBSCRIPTION-RCPT','254700000001','{"synthetic":true}'::jsonb
+  );
+  if v_result->>'status' <> 'duplicate' then
+    raise exception 'Repeated institution subscription callback was not classified duplicate: %',v_result;
+  end if;
+  if (select count(*) from public.institution_billing_payments
+      where payment_transaction_id='10000000-0000-4000-8000-000000000008') <> 1 then
+    raise exception 'Repeated institution callback duplicated billing payment';
+  end if;
+
   -- Non-success result codes transition only an open payment to failed/cancelled.
   insert into public.payment_transactions(id,provider,provider_checkout_id,order_type,status,amount_kes,payer_id,metadata)
   values('10000000-0000-4000-8000-000000000002','mpesa','settlement-failed-checkout','course','pending',1500,v_student_id,'{"phone_number":"254700000001"}'::jsonb);
