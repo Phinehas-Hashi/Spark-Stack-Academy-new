@@ -13,7 +13,7 @@ async function resolveSubject(profile:{id:string;role:string},role:string,instit
   const {data:inst,error}=await db.from("institutions").select("id,created_by").eq("id",institutionId).maybeSingle();
   if(error||!inst)throw new Error("The selected institution could not be found.");
   let owner=inst.created_by===profile.id;
-  if(!owner){const {data:m,error:me}=await db.from("institution_members").select("member_role,status").eq("institution_id",institutionId).eq("profile_id",profile.id).maybeSingle();if(me)throw new Error("Institution ownership could not be confirmed.");owner=m?.member_role==="owner"&&m.status==="active";}
+  if(!owner){const {data:m,error:me}=await db.from("institution_members").select("member_role,status").eq("institution_id",institutionId).eq("profile_id",profile.id).maybeSingle();if(me.error)throw new Error("Institution ownership could not be confirmed.");owner=m?.member_role==="owner"&&m.status==="active";}
   if(!owner)throw new Error("Only an active institution owner can apply for this institution.");
   return {subjectType:"institution" as const,subjectProfileId:null,subjectInstitutionId:institutionId};
  }
