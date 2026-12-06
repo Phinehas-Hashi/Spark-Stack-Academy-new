@@ -1,9 +1,18 @@
 import "server-only";
 
 type DarajaEnvironment = "sandbox" | "production";
+type ProviderError = { errorCode?: string; errorMessage?: string; requestId?: string };
+type OAuthBody = ProviderError & { access_token?: string };
+type StkPushBody = ProviderError & {
+  ResponseCode?: string;
+  ResponseDescription?: string;
+  CustomerMessage?: string;
+  MerchantRequestID?: string;
+  CheckoutRequestID?: string;
+};
 
-function config() {
-  const environment = (process.env.MPESA_ENVIRONMENT || "sandbox") as DarajaEnvironment;
+function getConfig() {
+  const environment = process.env.MPESA_ENVIRONMENT || "sandbox";
   const consumerKey = process.env.MPESA_CONSUMER_KEY;
   const consumerSecret = process.env.MPESA_CONSUMER_SECRET;
   const shortcode = process.env.MPESA_SHORTCODE;
@@ -11,26 +20,38 @@ function config() {
   const callbackUrl = process.env.MPESA_CALLBACK_URL;
   const callbackToken = process.env.MPESA_CALLBACK_TOKEN;
 
-  if (!["sandbox", "production"].includes(environment) || !consumerKey || !consumerSecret ||
-      !shortcode || !passkey || !callbackUrl || !callbackToken) {
+  if (environment !== "sandbox" && environment !== "production") {
+    throw new Error("MPESA_INVALID_ENVIRONMENT");
+  }
+  if (!consumerKey || !consumerSecret || !shortcode || !passkey || !callbackUrl || !callbackToken) {
     throw new Error("MPESA_CONFIGURATION_MISSING");
   }
 
-  const callback = new URL(callbackUrl);
+  let callback: URL;
+  try {
+    callback = new URL(callbackUrl);
+  } catch {
+    throw new Error("MPESA_CALLBACK_URL_INVALID");
+  }
   if (callback.protocol !== "https:") throw new Error("MPESA_CALLBACK_MUST_USE_HTTPS");
   callback.searchParams.set("token", callbackToken);
 
   return {
+    environment: environment as DarajaEnvironment,
     baseUrl: environment === "production" ? "https://api.safaricom.co.ke" : "https://sandbox.safaricom.co.ke",
-    consumerKey, consumerSecret, shortcode, passkey,
+    consumerKey,
+    consumerSecret,
+    shortcode,
+    passkey,
     callbackUrl: callback.toString(),
     transactionType: process.env.MPESA_TRANSACTION_TYPE === "CustomerBuyGoodsOnline"
-      ? "CustomerBuyGoodsOnline" : "CustomerPayBillOnline",
+      ? "CustomerBuyGoodsOnline"
+      : "CustomerPayBillOnline",
   };
 }
 
 export function normalizeKenyanPhone(input: string) {
-  let phone = input.replace(/[\s()+-]/g, "");
+  let phone = input.trim().replace(/[\s()+-]/g, "");
   if (phone.startsWith("0")) phone = "254" + phone.slice(1);
   if (phone.startsWith("7") || phone.startsWith("1")) phone = "254" + phone;
   if (!/^254[17]\d{8}$/.test(phone)) throw new Error("INVALID_MPESA_PHONE");
@@ -39,23 +60,44 @@ export function normalizeKenyanPhone(input: string) {
 
 function nairobiTimestamp() {
   const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit",
-    day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit",
+    timeZone: "Africa/Nairobi",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
     hourCycle: "h23",
   }).formatToParts(new Date());
   const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
   return values.year + values.month + values.day + values.hour + values.minute + values.second;
 }
 
-async function accessToken(cfg: ReturnType<typeof config>) {
+async function readJson<T>(response: Response): Promise<T> {
+  const raw = await response.text();
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    throw new Error("MPESA_INVALID_PROVIDER_RESPONSE");
+  }
+}
+
+async function getAccessToken(cfg: ReturnType<typeof getConfig>) {
   const credentials = Buffer.from(cfg.consumerKey + ":" + cfg.consumerSecret).toString("base64");
   const response = await fetch(cfg.baseUrl + "/oauth/v1/generate?grant_type=client_credentials", {
     headers: { Authorization: "Basic " + credentials },
     cache: "no-store",
     signal: AbortSignal.timeout(15000),
   });
-  const body = await response.json() as { access_token?: string; errorMessage?: string };
-  if (!response.ok || !body.access_token) throw new Error("MPESA_OAUTH_FAILED");
+  const body = await readJson<OAuthBody>(response);
+  if (!response.ok || !body.access_token) {
+    console.error("M-Pesa OAuth request failed", {
+      environment: cfg.environment,
+      httpStatus: response.status,
+      errorCode: body.errorCode ?? null,
+    });
+    throw new Error("MPESA_OAUTH_FAILED");
+  }
   return body.access_token;
 }
 
@@ -65,39 +107,54 @@ export async function initiateMpesaStk(input: {
   accountReference: string;
   transactionDesc?: string;
 }) {
-  const cfg = config();
+  if (!Number.isSafeInteger(input.amountKes) || input.amountKes < 1) {
+    throw new Error("MPESA_INVALID_AMOUNT");
+  }
+  const phone = normalizeKenyanPhone(input.phone);
+  const cfg = getConfig();
   const timestamp = nairobiTimestamp();
   const password = Buffer.from(cfg.shortcode + cfg.passkey + timestamp).toString("base64");
-  const token = await accessToken(cfg);
+  const accessToken = await getAccessToken(cfg);
+
   const response = await fetch(cfg.baseUrl + "/mpesa/stkpush/v1/processrequest", {
     method: "POST",
-    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    headers: {
+      Authorization: "Bearer " + accessToken,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
     cache: "no-store",
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(25000),
     body: JSON.stringify({
       BusinessShortCode: cfg.shortcode,
       Password: password,
       Timestamp: timestamp,
       TransactionType: cfg.transactionType,
       Amount: input.amountKes,
-      PartyA: input.phone,
+      PartyA: phone,
       PartyB: cfg.shortcode,
-      PhoneNumber: input.phone,
+      PhoneNumber: phone,
       CallBackURL: cfg.callbackUrl,
-      AccountReference: input.accountReference.slice(0, 12),
-      TransactionDesc: (input.transactionDesc || "SSA Course").slice(0, 13),
+      AccountReference: input.accountReference.trim().slice(0, 12),
+      TransactionDesc: (input.transactionDesc || "SSA Course").trim().slice(0, 13),
     }),
   });
-  const body = await response.json() as {
-    ResponseCode?: string;
-    ResponseDescription?: string;
-    CustomerMessage?: string;
-    MerchantRequestID?: string;
-    CheckoutRequestID?: string;
-    errorMessage?: string;
-  };
+
+  const body = await readJson<StkPushBody>(response);
   if (!response.ok || body.ResponseCode !== "0" || !body.CheckoutRequestID) {
-    throw new Error(body.errorMessage || body.ResponseDescription || "MPESA_STK_REQUEST_FAILED");
+    console.error("M-Pesa STK request rejected", {
+      environment: cfg.environment,
+      httpStatus: response.status,
+      responseCode: body.ResponseCode ?? body.errorCode ?? null,
+      merchantRequestId: body.MerchantRequestID ?? null,
+    });
+    throw new Error("MPESA_STK_REQUEST_REJECTED");
   }
+
+  console.info("M-Pesa STK request accepted by Daraja", {
+    environment: cfg.environment,
+    merchantRequestId: body.MerchantRequestID ?? null,
+    checkoutRequestId: body.CheckoutRequestID,
+  });
   return body;
 }
