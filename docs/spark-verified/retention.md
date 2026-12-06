@@ -14,5 +14,5 @@
   - The current `verification_records` badge status, issue/expiry dates and subject association.
   - Verified Plus subscriptions, payment transactions, M-Pesa receipts and financial records.
   - All audit events unrelated to Spark Verified.
-- The cleanup function is idempotent, processes at most 100 applications per run, deletes Storage objects before their metadata, and marks each application complete only after its linked cleanup succeeds.
+- The cleanup function is idempotent, processes at most 25 applications per run, deletes Storage objects before their metadata, and marks each application complete only after its linked cleanup succeeds.
 - The Edge Function has JWT gateway verification disabled only because the scheduled call uses a separate high-entropy token stored in Supabase Vault. The function validates that token through a service-role-only database RPC before doing any work. The token is never committed to the repository.
