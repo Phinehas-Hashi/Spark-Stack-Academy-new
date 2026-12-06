@@ -194,6 +194,18 @@ begin
     ) then return pg_catalog.jsonb_build_object('status','applicant_not_owner'); end if;
   end if;
 
+  if p_decision='approved' and exists (
+    select 1 from public.verification_records r
+    where (
+      (v_application.subject_profile_id is not null and r.subject_profile_id=v_application.subject_profile_id)
+      or
+      (v_application.subject_institution_id is not null and r.subject_institution_id=v_application.subject_institution_id)
+    )
+    and r.status in ('suspended','revoked')
+  ) then
+    return pg_catalog.jsonb_build_object('status','verification_restricted');
+  end if;
+
   v_new_status:=case when p_decision='approved' then 'approved' when p_decision='rejected' then 'rejected' else 'needs_information' end;
 
   if p_decision='approved' then
