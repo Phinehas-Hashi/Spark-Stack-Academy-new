@@ -1,4 +1,5 @@
 import {randomUUID} from "node:crypto";
+import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
 import {NextResponse} from "next/server";
 import {requireAcademyUser} from "@/lib/auth/require-user";
 import {createSupabaseAdminClient} from "@/lib/supabase/server";
@@ -20,6 +21,7 @@ async function resolveSubject(profile:{id:string;role:string},role:string,instit
  return {subjectType:"profile" as const,subjectProfileId:profile.id,subjectInstitutionId:null};
 }
 export async function GET(){
+  if (!isSparkVerifiedEnabled()) return NextResponse.json({ error: "Spark Verified is not enabled." }, { status: 404 });
  let profile;try{({profile}=await requireAcademyUser());}catch{return NextResponse.json({error:"Sign in to view your verification applications."},{status:401});}
  const db=createSupabaseAdminClient();
  const {data,error}=await db.from("verification_applications").select("id,subject_type,subject_role,status,applicant_statement,submitted_at,decided_at,updated_at").eq("applicant_profile_id",profile.id).order("updated_at",{ascending:false}).limit(20);
