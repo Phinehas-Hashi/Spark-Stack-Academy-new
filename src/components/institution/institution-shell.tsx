@@ -56,7 +56,7 @@ export function InstitutionShell({
 }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pageTitle = titles[currentView] ?? "Institution workspace";
-  const initials = userName.trim().split(/\\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("") || "I";
+  const initials = userName.trim().split(/\s+/).slice(0, 2).map(part => part[0]?.toUpperCase() ?? "").join("") || "I";
   const hrefFor = (key: string) => key === "overview"
     ? `/institution?institutionId=${encodeURIComponent(institutionId)}`
     : `/institution?view=${encodeURIComponent(key)}&institutionId=${encodeURIComponent(institutionId)}`;
