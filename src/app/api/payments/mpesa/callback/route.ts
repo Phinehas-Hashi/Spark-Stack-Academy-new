@@ -100,12 +100,19 @@ export async function POST(request: Request) {
     });
   }
 
-  // A callback that has been durably received but cannot yet be matched is
-  // acknowledged to avoid endless provider retries; it remains unreconciled.
+  // Do not acknowledge an unmatched checkout: the STK reference may still be
+  // racing with the checkout persistence write. Ask the provider to retry.
+  if (status === "not_found" || status === "unknown") {
+    return NextResponse.json(
+      { ResultCode: 1, ResultDesc: "Checkout reference not yet available; retry callback" },
+      { status: 503 }
+    );
+  }
+
+  // Rejected callbacks are durably processed as reconciliation cases by the
+  // order-specific settlement function; they must not grant access.
   return NextResponse.json({
     ResultCode: 0,
-    ResultDesc: status === "rejected" || status === "unknown" || status === "not_found"
-      ? "Received for reconciliation"
-      : "Accepted",
+    ResultDesc: status === "rejected" ? "Received for reconciliation" : "Accepted",
   });
 }
