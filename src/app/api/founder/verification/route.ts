@@ -89,6 +89,7 @@ export async function POST(request: Request) {
     applicant_inactive: { message: "The applicant account is no longer active.", status: 409 },
     subject_role_changed: { message: "The applicant's Academy role changed after submission.", status: 409 },
     applicant_not_owner: { message: "The applicant is no longer an authorised institution owner.", status: 409 },
+    verification_restricted: { message: "This verification record is suspended or revoked and cannot be reactivated through a new application.", status: 409 },
     invalid_input: { message: "The review details are invalid.", status: 400 },
   };
   if (result?.status && errorStatuses[result.status]) {
