@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 
 type Plan = { plan_key: "monthly" | "annual"; display_name: string; amount_kes: number; billing_interval: string; benefits: string[] };
-type Subscription = { plan_key: string; status: string; current_period_end: string | null };
+type Subscription = { plan_key: string; status: string; current_period_end: string | null; benefits_snapshot?: string[] };
 export function SparkVerifiedPlusCheckout({ institutionId, verified }: { institutionId?: string; verified: boolean }) {
   const [plans, setPlans] = useState<Plan[]>([]);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
@@ -70,7 +70,7 @@ export function SparkVerifiedPlusCheckout({ institutionId, verified }: { institu
     <p className="text-[9px] font-extrabold uppercase tracking-[.2em] text-[#9a7940]">Optional subscription</p>
     <h2 className="mt-2 text-lg font-bold text-[#292820]">Verified Plus</h2>
     <p className="mt-1 text-xs leading-5 text-[#898377]">An optional subscription layered on active Basic Verified. Payment does not replace or guarantee verification approval.</p>
-    {subscription?.status === "active" && <p className="mt-3 rounded-lg bg-[#edf6ef] p-3 text-xs text-[#356846]">{subscription.plan_key} subscription active until {subscription.current_period_end ? new Date(subscription.current_period_end).toLocaleDateString("en-KE") : "the current period ends"}.</p>}
+    {subscription?.status === "active" && <p className="mt-3 rounded-lg bg-[#edf6ef] p-3 text-xs text-[#356846]">{subscription.plan_key} subscription active until {subscription.current_period_end ? new Date(subscription.current_period_end).toLocaleDateString("en-KE") : "the current period ends"}. {subscription.benefits_snapshot?.length ? "Included: " + subscription.benefits_snapshot.join(" · ") : ""}</p>}
     {subscription?.status === "pending" && <p className="mt-3 rounded-lg bg-[#fff8eb] p-3 text-xs text-[#806331]">A Verified Plus payment is awaiting confirmation.</p>}
     {plans.length ? <div className="mt-4 grid gap-3 md:grid-cols-2">{plans.map(plan => <button key={plan.plan_key} type="button" onClick={() => setPlanKey(plan.plan_key)} className={"rounded-xl border p-4 text-left " + (planKey === plan.plan_key ? "border-[#b18c4e] bg-[#fbf8f0]" : "border-[#eee9e0]")}>
       <span className="text-[9px] font-extrabold uppercase tracking-[.16em] text-[#987638]">{plan.billing_interval === "month" ? "Monthly subscription" : "Annual subscription"}</span>
