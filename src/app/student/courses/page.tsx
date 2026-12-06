@@ -12,7 +12,7 @@ export default async function StudentCoursesPage({ searchParams }: { searchParam
   const level = params.level ?? "";
   const { db, profile } = await getStudentData();
   let query = db.from("courses")
-    .select("id,title,description,level,delivery_mode,price_kes,published_at,instructor_id")
+    .select("id,title,description,level,delivery_mode,price_kes,published_at,instructor_id,institution_id")
     .eq("status", "published").order("published_at", { ascending: false });
   if (q) query = query.ilike("title", "%" + q + "%");
   if (["Beginner", "Intermediate", "Professional"].includes(level)) query = query.eq("level", level);
