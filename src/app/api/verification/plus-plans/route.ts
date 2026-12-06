@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   if (basicError) return NextResponse.json({ error: "Basic verification status could not be checked." }, { status: 503 });
   const eligible = !!basic && basic.status === "verified" && !basic.internally_assigned && !!basic.expires_at && Date.parse(basic.expires_at) > Date.now();
   const { data: subscription, error: subscriptionError } = await db.from("verification_plus_subscriptions")
-    .select("plan_key,status,current_period_start,current_period_end,amount_kes")
+    .select("plan_key,status,current_period_start,current_period_end,amount_kes,benefits_snapshot")
     .match(filter).in("status", ["pending", "active"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (subscriptionError) return NextResponse.json({ error: "Verified Plus subscription status could not be loaded." }, { status: 503 });
   const [{ data: plans, error: plansError }, { data: stream, error: streamError }] = await Promise.all([
