@@ -72,8 +72,12 @@ export async function POST(request: Request) {
     );
   }
 
-  console.info("M-Pesa callback received", { checkoutRequestId: callback.CheckoutRequestID, resultCode });\n\n  const items = callback.CallbackMetadata?.Item ?? [];
+  console.info("M-Pesa callback received", {
+    checkoutRequestId: callback.CheckoutRequestID,
+    resultCode,
+  });
 
+  const items = callback.CallbackMetadata?.Item ?? [];
   const metadata = Object.fromEntries(
     items
       .filter(
@@ -84,24 +88,16 @@ export async function POST(request: Request) {
   );
 
   const db = createSupabaseAdminClient();
-
   const callbackArgs = {
     p_checkout_request_id: callback.CheckoutRequestID,
     p_result_code: resultCode,
     p_result_desc: callback.ResultDesc || "",
     p_amount: metadata.Amount == null ? null : Number(metadata.Amount),
-    p_receipt:
-      metadata.MpesaReceiptNumber == null
-        ? null
-        : String(metadata.MpesaReceiptNumber),
-    p_phone:
-      metadata.PhoneNumber == null
-        ? null
-        : String(metadata.PhoneNumber),
+    p_receipt: metadata.MpesaReceiptNumber == null ? null : String(metadata.MpesaReceiptNumber),
+    p_phone: metadata.PhoneNumber == null ? null : String(metadata.PhoneNumber),
     p_payload: payload,
   };
 
-  // Verified Plus subscriptions have their own atomic entitlement settlement.
   const { data: verifiedPlusResult, error: verifiedPlusError } = await db.rpc(
     "process_mpesa_verified_plus_callback",
     callbackArgs
@@ -124,7 +120,9 @@ export async function POST(request: Request) {
     }
     if (status === "rejected" || status === "unknown") {
       console.warn("Verified Plus callback requires reconciliation", {
-        checkoutRequestId: callback.CheckoutRequestID, status, reason: verifiedPlusResult?.reason,
+        checkoutRequestId: callback.CheckoutRequestID,
+        status,
+        reason: verifiedPlusResult?.reason,
       });
     }
     return NextResponse.json({
@@ -133,16 +131,10 @@ export async function POST(request: Request) {
     });
   }
 
-  // Digital products use their own entitlement and ledger settlement path.
-  // All existing course, membership, assessment, certificate and institution
-  // settlement continues through the established callback function.
   const { data: digitalResult, error: digitalError } = await db.rpc(
     "process_mpesa_digital_product_callback",
     callbackArgs
   );
-  // Until the new entitlement migration is applied, preserve the existing
-  // callback path for all payment types. PostgREST reports a missing RPC as
-  // PGRST202; other errors must fail closed rather than bypass settlement.
   if (digitalError && digitalError.code !== "PGRST202" && digitalError.code !== "42883") {
     console.error("Digital product callback settlement failed", digitalError.message);
     return NextResponse.json(
@@ -158,7 +150,6 @@ export async function POST(request: Request) {
 
   if (error) {
     console.error("M-Pesa callback settlement failed", error.message);
-
     return NextResponse.json(
       { ResultCode: 1, ResultDesc: "Settlement processing failed" },
       { status: 500 }
@@ -166,10 +157,8 @@ export async function POST(request: Request) {
   }
 
   const status = data?.status;
-
   if (typeof status !== "string" || !knownStatuses.has(status)) {
     console.error("Unexpected M-Pesa callback RPC response", data);
-
     return NextResponse.json(
       { ResultCode: 1, ResultDesc: "Unexpected settlement response" },
       { status: 500 }
@@ -186,9 +175,6 @@ export async function POST(request: Request) {
 
   return NextResponse.json({
     ResultCode: 0,
-    ResultDesc:
-      status === "rejected" || status === "unknown"
-        ? "Received for reconciliation"
-        : "Accepted",
+    ResultDesc: status === "rejected" || status === "unknown" ? "Received for reconciliation" : "Accepted",
   });
 }
