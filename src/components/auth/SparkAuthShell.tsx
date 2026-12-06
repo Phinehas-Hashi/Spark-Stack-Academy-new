@@ -39,7 +39,7 @@ export function SparkAuthBackdrop() {
   );
 }
 
-export function SparkAuthShell({ children, mode = "login" }: { children: ReactNode; mode?: "login" | "signup" }) {
+export function SparkAuthShell({ children, mode = "login", showHeaderLink = true }: { children: ReactNode; mode?: "login" | "signup"; showHeaderLink?: boolean }) {
   return (
     <main className="ssa-auth-page">
       <SparkAuthBackdrop />
