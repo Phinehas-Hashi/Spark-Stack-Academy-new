@@ -58,6 +58,56 @@ create table public.institution_invoices (
   period_start date,
   period_end date
 );
+
+create table public.institutions (
+  id uuid primary key,
+  billing_status text not null default 'not_configured',
+  billing_cycle text,
+  next_billing_at timestamptz
+);
+create table public.institution_members (
+  institution_id uuid not null,
+  profile_id uuid not null,
+  status text not null,
+  member_role text not null,
+  primary key(institution_id,profile_id)
+);
+create table public.institution_invoice_items (
+  id uuid primary key default gen_random_uuid(),
+  invoice_id uuid not null,
+  price_key text,
+  price_amount_snapshot_kes numeric(12,2),
+  description text not null default 'Synthetic subscription line',
+  quantity numeric(10,2) not null default 1,
+  unit_amount_kes numeric(12,2) not null default 2500,
+  created_at timestamptz not null default now()
+);
+create table public.institution_billing_payments (
+  id uuid primary key default gen_random_uuid(),
+  invoice_id uuid not null,
+  institution_id uuid not null,
+  payment_transaction_id uuid,
+  amount_kes numeric(12,2) not null,
+  provider text not null,
+  provider_reference text,
+  status text not null,
+  paid_at timestamptz
+);
+create table public.institution_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  institution_id uuid not null unique,
+  price_key text not null,
+  status text not null,
+  billing_cycle text not null,
+  amount_kes numeric(12,2) not null,
+  currency text not null,
+  current_period_start timestamptz,
+  current_period_end timestamptz,
+  next_billing_at timestamptz,
+  last_payment_transaction_id uuid,
+  updated_at timestamptz not null default now()
+);
+
 create table public.certificate_replacement_requests (
   id uuid primary key,
   student_id uuid,
