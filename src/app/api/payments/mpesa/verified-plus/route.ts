@@ -86,7 +86,7 @@ export async function POST(request: Request) {
   const { data: payment, error: paymentError } = await db.from("payment_transactions").insert({
     payer_id: profile.id, provider: "mpesa", amount_kes: amountKes, amount_original: amountKes,
     currency: "KES", exchange_rate_kes: 1, order_type: "verification_plus",
-    revenue_stream_key: "spark_verified_plus", idempotency_key: idempotencyKey, status: "initiated",
+    revenue_stream_key: "spark_verified_plus", institution_id: institutionId, idempotency_key: idempotencyKey, status: "initiated",
     metadata: { phone_number: phone, plan_key: planKey, subject_type: subjectType,
       subject_profile_id: subjectType === "profile" ? profile.id : null,
       subject_institution_id: institutionId, plan_amount_kes: amountKes, billing_interval: plan.billing_interval },
