@@ -1,4 +1,5 @@
 import {NextResponse} from "next/server";
+import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
 import {requireAcademyUser} from "@/lib/auth/require-user";
 import {createSupabaseAdminClient} from "@/lib/supabase/server";
 import {detectVerificationMime} from "@/lib/verification/evidence";
@@ -8,6 +9,7 @@ const BUCKET="spark-verification-evidence";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function POST(request:Request){
+  if (!isSparkVerifiedEnabled()) return NextResponse.json({ error: "Spark Verified is not enabled." }, { status: 404 });
  let profile;try{({profile}=await requireAcademyUser());}
  catch{return NextResponse.json({error:"Sign in to complete your verification application."},{status:401});}
  let body:{applicationId?:string};try{body=await request.json();}
