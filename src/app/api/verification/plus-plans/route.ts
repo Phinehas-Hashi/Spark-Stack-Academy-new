@@ -39,12 +39,15 @@ export async function GET(request: Request) {
     .select("plan_key,status,current_period_start,current_period_end,amount_kes")
     .match(filter).in("status", ["pending", "active"]).order("created_at", { ascending: false }).limit(1).maybeSingle();
   if (subscriptionError) return NextResponse.json({ error: "Verified Plus subscription status could not be loaded." }, { status: 503 });
-  const { data: plans, error: plansError } = await db.from("verification_plus_plans")
-    .select("plan_key,display_name,amount_kes,currency,billing_interval,benefits")
-    .eq("enabled", true).order("amount_kes", { ascending: true });
-  if (plansError) return NextResponse.json({ error: "Verified Plus plans could not be loaded." }, { status: 503 });
+  const [{ data: plans, error: plansError }, { data: stream, error: streamError }] = await Promise.all([
+    db.from("verification_plus_plans").select("plan_key,display_name,amount_kes,currency,billing_interval,benefits")
+      .eq("enabled", true).order("amount_kes", { ascending: true }),
+    db.from("commercial_revenue_streams").select("status,enabled").eq("stream_key", "spark_verified_plus").maybeSingle(),
+  ]);
+  if (plansError || streamError) return NextResponse.json({ error: "Verified Plus availability could not be loaded." }, { status: 503 });
+  const checkoutAvailable = stream?.status === "active" && stream.enabled === true;
   const currentSubscription = subscription?.status === "active" && subscription.current_period_end
     && Date.parse(subscription.current_period_end) <= Date.now()
     ? { ...subscription, status: "expired" } : subscription;
-  return NextResponse.json({ eligible, plans: eligible ? plans ?? [] : [], subscription: currentSubscription ?? null, subjectType, institutionId: subjectInstitutionId });
+  return NextResponse.json({ eligible, plans: eligible && checkoutAvailable ? plans ?? [] : [], subscription: currentSubscription ?? null, subjectType, institutionId: subjectInstitutionId });
 }
