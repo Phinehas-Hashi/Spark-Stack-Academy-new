@@ -79,6 +79,17 @@ export function parseLeeTecWebhookEvent(input: {
   }
 
   const payment = data as Record<string, unknown>;
+  const eventStatus: Record<string, string> = {
+    "payment.success": "SUCCESS",
+    "payment.failed": "FAILED",
+    "payment.cancelled": "CANCELLED",
+    "payment.manual_review": "MANUAL_REVIEW",
+  };
+  if (!Object.prototype.hasOwnProperty.call(eventStatus, eventName) ||
+      payment.status !== eventStatus[eventName]) {
+    throw new Error("LEETEC_WEBHOOK_EVENT_STATUS_MISMATCH");
+  }
+
   if (!Number.isSafeInteger(payment.transactionId) || Number(payment.transactionId) < 1 ||
       typeof payment.checkoutRequestId !== "string" || payment.checkoutRequestId.length < 8 ||
       payment.checkoutRequestId.length > 128 ||
