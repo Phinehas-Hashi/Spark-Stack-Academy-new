@@ -1,0 +1,60 @@
+-- Payment settlement contract checks.
+-- Run with the Supabase database test workflow after applying all migrations.
+
+do $$
+declare
+  v_dispatch text;
+  v_replay text;
+  v_settlement text;
+  v_account_check text;
+  v_order_check text;
+begin
+  if to_regprocedure('private.dispatch_mpesa_stk_callback(text,integer,text,numeric,text,text,jsonb)') is null then
+    raise exception 'Missing unified M-Pesa callback dispatcher';
+  end if;
+  if to_regprocedure('private.replay_mpesa_callback_inbox(text)') is null then
+    raise exception 'Missing durable callback replay function';
+  end if;
+  if to_regprocedure('private.process_mpesa_digital_product_callback(text,integer,text,numeric,text,text,jsonb)') is null then
+    raise exception 'Missing digital product settlement function';
+  end if;
+  if to_regprocedure('private.process_mpesa_verified_plus_callback(text,integer,text,numeric,text,text,jsonb)') is null then
+    raise exception 'Missing Verified Plus settlement function';
+  end if;
+
+  select pg_get_constraintdef(oid) into v_account_check
+  from pg_constraint
+  where conrelid='public.financial_ledger_entries'::regclass
+    and conname='financial_ledger_entries_account_code_check';
+  if v_account_check is null
+     or position('academy_institution_subscription_revenue' in v_account_check)=0
+     or position('instructor_recovery_receivable' in v_account_check)=0 then
+    raise exception 'Financial ledger account constraint is missing required settlement accounts';
+  end if;
+
+  select pg_get_constraintdef(oid) into v_order_check
+  from pg_constraint
+  where conrelid='public.payment_transactions'::regclass
+    and conname='payment_transactions_order_type_check';
+  if v_order_check is null
+     or position('certificate_replacement' in v_order_check)=0
+     or position('verification_plus' in v_order_check)=0
+     or position('digital_product' in v_order_check)=0 then
+    raise exception 'Payment order type constraint is missing supported payment categories';
+  end if;
+
+  v_settlement := pg_get_functiondef(
+    'private.process_mpesa_stk_callback(text,integer,text,numeric,text,text,jsonb)'::regprocedure
+  );
+  if position('0.30' in v_settlement)=0 then
+    raise exception 'Course commission fallback is not the approved 30 percent';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.tables
+    where table_schema='public' and table_name='mpesa_callback_inbox'
+  ) then
+    raise exception 'Missing durable M-Pesa callback inbox';
+  end if;
+end;
+$$;
