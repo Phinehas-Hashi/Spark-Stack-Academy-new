@@ -3,7 +3,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const BUCKET = "spark-verification-evidence";
 const RETENTION_DAYS = 90;
-const BATCH_SIZE = 100;
+const BATCH_SIZE = 25;
 
 Deno.serve(async (request: Request) => {
   if (request.method !== "POST") {
