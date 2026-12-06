@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useId, type ReactNode } from "react";
 
-export function SparkAuthBackdrop() {
+export function SparkAuthBackdrop() {\n  const gradientId = useId().replace(/:/g, "");
   return (
     <div aria-hidden="true" className="ssa-auth-atmosphere">
       <div className="ssa-auth-orb ssa-auth-orb-one" />
