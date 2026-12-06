@@ -35,6 +35,14 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: "Set a valid KSh price, activation state and up to 12 benefit descriptions." }, { status: 400 });
   }
   const db = createSupabaseAdminClient();
+  if (enabled) {
+    const { data: stream, error: streamError } = await db.from("commercial_revenue_streams")
+      .select("status,enabled").eq("stream_key", "spark_verified_plus").maybeSingle();
+    if (streamError) return NextResponse.json({ error: "Verified Plus revenue stream could not be checked." }, { status: 503 });
+    if (!stream || stream.status !== "active" || stream.enabled !== true) {
+      return NextResponse.json({ error: "Activate the Spark Verified Plus revenue stream in Founder Commercial Controls before enabling checkout." }, { status: 409 });
+    }
+  }
   const { data, error } = await db.rpc("configure_spark_verified_plus_plan", {
     p_actor_profile_id: actor.profile.id,
     p_plan_key: planKey,
