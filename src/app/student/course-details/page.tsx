@@ -39,7 +39,7 @@ export default async function CourseDetailsPage({ searchParams }: { searchParams
       <p className="text-[9px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Course instructor</p>
       <div className="mt-3 flex items-center gap-3">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#eee8dc] bg-[#f5f0e5] text-sm font-bold text-[#806638]">
-          {instructor.avatar_url ? <span aria-hidden="true" className="h-full w-full bg-cover bg-center" style={{ backgroundImage: `url("${instructor.avatar_url}")` }} /> : (instructor.full_name || "I").split(/\\s+/).map((part: string) => part[0]).slice(0, 2).join("").toUpperCase()}
+          {instructor.avatar_url ? <span aria-hidden="true" className="h-full w-full bg-cover bg-center" style={{ backgroundImage: `url("${instructor.avatar_url}")` }} /> : (instructor.full_name || "I").split(/\s+/).map((part: string) => part[0]).slice(0, 2).join("").toUpperCase()}
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-[#302e28]">{instructor.full_name || "Academy Instructor"}</p>
