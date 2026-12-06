@@ -1,3 +1,5 @@
+import { notFound } from "next/navigation";
+import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import InstitutionMemberLinker from "@/components/institution/InstitutionMemberLinker";
@@ -52,6 +54,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const params = await searchParams;
   const requestedInstitutionId = params.institutionId;
   const requestedView = params.view ?? "overview";
+  if (requestedView === "verification" && !isSparkVerifiedEnabled()) notFound();
 
   const { data: memberships } = await db.from("institution_members").select("institution_id,member_role,created_at").eq("profile_id", profile.id).eq("status", "active").order("created_at", { ascending: true });
   const membershipRows = memberships ?? [];
@@ -82,7 +85,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     settings: "settings.manage",
   };
   const visibleNavigation = navigation.filter(([key]) => {
-    if (key === "verification") return profile.role === "institution_owner" && membership?.member_role === "owner";
+    if (key === "verification") return isSparkVerifiedEnabled() && profile.role === "institution_owner" && membership?.member_role === "owner";
     const permission = navPermissions[key];
     return !permission || (!!membership && hasInstitutionPermission(activeRole, permission));
   });
