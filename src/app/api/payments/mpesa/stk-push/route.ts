@@ -49,6 +49,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "M-Pesa checkout requires a whole-number KSh course price." }, { status: 400 });
     }
 
+    const { data: prior, error: priorError } = await db.from("payment_transactions")
+      .select("id,status,provider_checkout_id").eq("idempotency_key", idempotencyKey)
+      .eq("payer_id", profile.id).maybeSingle();
+
+    if (priorError) {
+      return NextResponse.json(
+        { error: "Could not verify this checkout attempt. Please try again." },
+        { status: 503 }
+      );
+    }
+    if (prior) {
+      if (prior.provider_checkout_id) {
+        return NextResponse.json({ status: prior.status, checkoutRequestId: prior.provider_checkout_id, reused: true });
+      }
+      return NextResponse.json({ error: "This checkout attempt has already been used. Start a new attempt." }, { status: 409 });
+    }
+
     const { data: existingEnrollment, error: enrollmentReadError } = await db.from("enrollments")
       .select("id,status").eq("course_id", courseId).eq("student_id", profile.id).maybeSingle();
     if (enrollmentReadError) return NextResponse.json({ error: "Could not verify course enrolment." }, { status: 500 });
@@ -66,23 +83,6 @@ export async function POST(request: Request) {
       }).select("id").single();
       if (error || !data) return NextResponse.json({ error: "Could not prepare course enrolment." }, { status: 500 });
       enrollmentId = data.id;
-    }
-
-    const { data: prior, error: priorError } = await db.from("payment_transactions")
-      .select("id,status,provider_checkout_id").eq("idempotency_key", idempotencyKey)
-      .eq("payer_id", profile.id).maybeSingle();
-
-    if (priorError) {
-      return NextResponse.json(
-        { error: "Could not verify this checkout attempt. Please try again." },
-        { status: 503 }
-      );
-    }
-    if (prior) {
-      if (prior.provider_checkout_id) {
-        return NextResponse.json({ status: prior.status, checkoutRequestId: prior.provider_checkout_id, reused: true });
-      }
-      return NextResponse.json({ error: "This checkout attempt has already been used. Start a new attempt." }, { status: 409 });
     }
 
     const { data: payment, error: paymentError } = await db.from("payment_transactions").insert({
