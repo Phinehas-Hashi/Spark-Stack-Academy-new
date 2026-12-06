@@ -75,6 +75,42 @@ begin
   where payment_transaction_id=(select id from public.payment_transactions where provider_checkout_id='test-real-digital-checkout');
   if v_count <> 1 then raise exception 'Expected one digital-product entitlement, found %',v_count; end if;
 
+
+  -- Real Verified Plus handler activates a pending subscription and entitlement only for an active Basic Verified profile.
+  insert into public.verification_plus_plans(plan_key) values('verified_plus_monthly');
+  insert into public.verification_records(subject_profile_id,status,internally_assigned,expires_at)
+  values('60000000-0000-4000-8000-000000000002','verified',false,now()+interval '30 days');
+  insert into public.payment_transactions(
+    provider,provider_checkout_id,order_type,status,amount_kes,currency,payer_id,metadata
+  ) values (
+    'mpesa','test-real-verified-plus-checkout','verification_plus','pending',350,'KES',
+    '60000000-0000-4000-8000-000000000002',
+    '{"phone_number":"254700000003","subject_type":"profile","subject_profile_id":"60000000-0000-4000-8000-000000000002","plan_key":"verified_plus_monthly","billing_interval":"month","plan_amount_kes":"350"}'::jsonb
+  );
+  insert into public.verification_plus_subscriptions(
+    payment_transaction_id,status,subject_type,subject_profile_id,plan_key,amount_kes,currency
+  ) values (
+    (select id from public.payment_transactions where provider_checkout_id='test-real-verified-plus-checkout'),
+    'pending','profile','60000000-0000-4000-8000-000000000002','verified_plus_monthly',350,'KES'
+  );
+  v_result := public.process_mpesa_callback_dispatch(
+    'test-real-verified-plus-checkout',0,'Success',350,'TEST-VERIFIED-PLUS-RCPT',
+    '254700000003','{"test":"verified-plus-real"}'::jsonb
+  );
+  if v_result->>'status' <> 'succeeded' then
+    raise exception 'Real Verified Plus settlement failed: %',v_result;
+  end if;
+  if not exists (
+    select 1 from public.verification_plus_subscriptions
+    where payment_transaction_id=(select id from public.payment_transactions where provider_checkout_id='test-real-verified-plus-checkout')
+      and status='active'
+  ) then raise exception 'Verified Plus subscription was not activated'; end if;
+  if not exists (
+    select 1 from public.verification_entitlements
+    where subject_profile_id='60000000-0000-4000-8000-000000000002'
+      and benefit_code='verified_plus' and source='plus' and status='active'
+  ) then raise exception 'Verified Plus entitlement was not created'; end if;
+
   -- An early callback must be durably retained when its checkout row is not yet present.
   v_result := public.process_mpesa_callback_dispatch(
     'test-early-checkout', 0, 'Success', 400.00, 'TEST-RCPT-4',
