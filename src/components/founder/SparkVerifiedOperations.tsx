@@ -135,9 +135,9 @@ export function SparkVerifiedOperations() {
         <p className="mt-1 text-[11px] leading-5 text-[#898377]">Search an active instructor, student or institution. Founder rewards are separately recorded from application approvals.</p>
         <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search name, email or institution…" className="mt-4 w-full rounded-lg border border-[#e4ded2] px-3 py-2.5 text-xs outline-none focus:border-[#b18c4e]" />
         {search.trim().length >= 3 && <div className="mt-2 max-h-56 overflow-y-auto rounded-lg border border-[#eee9e0]">
-          {results.length ? results.map(item => <button key={item.subjectType + item.id} type="button" onClick={() => { setSelected(item); setAction("grant"); setReason(""); }} className="flex w-full items-center justify-between gap-3 border-b border-[#f0ede7] px-3 py-3 text-left last:border-0 hover:bg-[#faf8f3]">
+          {results.length ? results.map(item => <button key={item.subjectType + item.id} type="button" onClick={() => { setSelected(item); setAction(item.verification?.status === "suspended" ? "reinstate" : item.verification?.status === "verified" || item.verification?.status === "expired" ? "renew" : "grant"); setReason(""); }} disabled={item.verification?.status === "revoked"} className="flex w-full items-center justify-between gap-3 border-b border-[#f0ede7] px-3 py-3 text-left last:border-0 hover:bg-[#faf8f3]">
             <span className="min-w-0"><span className="block truncate text-xs font-semibold text-[#403d35]">{item.label}</span><span className="mt-1 block truncate text-[10px] text-[#918a7d]">{item.detail} · {readable(item.role)}</span></span>
-            <span className="shrink-0 text-[10px] font-bold text-[#8b6b35]">{item.verification?.status ? readable(item.verification.status) : "Unverified"} · Select</span>
+            <span className="shrink-0 text-[10px] font-bold text-[#8b6b35]">{item.verification?.status ? readable(item.verification.status) : "Unverified"} · {item.verification?.status === "revoked" ? "Unavailable" : "Select"}</span>
           </button>) : <p className="p-3 text-xs text-[#918a7d]">No matching active identities.</p>}
         </div>}
         <div className="mt-5 border-t border-[#eee9e0] pt-4">
