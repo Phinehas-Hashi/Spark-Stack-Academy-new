@@ -3,8 +3,6 @@
 
 do $$
 declare
-  v_dispatch text;
-  v_replay text;
   v_settlement text;
   v_account_check text;
   v_order_check text;
