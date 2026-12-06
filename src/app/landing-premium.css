@@ -1,0 +1,133 @@
+/* Premium public landing page — aligned with the Spark authentication experience */
+main.ssa-landing-page{
+  position:relative;isolation:isolate;min-height:100vh;overflow:hidden;
+  color:#f5f1e8!important;
+  background:radial-gradient(ellipse at 12% 8%,rgba(119,83,31,.16),transparent 34%),radial-gradient(ellipse at 88% 44%,rgba(70,46,91,.14),transparent 38%),#090a0c!important;
+}
+main.ssa-landing-page:before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.16;
+  background-image:linear-gradient(rgba(214,183,121,.08) 1px,transparent 1px),linear-gradient(90deg,rgba(214,183,121,.08) 1px,transparent 1px);
+  background-size:64px 64px;mask-image:linear-gradient(to bottom,black,transparent 78%);
+}
+main.ssa-landing-page header{
+  border-color:rgba(214,183,121,.18)!important;
+  background:rgba(10,11,13,.88)!important;
+  -webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);
+}
+main.ssa-landing-page header nav{color:rgba(245,241,232,.66)!important}
+main.ssa-landing-page header nav a:hover{color:#e4c77f!important}
+main.ssa-landing-page header a{color:#f5f1e8}
+main.ssa-landing-page header a[class*="bg-[#191b17]"]{
+  border:1px solid rgba(235,202,126,.5);border-radius:12px;
+  background:linear-gradient(110deg,#f2d36f,#d5a72d)!important;color:#1b160b!important;
+  box-shadow:0 8px 26px rgba(211,164,34,.14);
+}
+main.ssa-landing-page .ssa-landing-hero{
+  border-color:rgba(214,183,121,.16)!important;
+  background:linear-gradient(135deg,#0b0c0e,#11100e 54%,#0b0a0e)!important;
+}
+main.ssa-landing-page .ssa-landing-hero__image{
+  opacity:.2;filter:saturate(.48) brightness(.48);
+  mask-image:linear-gradient(90deg,transparent 0%,black 40%,black 100%);
+}
+main.ssa-landing-page .ssa-landing-hero>div[style*="background-image"]{opacity:.18!important}
+main.ssa-landing-page .ssa-landing-hero .border-[#d9cfba]{
+  border-color:rgba(214,183,121,.32)!important;background:rgba(214,183,121,.055)!important;
+  color:#d9bd83!important;border-radius:999px;
+}
+main.ssa-landing-page .ssa-landing-hero h1{color:#fbf8f1!important}
+main.ssa-landing-page .ssa-landing-hero h1 span{color:#e0bd6e!important}
+main.ssa-landing-page .ssa-landing-hero p{color:rgba(242,238,228,.62)!important}
+main.ssa-landing-page .ssa-landing-hero .border-t{border-color:rgba(255,255,255,.13)!important}
+main.ssa-landing-page .ssa-landing-hero a[class*="bg-[#191b17]"]{
+  border:1px solid rgba(255,220,131,.58);border-radius:13px;
+  background:linear-gradient(110deg,#f3d36c 0%,#e5b72c 52%,#c58d08 100%)!important;
+  color:#1b160b!important;box-shadow:0 12px 34px rgba(211,164,34,.2);
+}
+main.ssa-landing-page .ssa-landing-hero a[class*="bg-[#faf9f5]"]{
+  border-color:rgba(214,183,121,.36)!important;border-radius:13px;
+  background:rgba(255,255,255,.055)!important;color:#f3ead6!important;
+}
+main.ssa-landing-page .ssa-landing-hero .bg-[#171a16]{
+  border:1px solid rgba(214,183,121,.42);
+  background:linear-gradient(145deg,rgba(28,28,27,.96),rgba(13,14,16,.98) 58%,rgba(28,23,19,.96))!important;
+  box-shadow:0 32px 100px rgba(0,0,0,.58),0 0 65px rgba(176,132,51,.1),inset 0 1px rgba(255,255,255,.07)!important;
+  backdrop-filter:blur(22px);
+}
+main.ssa-landing-page .ssa-landing-hero .bg-[#fbfaf7]{
+  border-color:rgba(214,183,121,.28)!important;background:#151513!important;
+}
+main.ssa-landing-page .ssa-landing-hero .text-[#292a24]{color:#f4ead4!important}
+main.ssa-landing-page .ssa-landing-hero .text-[#9a7840],
+main.ssa-landing-page .ssa-landing-hero .text-[#8a6c38]{color:#d9bd83!important}
+main.ssa-landing-page #pathways{
+  position:relative;background:#0b0c0e;
+}
+main.ssa-landing-page #pathways h2,
+main.ssa-landing-page #approach h2,
+main.ssa-landing-page section h2{color:#f7f2e8!important}
+main.ssa-landing-page #pathways>div>div>a{
+  border-color:rgba(214,183,121,.2)!important;border-radius:18px;
+  background:linear-gradient(145deg,rgba(28,28,27,.86),rgba(17,18,19,.94))!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.045);
+}
+main.ssa-landing-page #pathways>div>div>a:hover{
+  border-color:rgba(214,183,121,.58)!important;
+  box-shadow:0 20px 54px rgba(0,0,0,.3),0 0 35px rgba(176,132,51,.07)!important;
+}
+main.ssa-landing-page #pathways>div>div>a h3{color:#f5f1e8!important}
+main.ssa-landing-page #pathways>div>div>a p:not(.ssa-eyebrow){color:rgba(242,238,228,.56)!important}
+main.ssa-landing-page #pathways>div>div>a>span:first-child{
+  border-color:rgba(214,183,121,.28)!important;background:rgba(214,183,121,.09)!important;color:#e0bd6e!important;
+}
+main.ssa-landing-page #approach{
+  border-color:rgba(214,183,121,.16)!important;background:linear-gradient(135deg,#111210,#171612 52%,#101114)!important;
+}
+main.ssa-landing-page #approach>div>div>div{border-color:rgba(255,255,255,.12)!important}
+main.ssa-landing-page #approach p:not(.ssa-eyebrow){color:rgba(242,238,228,.58)!important}
+main.ssa-landing-page .ssa-eyebrow{color:#d8b96f!important}
+main.ssa-landing-page section.border-y.bg-[#fbfaf7]{
+  border-color:rgba(214,183,121,.16)!important;background:#0d0e10!important;
+}
+main.ssa-landing-page section.border-y.bg-[#fbfaf7] p:not(.ssa-eyebrow){color:rgba(242,238,228,.62)!important}
+main.ssa-landing-page section .bg-[#191c17]{
+  position:relative;overflow:hidden;border:1px solid rgba(214,183,121,.38);border-radius:22px;
+  background:radial-gradient(ellipse at 85% 0%,rgba(214,183,121,.13),transparent 42%),linear-gradient(135deg,#1b1c18,#101114 65%,#17120e)!important;
+  box-shadow:0 24px 70px rgba(0,0,0,.3),inset 0 1px rgba(255,255,255,.06);
+}
+main.ssa-landing-page section .bg-[#191c17] h2{color:#fbf8f1!important}
+main.ssa-landing-page section .bg-[#191c17] a{
+  border-radius:12px;background:linear-gradient(110deg,#f3d36c,#d5a72d)!important;color:#1b160b!important;
+}
+main.ssa-landing-page footer{
+  border-color:rgba(214,183,121,.18)!important;background:#08090b!important;
+}
+main.ssa-landing-page footer p,
+main.ssa-landing-page footer a,
+main.ssa-landing-page footer span{color:rgba(239,232,215,.55)!important}
+main.ssa-landing-page footer a:hover{color:#e3c47d!important}
+main.ssa-landing-page footer .border-t{border-color:rgba(255,255,255,.1)!important}
+main.ssa-landing-page .text-[#171915],
+main.ssa-landing-page .text-[#35362f],
+main.ssa-landing-page .text-[#292a24],
+main.ssa-landing-page .text-[#5d5c55],
+main.ssa-landing-page .text-[#5f6058],
+main.ssa-landing-page .text-[#66665d],
+main.ssa-landing-page .text-[#696960],
+main.ssa-landing-page .text-[#737268],
+main.ssa-landing-page .text-[#77766d],
+main.ssa-landing-page .text-[#77756b],
+main.ssa-landing-page .text-[#89877e]{color:rgba(242,238,228,.62)!important}
+main.ssa-landing-page .text-[#9a7840],
+main.ssa-landing-page .text-[#8b6a36],
+main.ssa-landing-page .text-[#95743d],
+main.ssa-landing-page .text-[#a1834f],
+main.ssa-landing-page .text-[#9b7940]{color:#d8b96f!important}
+@media(max-width:767px){
+  main.ssa-landing-page .ssa-landing-hero__image{opacity:.12;mask-image:linear-gradient(to bottom,black,transparent 90%)}
+  main.ssa-landing-page .ssa-landing-hero .bg-[#171a16]{padding:23px!important}
+  main.ssa-landing-page #pathways>div>div>a{border-radius:16px}
+}
+@media(prefers-reduced-motion:reduce){
+  main.ssa-landing-page *,main.ssa-landing-page *:before,main.ssa-landing-page *:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
+}
