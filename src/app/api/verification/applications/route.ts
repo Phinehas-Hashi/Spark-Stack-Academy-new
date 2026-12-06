@@ -47,6 +47,7 @@ export async function POST(request:Request){
  try{subject=await resolveSubject(profile,role,String(body.institutionId??""),db);}catch(e){return NextResponse.json({error:e instanceof Error?e.message:"Invalid verification subject."},{status:403});}
  const check=await db.from("verification_records").select("status,expires_at,internally_assigned").match(subject.subjectType==="profile"?{subject_profile_id:subject.subjectProfileId}:{subject_institution_id:subject.subjectInstitutionId}).maybeSingle();
  if(check.error)return NextResponse.json({error:"Current verification status could not be checked."},{status:500});
+ if(check.data?.status==="suspended"||check.data?.status==="revoked")return NextResponse.json({error:"This verification record is suspended or revoked. Contact the Founder; a new application cannot override this decision."},{status:409});
  if(check.data?.status==="verified"&&(check.data.internally_assigned||(check.data.expires_at&&Date.parse(check.data.expires_at)>Date.now())))return NextResponse.json({error:"This account or institution already has active verification."},{status:409});
  const applicationId=randomUUID();
  const {error}=await db.from("verification_applications").insert({id:applicationId,applicant_profile_id:profile.id,subject_type:subject.subjectType,subject_profile_id:subject.subjectProfileId,subject_institution_id:subject.subjectInstitutionId,subject_role:role,status:"draft",applicant_statement:statement});
