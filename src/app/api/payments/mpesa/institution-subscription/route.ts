@@ -78,8 +78,8 @@ export async function POST(request: Request) {
       await db.rpc("replay_mpesa_callback_inbox", { p_checkout_request_id: result.CheckoutRequestID });
       return NextResponse.json({ status: "pending", checkoutRequestId: result.CheckoutRequestID, message: result.CustomerMessage || "Approve the M-Pesa prompt on your phone." });
     } catch (error) {
-      if (error instanceof Error && error.message === "PAYMENT_REFERENCE_SAVE_FAILED") {
-        return NextResponse.json({ error: "Safaricom accepted the request, but the checkout reference could not be saved. This attempt is held for reconciliation; do not start another payment." }, { status: 503 });
+      if (error instanceof Error && (error.message === "PAYMENT_REFERENCE_SAVE_FAILED" || error.message === "MPESA_SUBMISSION_UNKNOWN")) {
+        return NextResponse.json({ error: "Safaricom's response could not be confirmed or saved. This attempt is held for reconciliation; do not start another payment." }, { status: 503 });
       }
       await db.from("payment_transactions").update({ status: "failed", failure_code: "MPESA_REQUEST_FAILED", updated_at: new Date().toISOString() }).eq("id", payment.id);
       return NextResponse.json({ error: "M-Pesa could not start this institution payment." }, { status: 502 });
