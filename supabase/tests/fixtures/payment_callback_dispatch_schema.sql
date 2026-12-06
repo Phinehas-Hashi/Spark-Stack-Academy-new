@@ -110,11 +110,11 @@ create table public.test_settlement_calls (
 
 create or replace function private.post_payment_to_financial_ledger(
   uuid, text, text, numeric, numeric, numeric, uuid, uuid, uuid, jsonb
-) returns void language plpgsql as $
+) returns void language plpgsql as $stub$
 begin
   return;
 end;
-$;
+$stub$;
 
 create or replace function private.process_mpesa_stk_callback(
   text, integer, text, numeric, text, text, jsonb
