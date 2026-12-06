@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 export function SparkAuthBackdrop() {
   return (
@@ -10,7 +10,7 @@ export function SparkAuthBackdrop() {
       <div className="ssa-auth-orb ssa-auth-orb-two" />
       <svg className="ssa-auth-waves" viewBox="0 0 1440 900" preserveAspectRatio="none">
         <defs>
-          <linearGradient id="ssa-wave-gold" x1="0" x2="1" y1="0" y2="0">
+          <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="0">
             <stop offset="0" stopColor="#d6b779" stopOpacity="0" />
             <stop offset=".25" stopColor="#d6b779" stopOpacity=".38" />
             <stop offset=".55" stopColor="#f0d48f" stopOpacity=".72" />
@@ -26,7 +26,7 @@ export function SparkAuthBackdrop() {
               key={i}
               d={`M -80 ${y} C 180 ${y - lift}, 260 ${y + lift}, 500 ${y} S 820 ${y - lift * 1.2}, 1080 ${y} S 1320 ${y + lift}, 1520 ${y - 12}`}
               fill="none"
-              stroke="url(#ssa-wave-gold)"
+              stroke={`url(#${gradientId})`}
               strokeWidth={i % 3 === 0 ? "1.5" : "1"}
               className={`ssa-auth-wave ssa-auth-wave-${i % 3}`}
               style={{ animationDelay: `${i * -1.7}s` }}
