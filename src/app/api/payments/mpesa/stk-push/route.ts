@@ -125,6 +125,9 @@ export async function POST(request: Request) {
         message: "Payment request submitted to Safaricom. Check your phone for an M-Pesa prompt; delivery is not confirmed until Safaricom sends a callback.",
       });
     } catch (error) {
+      if (error instanceof Error && error.message === "PAYMENT_REFERENCE_SAVE_FAILED") {
+        return NextResponse.json({ error: "Safaricom accepted the request, but the checkout reference could not be saved. This attempt is held for reconciliation; do not start another payment." }, { status: 503 });
+      }
       await db.from("payment_transactions").update({
         status: "failed",
         failure_code: error instanceof Error ? error.message.slice(0, 120) : "MPESA_REQUEST_FAILED",
