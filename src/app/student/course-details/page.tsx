@@ -6,7 +6,7 @@ import { StudentPageHeader, StudentPanel } from "@/components/student/student-sh
 import { MpesaCheckout } from "@/components/student/mpesa-checkout";
 import { CourseReviewPanel } from "@/components/student/CourseReviewPanel";
 import { InstitutionMerchantCheckout } from "@/components/student/InstitutionMerchantCheckout";
-import { getProfileSparkVerification } from "@/lib/verification/read";
+import { getProfileSparkVerification, getInstitutionSparkVerification } from "@/lib/verification/read";
 import { SparkVerifiedBadge } from "@/components/verification/SparkVerifiedBadge";
 
 export default async function CourseDetailsPage({ searchParams }: { searchParams: Promise<{ courseId?: string; error?: string }> }) {
@@ -24,7 +24,10 @@ export default async function CourseDetailsPage({ searchParams }: { searchParams
     course.institution_id ? db.from("institutions").select("id,name,application_status").eq("id", course.institution_id).maybeSingle() : Promise.resolve({ data: null }),
     course.instructor_id ? db.from("profiles").select("id,full_name,avatar_url,role").eq("id", course.instructor_id).eq("role", "instructor").maybeSingle() : Promise.resolve({ data: null }),
   ]);
-  const instructorVerification = instructor ? await getProfileSparkVerification(instructor.id, "instructor") : null;
+  const [instructorVerification, institutionVerification] = await Promise.all([
+    instructor ? getProfileSparkVerification(instructor.id, "instructor") : Promise.resolve(null),
+    institution?.id ? getInstitutionSparkVerification(institution.id) : Promise.resolve(null),
+  ]);
   const { data: lessons } = await db.from("course_lessons").select("id,module_id,title,position,is_preview,content_type")
     .eq("course_id", courseId).order("position");
   const price = Number(course.price_kes);
@@ -36,7 +39,7 @@ export default async function CourseDetailsPage({ searchParams }: { searchParams
       <p className="text-[9px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Course instructor</p>
       <div className="mt-3 flex items-center gap-3">
         <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[#eee8dc] bg-[#f5f0e5] text-sm font-bold text-[#806638]">
-          {instructor.avatar_url ? <img src={instructor.avatar_url} alt="" className="h-full w-full object-cover" /> : (instructor.full_name || "I").split(/\\s+/).map((part: string) => part[0]).slice(0, 2).join("").toUpperCase()}
+          {instructor.avatar_url ? <span aria-hidden="true" className="h-full w-full bg-cover bg-center" style={{ backgroundImage: `url("${instructor.avatar_url}")` }} /> : (instructor.full_name || "I").split(/\\s+/).map((part: string) => part[0]).slice(0, 2).join("").toUpperCase()}
         </div>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-[#302e28]">{instructor.full_name || "Academy Instructor"}</p>
@@ -45,6 +48,11 @@ export default async function CourseDetailsPage({ searchParams }: { searchParams
         </div>
       </div>
       {instructorVerification && instructorVerification.plusExpiresAt && <p className="mt-3 text-[10px] text-[#8a744e]">Verified Plus member · enhanced instructor identity</p>}
+    </section>}
+    {institution && <section className="mb-5 rounded-xl border border-[#e9e4da] bg-white p-4 sm:p-5">
+      <p className="text-[9px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Providing institution</p>
+      <p className="mt-2 text-sm font-semibold text-[#302e28]">{institution.name}</p>
+      {institutionVerification && <div className="mt-2"><SparkVerifiedBadge verification={institutionVerification} size="md" showRole /></div>}
     </section>}
     <div className="grid gap-5 lg:grid-cols-[1fr_320px]">
       <StudentPanel title="Course curriculum">
