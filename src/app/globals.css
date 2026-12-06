@@ -133,3 +133,89 @@
 :where(button,a)[aria-disabled="true"] {
   cursor: not-allowed;
 }
+
+
+/* Premium Spark Stack authentication experience */
+.ssa-auth-page{position:relative;isolation:isolate;min-height:100svh;overflow:hidden;background:#090a0c;color:#f5f1e8;padding:clamp(18px,4vw,48px) 18px 22px}
+.ssa-auth-atmosphere{position:absolute;z-index:-1;inset:0;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 14% 18%,rgba(102,74,29,.2),transparent 36%),radial-gradient(ellipse at 88% 78%,rgba(63,39,91,.22),transparent 42%),linear-gradient(135deg,#090a0c 0%,#11100e 52%,#09090d 100%)}
+.ssa-auth-orb{position:absolute;border-radius:50%;filter:blur(1px);border:1px solid rgba(214,183,121,.13);box-shadow:0 0 80px rgba(214,183,121,.045),inset 0 0 60px rgba(214,183,121,.025)}
+.ssa-auth-orb-one{width:580px;height:580px;right:-190px;top:-260px}
+.ssa-auth-orb-two{width:480px;height:480px;left:-240px;bottom:-270px;border-color:rgba(156,119,198,.14)}
+.ssa-auth-waves{position:absolute;inset:0;width:100%;height:100%;opacity:.72}
+.ssa-auth-wave{animation:ssa-auth-wave-drift 24s ease-in-out infinite alternate;transform-origin:center}
+.ssa-auth-wave-1{animation-duration:31s}.ssa-auth-wave-2{animation-duration:27s}
+@keyframes ssa-auth-wave-drift{0%{transform:translate3d(-2.5%,8px,0) scaleY(.92);opacity:.38}50%{transform:translate3d(1%, -10px,0) scaleY(1.06);opacity:.8}100%{transform:translate3d(3%,5px,0) scaleY(.96);opacity:.48}}
+.ssa-auth-grain{position:absolute;inset:0;opacity:.11;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E")}
+.ssa-auth-wrap{position:relative;width:min(100%,760px);margin:0 auto}
+.ssa-auth-header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 auto 28px}
+.ssa-auth-brand{display:inline-flex;align-items:center;gap:11px;color:#f7f2e8;font-size:12px;font-weight:900;letter-spacing:.1em}
+.ssa-auth-brand b{color:#e0bd6e}
+.ssa-auth-brand-mark{display:grid;place-items:center;width:37px;height:37px;border:1px solid rgba(220,185,112,.7);border-radius:12px;color:#e7c77f;font-family:Georgia,serif;font-size:22px;box-shadow:0 0 22px rgba(214,183,121,.12),inset 0 0 12px rgba(214,183,121,.08)}
+.ssa-auth-header-link{color:#d9c28f;font-size:12px;font-weight:750}
+.ssa-auth-header-link:hover{color:#fff0c8}
+.ssa-auth-footer{margin-top:25px;text-align:center;color:rgba(235,222,192,.38);font-size:8px;font-weight:800;letter-spacing:.2em}
+.ssa-auth-card{position:relative;overflow:hidden;border:1px solid rgba(214,183,121,.42);border-radius:30px;background:linear-gradient(135deg,rgba(26,26,26,.88),rgba(18,18,20,.91) 52%,rgba(27,23,19,.9));box-shadow:0 28px 100px rgba(0,0,0,.55),0 0 65px rgba(176,132,51,.08),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.ssa-auth-card:before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;background:linear-gradient(120deg,rgba(214,183,121,.07),transparent 25%,transparent 72%,rgba(132,98,170,.06))}
+.ssa-auth-card-inner{position:relative;padding:clamp(23px,5vw,48px)}
+.ssa-auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;border:1px solid rgba(255,255,255,.1);border-radius:18px;background:rgba(255,255,255,.055)}
+.ssa-auth-tab{display:flex;align-items:center;justify-content:center;min-height:48px;border-radius:13px;color:rgba(255,255,255,.55);font-size:13px;font-weight:750;transition:all .22s ease}
+.ssa-auth-tab-active{color:#17130b;background:linear-gradient(110deg,#f2d36f,#d7a91e);box-shadow:0 5px 22px rgba(221,174,47,.22)}
+.ssa-auth-kicker{margin:28px 0 0;color:#d8b96f;font-size:9px;font-weight:900;letter-spacing:.22em;text-transform:uppercase}
+.ssa-auth-heading{margin:10px 0 0;color:#fbf8f1;font-size:clamp(29px,5vw,39px);font-weight:800;letter-spacing:-.045em;line-height:1.08}
+.ssa-auth-description{margin:11px 0 0;color:rgba(242,238,228,.57);font-size:14px;line-height:1.7}
+.ssa-auth-form label{color:rgba(248,244,235,.78)!important}
+.ssa-auth-form input:not([type=checkbox]),.ssa-auth-form select{border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.055)!important;color:#f7f2e8!important;border-radius:14px!important;box-shadow:inset 0 1px rgba(255,255,255,.025)}
+.ssa-auth-form input::placeholder{color:rgba(236,229,214,.32)!important}
+.ssa-auth-form input:focus,.ssa-auth-form select:focus{border-color:rgba(225,188,104,.8)!important;box-shadow:0 0 0 3px rgba(225,188,104,.11)!important}
+.ssa-auth-form select option{background:#1d1c19;color:#f7f2e8}
+.ssa-auth-form .ssa-button{min-height:56px;border:1px solid rgba(255,220,131,.65);border-radius:15px;background:linear-gradient(110deg,#f3d36c 0%,#e5b72c 52%,#c58d08 100%);color:#1b160b;font-size:15px;font-weight:850;box-shadow:0 10px 30px rgba(211,164,34,.2),inset 0 1px rgba(255,255,255,.45)}
+.ssa-auth-form .ssa-button:hover{filter:brightness(1.08);box-shadow:0 12px 36px rgba(211,164,34,.3)}
+.ssa-auth-provider{display:flex;align-items:center;justify-content:center;gap:11px;width:100%;min-height:54px;border:1px solid rgba(255,255,255,.13);border-radius:14px;background:rgba(255,255,255,.055);color:#f7f3eb;font-size:13px;font-weight:750;transition:border-color .2s,background .2s}
+.ssa-auth-provider:hover{border-color:rgba(221,187,112,.55);background:rgba(255,255,255,.085)}
+.ssa-auth-divider{display:flex;align-items:center;gap:12px;color:rgba(245,238,225,.38);font-size:11px}
+.ssa-auth-divider:before,.ssa-auth-divider:after{content:"";height:1px;flex:1;background:rgba(255,255,255,.11)}
+.ssa-auth-form a,.ssa-auth-inline-link{color:#e1bd69!important}
+.ssa-auth-transition{position:fixed;z-index:100000;isolation:isolate;inset:0;display:grid;place-items:center;overflow:hidden;background:#090a0c;color:#f7f2e8}
+.ssa-auth-transition-content{position:relative;z-index:1;width:min(90%,440px);padding:35px;text-align:center}
+.ssa-auth-transition-seal{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 23px;border:1px solid #d6b779;border-radius:23px;color:#edcf85;font-family:Georgia,serif;font-size:43px;box-shadow:0 0 36px rgba(214,183,121,.22),inset 0 0 22px rgba(214,183,121,.1);animation:ssa-auth-seal-pulse 2.1s ease-in-out infinite}
+.ssa-auth-transition-content h2{margin:12px 0 8px;font-size:clamp(25px,5vw,34px);font-weight:800;letter-spacing:-.04em}
+.ssa-auth-transition-content>p:not(.ssa-auth-kicker){color:rgba(245,239,226,.58);font-size:13px;line-height:1.7}
+.ssa-auth-transition-content .ssa-auth-kicker{margin:0}
+.ssa-auth-progress{height:3px;overflow:hidden;margin:28px auto 13px;border-radius:9px;background:rgba(255,255,255,.12)}
+.ssa-auth-progress span{display:block;width:42%;height:100%;border-radius:9px;background:linear-gradient(90deg,#b78b3f,#f3d57d,#b78b3f);box-shadow:0 0 14px rgba(231,190,96,.65);animation:ssa-auth-progress-run 1.5s ease-in-out infinite}
+.ssa-auth-transition-content small{color:rgba(235,222,192,.42);font-size:8px;font-weight:900;letter-spacing:.19em}
+@keyframes ssa-auth-seal-pulse{50%{box-shadow:0 0 55px rgba(214,183,121,.35),inset 0 0 25px rgba(214,183,121,.16);transform:translateY(-2px)}}
+@keyframes ssa-auth-progress-run{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+@media(max-width:640px){.ssa-auth-page{padding:18px 13px 18px}.ssa-auth-header{margin-bottom:22px}.ssa-auth-card{border-radius:25px}.ssa-auth-brand{font-size:10px}.ssa-auth-brand-mark{width:33px;height:33px}.ssa-auth-header-link{font-size:11px}.ssa-auth-waves{opacity:.55}}
+@media(prefers-reduced-motion:reduce){.ssa-auth-wave,.ssa-auth-transition-seal,.ssa-auth-progress span{animation:none!important}.ssa-auth-progress span{width:100%}}
+
+
+/* Registration uses the same dark glass visual language as sign-in. */
+.ssa-auth-signup{width:100%;max-width:980px;margin:0 auto}
+.ssa-auth-signup>.mx-auto>header{display:none}
+.ssa-auth-signup>.mx-auto>.grid{grid-template-columns:1fr!important;overflow:visible;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
+.ssa-auth-signup aside{display:none!important}
+.ssa-auth-signup section{position:relative;overflow:hidden;border:1px solid rgba(214,183,121,.42);border-radius:30px;background:linear-gradient(135deg,rgba(26,26,26,.9),rgba(18,18,20,.94) 52%,rgba(27,23,19,.92))!important;padding:clamp(22px,5vw,46px)!important;box-shadow:0 28px 100px rgba(0,0,0,.55),0 0 65px rgba(176,132,51,.08),inset 0 1px rgba(255,255,255,.07);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
+.ssa-auth-signup section:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(120deg,rgba(214,183,121,.06),transparent 28%,transparent 72%,rgba(132,98,170,.06))}
+.ssa-auth-signup section>*{position:relative}
+.ssa-auth-signup section h2{color:#fbf8f1!important;font-size:clamp(29px,5vw,39px);font-weight:800;letter-spacing:-.045em}
+.ssa-auth-signup section>p{color:rgba(242,238,228,.57)!important}
+.ssa-auth-signup section>p:first-child{color:#d8b96f!important}
+.ssa-auth-signup fieldset{border-color:rgba(255,255,255,.13)!important;background:rgba(255,255,255,.035)!important}
+.ssa-auth-signup legend,.ssa-auth-signup fieldset p{color:rgba(245,238,225,.55)!important}
+.ssa-auth-signup fieldset button{border-color:rgba(255,255,255,.13)!important;background:rgba(255,255,255,.045)!important}
+.ssa-auth-signup fieldset button[aria-pressed=true]{border-color:#d6b779!important;background:rgba(214,183,121,.12)!important;box-shadow:0 8px 26px rgba(174,137,70,.1)}
+.ssa-auth-signup fieldset button span{color:#f5f1e8}
+.ssa-auth-signup fieldset button span span:last-child{color:#e1bd69}
+.ssa-auth-signup .ssa-auth-form label{color:rgba(248,244,235,.78)!important}
+.ssa-auth-signup .ssa-auth-form input:not([type=checkbox]),.ssa-auth-signup .ssa-auth-form select{border:1px solid rgba(255,255,255,.12)!important;background:rgba(255,255,255,.055)!important;color:#f7f2e8!important;border-radius:14px!important}
+.ssa-auth-signup .ssa-auth-form input::placeholder{color:rgba(236,229,214,.32)!important}
+.ssa-auth-signup .ssa-auth-form input:focus,.ssa-auth-signup .ssa-auth-form select:focus{border-color:rgba(225,188,104,.8)!important;box-shadow:0 0 0 3px rgba(225,188,104,.11)!important}
+.ssa-auth-signup .ssa-auth-form select option{background:#1d1c19;color:#f7f2e8}
+.ssa-auth-signup .ssa-auth-form .ssa-button{min-height:56px;border:1px solid rgba(255,220,131,.65);border-radius:15px;background:linear-gradient(110deg,#f3d36c 0%,#e5b72c 52%,#c58d08 100%);color:#1b160b;font-size:15px;font-weight:850;box-shadow:0 10px 30px rgba(211,164,34,.2),inset 0 1px rgba(255,255,255,.45)}
+.ssa-auth-signup .ssa-auth-form .ssa-button:hover{filter:brightness(1.08)}
+.ssa-auth-signup section a{color:#e1bd69!important}
+.ssa-auth-signup section .bg-\[\#f8f7f4\],.ssa-auth-signup section .bg-\[\#fbf9f4\]{background:rgba(255,255,255,.045)!important}
+.ssa-auth-signup section .text-\[\#49463f\],.ssa-auth-signup section .text-\[\#69645c\],.ssa-auth-signup section .text-\[\#77736b\],.ssa-auth-signup section .text-\[\#8b867d\],.ssa-auth-signup section .text-\[\#817b70\],.ssa-auth-signup section .text-\[\#82796b\],.ssa-auth-signup section .text-\[\#766c5a\]{color:rgba(242,238,228,.58)!important}
+.ssa-auth-signup section input[type=checkbox]{accent-color:#d6b779}
+@media(max-width:640px){.ssa-auth-signup section{border-radius:25px!important}}

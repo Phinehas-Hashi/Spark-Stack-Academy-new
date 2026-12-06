@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, signInWithCustomToken, updateProfile } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
+import { SparkAuthShell, SparkAuthTransition } from "@/components/auth/SparkAuthShell";
 
 type AccountRole = "student" | "instructor";
 const countries = ["Kenya","Uganda","Tanzania","Rwanda","Burundi","South Sudan","Ethiopia","Somalia","Nigeria","Ghana","South Africa","United States","United Kingdom","Canada","India","Other"];
@@ -18,6 +19,7 @@ export default function SignupPage() {
   const [showPassword,setShowPassword]=useState(false); const [showConfirm,setShowConfirm]=useState(false);
   const [acceptedTerms,setAcceptedTerms]=useState(false); const [acceptedPrivacy,setAcceptedPrivacy]=useState(false);
   const [busy,setBusy]=useState(false); const [error,setError]=useState("");
+  const [transition,setTransition]=useState(false);
 
   const checks=useMemo(()=>[
     {label:"At least 8 characters",ok:password.length>=8},
@@ -76,6 +78,7 @@ export default function SignupPage() {
       const sessionResponse=await fetch("/api/auth/session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},body:JSON.stringify({idToken})});
       if(!sessionResponse.ok)throw new Error("Your account was created, but automatic sign-in failed. Please sign in.");
       const destination=result.role==="instructor"&&result.accountStatus==="pending"?"/instructor-pending":result.role==="instructor"?"/instructor":"/student";
+      setTransition(true);
       router.replace(destination); router.refresh();
     }catch(cause){
       const code=(cause as {code?:string})?.code;
@@ -94,7 +97,8 @@ export default function SignupPage() {
   }
 
   const field="mt-2 h-12 w-full rounded-xl border border-[#e5e0d5] bg-white px-4 text-sm text-[#222] outline-none transition focus:border-[#b8914d] focus:ring-2 focus:ring-[#c9a45c]/15";
-  return <main className="min-h-screen bg-[#f4f1eb] px-4 py-8 sm:px-6 lg:py-12">
+  return <SparkAuthShell mode="signup"><div className="ssa-auth-signup">
+    {transition&&<SparkAuthTransition step="workspace"/>}
     <div className="mx-auto max-w-6xl">
       <header className="mb-8 flex items-center justify-between">
         <Link href="/" className="text-sm font-black tracking-[.16em] text-[#171717]">SPARK STACK <span className="text-[#a77d35]">ACADEMY</span></Link>
@@ -110,7 +114,7 @@ export default function SignupPage() {
           <p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Academy registration</p>
           <h2 className="mt-3 text-3xl font-semibold tracking-tight text-[#191919]">Your Academy starts here</h2>
           <p className="mt-2 text-sm leading-6 text-[#77736b]">Choose whether you are here to learn or to teach. You can create the right account in a few steps.</p>
-          <form onSubmit={handleSignup} className="mt-7 space-y-5">
+          <form onSubmit={handleSignup} className="ssa-auth-form mt-7 space-y-5">
             <fieldset className="rounded-2xl border border-[#e9e2d5] bg-[#fbfaf7] p-4 sm:p-5"><legend className="px-1 text-xs font-extrabold uppercase tracking-[.16em] text-[#6c6251]">First, choose your path</legend><div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <button type="button" onClick={()=>setRole("student")} aria-pressed={role==="student"} className={`group rounded-2xl border-2 p-4 text-left transition-all duration-200 ${role==="student"?"border-[#b8914d] bg-[#fff9ec] shadow-[0_8px_24px_rgba(174,137,70,.12)]":"border-[#e8e3da] bg-white hover:border-[#c9a45c]"}`}><span className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl text-lg ${role==="student"?"bg-[#ead8ad] text-[#59431d]":"bg-[#f1eee8] text-[#777064]"}`} aria-hidden="true">◎</span><span className="flex items-center justify-between gap-2"><span className="text-base font-extrabold text-[#24211b]">I want to learn</span><span className={`text-xs font-bold ${role==="student"?"text-[#987638]":"text-transparent"}`}>SELECTED</span></span><span className="mt-1 block text-xs leading-5 text-[#817b70]">Join as a student, discover courses and build career-ready skills.</span></button>
               <button type="button" onClick={()=>setRole("instructor")} aria-pressed={role==="instructor"} className={`group rounded-2xl border-2 p-4 text-left transition-all duration-200 ${role==="instructor"?"border-[#b8914d] bg-[#fff9ec] shadow-[0_8px_24px_rgba(174,137,70,.12)]":"border-[#e8e3da] bg-white hover:border-[#c9a45c]"}`}><span className={`mb-3 flex h-10 w-10 items-center justify-center rounded-xl text-lg ${role==="instructor"?"bg-[#ead8ad] text-[#59431d]":"bg-[#f1eee8] text-[#777064]"}`} aria-hidden="true">✦</span><span className="flex items-center justify-between gap-2"><span className="text-base font-extrabold text-[#24211b]">I want to teach</span><span className={`text-xs font-bold ${role==="instructor"?"text-[#987638]":"text-transparent"}`}>SELECTED</span></span><span className="mt-1 block text-xs leading-5 text-[#817b70]">Register as an instructor, publish courses and teach learners.</span></button>
@@ -141,5 +145,5 @@ export default function SignupPage() {
         </section>
       </div>
     </div>
-  </main>;
+  </div></SparkAuthShell>;
 }
