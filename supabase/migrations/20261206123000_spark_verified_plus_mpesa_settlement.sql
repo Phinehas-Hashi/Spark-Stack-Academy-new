@@ -32,7 +32,7 @@ create or replace function private.process_mpesa_verified_plus_callback(
   p_payload jsonb
 ) returns jsonb
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, public, private
 as $verified_plus$
 declare
