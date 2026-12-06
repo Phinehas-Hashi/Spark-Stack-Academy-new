@@ -175,8 +175,8 @@
 .ssa-auth-divider{display:flex;align-items:center;gap:12px;color:rgba(245,238,225,.38);font-size:11px}
 .ssa-auth-divider:before,.ssa-auth-divider:after{content:"";height:1px;flex:1;background:rgba(255,255,255,.11)}
 .ssa-auth-form a,.ssa-auth-inline-link{color:#e1bd69!important}
-.ssa-auth-transition{position:fixed;z-index:100000;inset:0;display:grid;place-items:center;overflow:hidden;background:#090a0c;color:#f7f2e8}
-.ssa-auth-transition-content{position:relative;width:min(90%,440px);padding:35px;text-align:center}
+.ssa-auth-transition{position:fixed;z-index:100000;isolation:isolate;inset:0;display:grid;place-items:center;overflow:hidden;background:#090a0c;color:#f7f2e8}
+.ssa-auth-transition-content{position:relative;z-index:1;width:min(90%,440px);padding:35px;text-align:center}
 .ssa-auth-transition-seal{display:grid;place-items:center;width:76px;height:76px;margin:0 auto 23px;border:1px solid #d6b779;border-radius:23px;color:#edcf85;font-family:Georgia,serif;font-size:43px;box-shadow:0 0 36px rgba(214,183,121,.22),inset 0 0 22px rgba(214,183,121,.1);animation:ssa-auth-seal-pulse 2.1s ease-in-out infinite}
 .ssa-auth-transition-content h2{margin:12px 0 8px;font-size:clamp(25px,5vw,34px);font-weight:800;letter-spacing:-.04em}
 .ssa-auth-transition-content>p:not(.ssa-auth-kicker){color:rgba(245,239,226,.58);font-size:13px;line-height:1.7}
