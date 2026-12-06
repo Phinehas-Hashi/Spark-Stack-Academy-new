@@ -76,13 +76,16 @@ export function FounderVerificationCentre(){
  }
 
  async function openEvidence(item:Evidence){
+  const popup=window.open("about:blank","_blank");
+  if(!popup){setError("Allow pop-ups to open the secure evidence document.");return;}
+  popup.opener=null;
   setPreviewBusy(item.id);setError("");
   try{
    const response=await fetch("/api/founder/verification/evidence?evidenceId="+encodeURIComponent(item.id),{credentials:"same-origin",cache:"no-store"});
    const data=await response.json() as {url?:string;error?:string};
    if(!response.ok||!data.url)throw new Error(data.error||"Secure evidence access failed.");
-   window.open(data.url,"_blank","noopener,noreferrer");
-  }catch(e){setError(e instanceof Error?e.message:"The evidence document could not be opened.");}
+   popup.location.replace(data.url);
+  }catch(e){popup.close();setError(e instanceof Error?e.message:"The evidence document could not be opened.");}
   finally{setPreviewBusy(null);}
  }
 

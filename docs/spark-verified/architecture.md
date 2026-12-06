@@ -68,7 +68,6 @@ RLS is enabled on every new verification table. Direct access is revoked from `p
 
 ## Deferred
 
-- Founder Command Centre UI.
 - Role-specific application forms and portal-wide badge integration.
 - Annual renewal reminders and renewal workflow.
 - Founder/Admin internal badge assignment workflow.
