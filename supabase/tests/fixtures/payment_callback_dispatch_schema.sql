@@ -17,7 +17,9 @@ create table public.payment_transactions (
   order_type text not null,
   status text not null default 'pending',
   amount_kes numeric(12,2) not null default 0,
+  currency text not null default 'KES',
   payer_id uuid,
+  institution_id uuid,
   metadata jsonb not null default '{}'::jsonb,
   failure_code text,
   provider_payload jsonb,
@@ -28,7 +30,70 @@ create table public.payment_transactions (
   created_at timestamptz not null default now()
 );
 
-create table public.profiles (id uuid primary key);
+create table public.profiles (id uuid primary key, account_status text default 'active', role text default 'student');
+
+create table public.verification_plus_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  payment_transaction_id uuid not null unique,
+  status text not null,
+  subject_type text not null,
+  subject_profile_id uuid,
+  subject_institution_id uuid,
+  plan_key text not null,
+  amount_kes numeric(12,2) not null,
+  currency text not null default 'KES',
+  current_period_start timestamptz,
+  current_period_end timestamptz,
+  cancelled_at timestamptz,
+  updated_at timestamptz not null default now()
+);
+create table public.verification_plus_plans (
+  plan_key text primary key
+);
+create table public.verification_records (
+  id uuid primary key default gen_random_uuid(),
+  subject_profile_id uuid,
+  subject_institution_id uuid,
+  status text not null,
+  internally_assigned boolean not null default false,
+  expires_at timestamptz not null
+);
+create table public.institutions (
+  id uuid primary key,
+  created_by uuid,
+  billing_status text,
+  billing_cycle text,
+  next_billing_at timestamptz
+);
+create table public.institution_members (
+  institution_id uuid not null,
+  profile_id uuid not null,
+  member_role text not null,
+  status text not null
+);
+create table public.verification_entitlements (
+  id uuid primary key default gen_random_uuid(),
+  subject_type text not null,
+  subject_profile_id uuid,
+  subject_institution_id uuid,
+  benefit_code text not null,
+  source text not null,
+  status text not null,
+  starts_at timestamptz,
+  ends_at timestamptz
+);
+create table public.commercial_revenue_streams (
+  stream_key text primary key,
+  name text,
+  category text,
+  phase text,
+  description text,
+  status text,
+  enabled boolean,
+  requires_founder_approval boolean,
+  configuration jsonb
+);
+
 create table public.digital_products (
   id uuid primary key,
   title text not null,
