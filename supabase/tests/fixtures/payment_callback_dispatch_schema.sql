@@ -80,7 +80,8 @@ create table public.verification_entitlements (
   source text not null,
   status text not null,
   starts_at timestamptz,
-  ends_at timestamptz
+  ends_at timestamptz,
+  updated_at timestamptz not null default now()
 );
 create table public.commercial_revenue_streams (
   stream_key text primary key,
