@@ -1,0 +1,87 @@
+import { NextResponse } from "next/server";
+import { requireAcademyUser } from "@/lib/auth/require-user";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+
+export async function GET(request: Request) {
+  let actor;
+  try { actor = await requireAcademyUser(["founder"]); }
+  catch { return NextResponse.json({ error: "Founder authorization is required." }, { status: 403 }); }
+
+  const requestedStatus = new URL(request.url).searchParams.get("status") ?? "pending";
+  const allowed = ["pending","needs_information","approved","rejected","all"];
+  if (!allowed.includes(requestedStatus)) return NextResponse.json({ error: "Select a valid application status." }, { status: 400 });
+
+  const db = createSupabaseAdminClient();
+  let query = db.from("verification_applications")
+    .select("id,applicant_profile_id,subject_type,subject_profile_id,subject_institution_id,subject_role,status,applicant_statement,submitted_at,decided_at,updated_at")
+    .order("submitted_at", { ascending: false }).limit(100);
+  if (requestedStatus !== "all") query = query.eq("status", requestedStatus);
+  const { data: applications, error } = await query;
+  if (error) return NextResponse.json({ error: "Verification applications could not be loaded." }, { status: 500 });
+
+  const profileIds = [...new Set((applications ?? []).map((item) => item.applicant_profile_id))];
+  const institutionIds = [...new Set((applications ?? []).flatMap((item) => item.subject_institution_id ? [item.subject_institution_id] : []))];
+  const applicationIds = (applications ?? []).map((item) => item.id);
+  const [profiles, institutions, evidence] = await Promise.all([
+    profileIds.length ? db.from("profiles").select("id,full_name,email,role,account_status").in("id", profileIds) : Promise.resolve({ data: [], error: null }),
+    institutionIds.length ? db.from("institutions").select("id,name,legal_name,registration_number,application_status").in("id", institutionIds) : Promise.resolve({ data: [], error: null }),
+    applicationIds.length ? db.from("verification_evidence").select("id,application_id,document_type,original_filename,mime_type,size_bytes,upload_status,review_status,uploaded_at,created_at").in("application_id", applicationIds) : Promise.resolve({ data: [], error: null }),
+  ]);
+  if (profiles.error || institutions.error || evidence.error) return NextResponse.json({ error: "Verification application details could not be loaded." }, { status: 500 });
+
+  return NextResponse.json({
+    applications: (applications ?? []).map((application) => ({
+      ...application,
+      applicant: (profiles.data ?? []).find((item) => item.id === application.applicant_profile_id) ?? null,
+      institution: application.subject_institution_id
+        ? (institutions.data ?? []).find((item) => item.id === application.subject_institution_id) ?? null
+        : null,
+      evidence: (evidence.data ?? []).filter((item) => item.application_id === application.id),
+    })),
+    requestedStatus,
+    reviewerProfileId: actor.profile.id,
+  });
+}
+
+export async function POST(request: Request) {
+  let actor;
+  try { actor = await requireAcademyUser(["founder"]); }
+  catch { return NextResponse.json({ error: "Founder authorization is required." }, { status: 403 }); }
+
+  let body: { applicationId?: string; decision?: string; reason?: string };
+  try { body = await request.json(); }
+  catch { return NextResponse.json({ error: "Invalid review request." }, { status: 400 }); }
+
+  const applicationId = String(body.applicationId ?? "");
+  const decision = String(body.decision ?? "");
+  const reason = String(body.reason ?? "").trim();
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(applicationId)) {
+    return NextResponse.json({ error: "Select a valid verification application." }, { status: 400 });
+  }
+  if (!["approved","rejected","more_information_required"].includes(decision)) {
+    return NextResponse.json({ error: "Select a valid review decision." }, { status: 400 });
+  }
+  if (decision !== "approved" && (reason.length < 10 || reason.length > 1000)) {
+    return NextResponse.json({ error: "Provide a decision reason between 10 and 1,000 characters." }, { status: 400 });
+  }
+
+  const db = createSupabaseAdminClient();
+  const { data, error } = await db.rpc("review_spark_verification_application", {
+    p_application_id: applicationId,
+    p_actor_profile_id: actor.profile.id,
+    p_decision: decision,
+    p_reason: reason,
+  });
+  if (error) return NextResponse.json({ error: "The verification decision could not be saved." }, { status: 500 });
+
+  const result = data as { status?: string } | null;
+  if (result?.status === "forbidden") return NextResponse.json({ error: "Founder authorization is required." }, { status: 403 });
+  if (result?.status === "not_found") return NextResponse.json({ error: "The application no longer exists." }, { status: 404 });
+  if (result?.status === "not_reviewable") return NextResponse.json({ error: "This application has already been reviewed." }, { status: 409 });
+  if (result?.status === "evidence_incomplete") return NextResponse.json({ error: "The application contains evidence that has not passed upload validation." }, { status: 409 });
+  if (result?.status === "invalid_input") return NextResponse.json({ error: "The review details are invalid." }, { status: 400 });
+  if (!result?.status) return NextResponse.json({ error: "The verification decision was not confirmed." }, { status: 500 });
+  return NextResponse.json({ ok: true, applicationId, status: result.status });
+}

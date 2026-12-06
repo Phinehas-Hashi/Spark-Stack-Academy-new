@@ -1,0 +1,45 @@
+import { NextResponse } from "next/server";
+import { requireAcademyUser } from "@/lib/auth/require-user";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+
+export async function GET() {
+  let profile;
+  try { ({ profile } = await requireAcademyUser()); }
+  catch { return NextResponse.json({ error: "Sign in to view verification status." }, { status: 401 }); }
+
+  const db = createSupabaseAdminClient();
+  let profileVerification = null;
+  if (["founder","admin","instructor","student"].includes(profile.role)) {
+    const { data, error } = await db.from("verification_records")
+      .select("subject_role,status,level,internally_assigned,issued_at,expires_at")
+      .eq("subject_profile_id", profile.id).maybeSingle();
+    if (error) return NextResponse.json({ error: "Verification status could not be loaded." }, { status: 500 });
+    profileVerification = data;
+  }
+
+  let institutionVerifications: Array<Record<string, unknown>> = [];
+  if (["institution_owner","institution_staff"].includes(profile.role)) {
+    const { data: memberships, error: membershipError } = await db.from("institution_members")
+      .select("institution_id,member_role,status").eq("profile_id", profile.id).eq("status", "active");
+    if (membershipError) return NextResponse.json({ error: "Institution verification status could not be loaded." }, { status: 500 });
+    const ids = [...new Set((memberships ?? []).map((item) => item.institution_id))];
+    if (ids.length) {
+      const { data, error } = await db.from("verification_records")
+        .select("subject_institution_id,subject_role,status,level,issued_at,expires_at")
+        .in("subject_institution_id", ids);
+      if (error) return NextResponse.json({ error: "Institution verification status could not be loaded." }, { status: 500 });
+      institutionVerifications = (data ?? []).map((record) => ({
+        ...record,
+        membershipRole: memberships?.find((item) => item.institution_id === record.subject_institution_id)?.member_role ?? null,
+      }));
+    }
+  }
+
+  return NextResponse.json({
+    profileVerification,
+    institutionVerifications,
+    note: "Verification is informational and does not change Academy account permissions.",
+  });
+}
