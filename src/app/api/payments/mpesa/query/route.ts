@@ -40,6 +40,32 @@ export async function POST(request: Request) {
   if (!payment) {
     return NextResponse.json({ error: "Payment reference not found." }, { status: 404 });
   }
+
+  // A callback may have arrived before the provider CheckoutRequestID was
+  // saved. Replay any durably captured early callback before querying Daraja.
+  const { error: replayError } = await db.rpc("replay_mpesa_callback_inbox", {
+    p_checkout_request_id: checkoutRequestId,
+  });
+  if (replayError) {
+    console.error("M-Pesa callback inbox replay failed", {
+      checkoutRequestId,
+      code: replayError.code ?? null,
+    });
+  }
+
+  const { data: refreshedPayment, error: refreshError } = await db
+    .from("payment_transactions")
+    .select("id,status,provider_checkout_id")
+    .eq("provider", "mpesa")
+    .eq("provider_checkout_id", checkoutRequestId)
+    .eq("payer_id", profile.id)
+    .maybeSingle();
+  if (refreshError || !refreshedPayment) {
+    return NextResponse.json({ error: "Payment status could not be refreshed." }, { status: 503 });
+  }
+  if (refreshedPayment.status !== "pending" && refreshedPayment.status !== "initiated") {
+    return NextResponse.json({ status: refreshedPayment.status, final: true });
+  }
   if (payment.status !== "pending" && payment.status !== "initiated") {
     return NextResponse.json({ status: payment.status, final: true });
   }
