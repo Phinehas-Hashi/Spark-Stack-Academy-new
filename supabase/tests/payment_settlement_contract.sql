@@ -4,6 +4,7 @@
 do $$
 declare
   v_settlement text;
+  v_dispatch text;
   v_account_check text;
   v_order_check text;
 begin
@@ -46,6 +47,24 @@ begin
   );
   if position('0.30' in v_settlement)=0 then
     raise exception 'Course commission fallback is not the approved 30 percent';
+  end if;
+  if position('certificate_replacement' in v_settlement)=0
+     or position('assessment' in v_settlement)=0
+     or position('subscription' in v_settlement)=0 then
+    raise exception 'General settlement handler is missing a supported order type';
+  end if;
+
+  v_dispatch := pg_get_functiondef(
+    'private.dispatch_mpesa_stk_callback(text,integer,text,numeric,text,text,jsonb)'::regprocedure
+  );
+  if position('digital_product' in v_dispatch)=0
+     or position('verification_plus' in v_dispatch)=0 then
+    raise exception 'Unified dispatcher is missing a specialized settlement route';
+  end if;
+
+  if to_regclass('public.digital_products') is null
+     or to_regclass('public.digital_product_purchases') is null then
+    raise exception 'Digital product catalogue and purchase entitlements are missing';
   end if;
 
   if not exists (
