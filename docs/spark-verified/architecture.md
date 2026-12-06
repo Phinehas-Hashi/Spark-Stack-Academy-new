@@ -1,6 +1,6 @@
 # Spark Verified — Implementation Foundation
 
-Status: implementation foundation under review  
+Status: production database migration applied; feature remains disabled pending release testing  
 Product model: free annual Basic Verified + optional recurring Verified Plus subscription  
 Review authority: Founder only
 
@@ -26,7 +26,7 @@ Only an active institution owner can submit an institution application. Staff me
 
 ## Database
 
-Migration: `20261206090000_spark_verified_foundation.sql`.
+Applied migration: `20261206043610_spark_verified_foundation.sql`.
 
 - `verification_applications`: application subject, applicant, role, statement and workflow state.
 - `verification_evidence`: private object key, document metadata, upload validation and review state.
@@ -77,6 +77,6 @@ RLS is enabled on every new verification table. Direct access is revoked from `p
 
 ## Release controls
 
-The migration is committed for review only and has not been applied to Supabase. Before applying it, review schema constraints, function privileges and storage behavior; test upload validation, ownership checks and Founder decisions in a non-production environment; run Supabase security/performance advisors; and obtain explicit approval before any production schema or storage changes.
+The migration was applied to the production Supabase project on 2026-12-06 after CI passed. Post-application checks confirmed all five tables have RLS enabled, direct access is revoked from anon/authenticated, the evidence bucket is private, and the Founder review RPC is SECURITY INVOKER with execute granted only to service_role. The feature flag remains absent (fail-closed), so applicant workflows are not yet enabled. Complete browser/API role testing and approve the evidence retention policy before activating Spark Verified.
 
 No payment product, subscription price, account-role change or production data change is included.
