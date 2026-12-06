@@ -121,7 +121,7 @@ export async function POST(request: Request) {
       return NextResponse.json({
         status: "pending",
         checkoutRequestId: providerResponse.CheckoutRequestID,
-        message: providerResponse.CustomerMessage || "Check your phone and enter your M-Pesa PIN to approve the payment.",
+        message: "Payment request submitted to Safaricom. Check your phone for an M-Pesa prompt; delivery is not confirmed until Safaricom sends a callback.",
       });
     } catch (error) {
       await db.from("payment_transactions").update({
