@@ -15,7 +15,24 @@ create table public.payment_transactions (
   provider text not null,
   provider_checkout_id text not null,
   order_type text not null,
+  status text not null default 'pending',
+  amount_kes numeric(12,2) not null default 0,
+  payer_id uuid,
+  metadata jsonb not null default '{}'::jsonb,
+  failure_code text,
+  provider_payload jsonb,
+  provider_receipt text,
+  paid_at timestamptz,
+  revenue_stream_key text,
+  updated_at timestamptz not null default now(),
   created_at timestamptz not null default now()
+);
+
+create table public.profiles (id uuid primary key);
+create table public.digital_products (
+  id uuid primary key,
+  title text not null,
+  currency text not null default 'KES'
 );
 
 create table public.test_settlement_calls (
