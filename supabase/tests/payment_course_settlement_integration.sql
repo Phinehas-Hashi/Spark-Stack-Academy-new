@@ -1,5 +1,5 @@
 -- Executes the actual production course settlement handler against isolated synthetic rows.
-do $$
+do $test$
 declare
   v_result jsonb;
   v_payment_id uuid := '10000000-0000-4000-8000-000000000001';
@@ -261,4 +261,4 @@ begin
     raise exception 'Each posted payment must have exactly one payment-clearing debit';
   end if;
 end;
-$;
+$test$;
