@@ -17,7 +17,7 @@ create unique index if not exists verification_plus_one_pending_institution
 insert into public.commercial_revenue_streams(
   stream_key,name,category,phase,description,status,enabled,requires_founder_approval,configuration
 ) values(
-  'spark_verified_plus','Spark Verified Plus','b2c','core',
+  'spark_verified_plus','Spark Verified Plus','b2b2c','core',
   'Recurring monthly and annual Verified Plus subscriptions layered on active Basic Verified.',
   'proposed',false,true,'{"billing":"recurring","providers":["mpesa"]}'::jsonb
 ) on conflict(stream_key) do nothing;
