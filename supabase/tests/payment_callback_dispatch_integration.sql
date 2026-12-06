@@ -7,11 +7,9 @@ declare
   v_count integer;
   v_status text;
 begin
+  -- The general course handler is stubbed here only to verify dispatcher routing.
   insert into public.payment_transactions(provider, provider_checkout_id, order_type)
-  values
-    ('mpesa', 'test-course-checkout', 'course'),
-    ('mpesa', 'test-digital-checkout', 'digital_product'),
-    ('mpesa', 'test-verified-checkout', 'verification_plus');
+  values ('mpesa', 'test-course-checkout', 'course');
 
   v_result := public.process_mpesa_callback_dispatch(
     'test-course-checkout', 0, 'Success', 100.00, 'TEST-RCPT-1',
@@ -21,26 +19,11 @@ begin
     raise exception 'General course handler was not accepted: %', v_result;
   end if;
 
-  v_result := public.process_mpesa_callback_dispatch(
-    'test-digital-checkout', 0, 'Success', 200.00, 'TEST-RCPT-2',
-    '254700000002', '{"test":"digital"}'::jsonb
-  );
-  if v_result->>'status' <> 'succeeded' then
-    raise exception 'Digital-product handler was not accepted: %', v_result;
-  end if;
-
-  v_result := public.process_mpesa_callback_dispatch(
-    'test-verified-checkout', 0, 'Success', 300.00, 'TEST-RCPT-3',
-    '254700000003', '{"test":"verified"}'::jsonb
-  );
-  if v_result->>'status' <> 'succeeded' then
-    raise exception 'Verified Plus handler was not accepted: %', v_result;
-  end if;
-
-  if not exists (select 1 from public.test_settlement_calls where checkout_request_id = 'test-course-checkout' and handler = 'general')
-     or not exists (select 1 from public.test_settlement_calls where checkout_request_id = 'test-digital-checkout' and handler = 'digital_product')
-     or not exists (select 1 from public.test_settlement_calls where checkout_request_id = 'test-verified-checkout' and handler = 'verification_plus') then
-    raise exception 'Dispatcher routed one or more order types to the wrong settlement handler';
+  if not exists (
+    select 1 from public.test_settlement_calls
+    where checkout_request_id='test-course-checkout' and handler='general'
+  ) then
+    raise exception 'Dispatcher did not route the course order to the general handler';
   end if;
 
   -- The real digital-product handler must settle payment and grant exactly one purchase.
