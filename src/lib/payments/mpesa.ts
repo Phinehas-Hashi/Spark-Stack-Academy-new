@@ -63,6 +63,7 @@ export async function initiateMpesaStk(input: {
   phone: string;
   amountKes: number;
   accountReference: string;
+  transactionDesc?: string;
 }) {
   const cfg = config();
   const timestamp = nairobiTimestamp();
@@ -84,7 +85,7 @@ export async function initiateMpesaStk(input: {
       PhoneNumber: input.phone,
       CallBackURL: cfg.callbackUrl,
       AccountReference: input.accountReference.slice(0, 12),
-      TransactionDesc: "SSA Course",
+      TransactionDesc: (input.transactionDesc || "SSA Course").slice(0, 13),
     }),
   });
   const body = await response.json() as {
