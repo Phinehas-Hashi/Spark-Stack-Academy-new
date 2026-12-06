@@ -7,7 +7,7 @@ type Role="student"|"instructor"|"institution";
 type DocType="identity_document"|"institution_registration"|"teaching_credential"|"enrolment_evidence"|"authorisation_document"|"supporting_document";
 type Draft={type:DocType;file:File|null};
 type Evidence={original_filename:string;mime_type:string;size_bytes:number;upload_status:string};
-type App={id:string;status:string;applicant_statement:string;submitted_at:string|null;evidence:Evidence[]};
+type App={id:string;status:string;applicant_statement:string;submitted_at:string|null;evidence:Evidence[];latestReview?:{decision:string;reason:string;created_at:string}|null};
 type RecordRow={subject_institution_id?:string;subject_role:string;status:string;internally_assigned?:boolean;expires_at:string|null};
 const choices:Record<Role,{value:DocType;label:string}[]> = {
  student:[{value:"identity_document",label:"Identity document"},{value:"enrolment_evidence",label:"Enrolment evidence"},{value:"supporting_document",label:"Supporting document"}],
@@ -103,6 +103,7 @@ export function SparkVerificationApplication({role,institutionId,accountName}:{r
   </section>
   {latest&&<section className="rounded-xl border border-[#e9e5dc] bg-white p-5"><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-sm font-bold text-[#292820]">Latest application</h2><p className="mt-1 text-[10px] text-[#898377]">{latest.submitted_at?new Date(latest.submitted_at).toLocaleDateString("en-KE"):"Draft not yet submitted"}</p></div><span className="rounded-full bg-[#f5f1e8] px-3 py-1.5 text-[10px] font-bold text-[#786b52]">{pretty(latest.status)}</span></div>
    <p className="mt-3 text-[11px] text-[#898377]">{latest.status==="pending"?"The Founder is reviewing your documents.":latest.status==="needs_information"?"The Founder requested additional information.":latest.status==="draft"?"Finish uploading your evidence to submit the application.":latest.status==="approved"?"Your application was approved.":"Your application was not approved."}</p>
+   {latest.latestReview?.reason&&<div className="mt-3 rounded-lg border border-[#eee5d4] bg-[#fbf8f0] p-3"><p className="text-[9px] font-extrabold uppercase tracking-[.16em] text-[#8b713f]">Founder feedback · {pretty(latest.latestReview.decision)}</p><p className="mt-1 whitespace-pre-wrap text-[11px] leading-5 text-[#6f695e]">{latest.latestReview.reason}</p></div>}
   </section>}
   {!verified&&!pending&&<section className="rounded-xl border border-[#e9e5dc] bg-white p-5 sm:p-6">
    <p className="text-[9px] font-extrabold uppercase tracking-[.2em] text-[#9a7940]">Application</p>

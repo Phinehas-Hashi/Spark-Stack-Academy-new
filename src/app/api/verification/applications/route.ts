@@ -25,9 +25,15 @@ export async function GET(){
  const {data,error}=await db.from("verification_applications").select("id,subject_type,subject_role,status,applicant_statement,submitted_at,decided_at,updated_at").eq("applicant_profile_id",profile.id).order("updated_at",{ascending:false}).limit(20);
  if(error)return NextResponse.json({error:"Verification applications could not be loaded."},{status:500});
  const ids=(data??[]).map(x=>x.id);
- const ev=ids.length?await db.from("verification_evidence").select("id,application_id,document_type,original_filename,mime_type,size_bytes,upload_status,review_status,uploaded_at,created_at").in("application_id",ids):{data:[],error:null};
- if(ev.error)return NextResponse.json({error:"Evidence details could not be loaded."},{status:500});
- return NextResponse.json({applications:(data??[]).map(a=>({...a,evidence:(ev.data??[]).filter(e=>e.application_id===a.id)}))});
+ const [ev,reviews]=await Promise.all([
+  ids.length?db.from("verification_evidence").select("id,application_id,document_type,original_filename,mime_type,size_bytes,upload_status,review_status,uploaded_at,created_at").in("application_id",ids):Promise.resolve({data:[],error:null}),
+  ids.length?db.from("verification_reviews").select("id,application_id,decision,reason,created_at").in("application_id",ids).order("created_at",{ascending:false}):Promise.resolve({data:[],error:null}),
+ ]);
+ if(ev.error||reviews.error)return NextResponse.json({error:"Application details could not be loaded."},{status:500});
+ return NextResponse.json({applications:(data??[]).map(a=>({...a,
+  evidence:(ev.data??[]).filter(e=>e.application_id===a.id),
+  latestReview:(reviews.data??[]).find(r=>r.application_id===a.id)??null,
+ }))});
 }
 export async function POST(request:Request){
  let profile;try{({profile}=await requireAcademyUser());}catch{return NextResponse.json({error:"Sign in to submit a verification application."},{status:401});}
