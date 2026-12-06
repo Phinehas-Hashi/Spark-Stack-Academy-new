@@ -48,6 +48,7 @@ export function SparkVerificationApplication({role,institutionId,accountName}:{r
 
  const active=apps.find(x=>["draft","pending","needs_information"].includes(x.status))??null;
  const verified=!!verification&&verification.status==="verified"&&!!verification.basicExpiresAt&&Date.parse(verification.basicExpiresAt)>Date.now();
+ const renewalWindow=verified&&!!verification?.basicExpiresAt&&Date.parse(verification.basicExpiresAt)<=Date.now()+30*24*60*60*1000;
  const updateDraft=(index:number,patch:Partial<Draft>)=>setDrafts(old=>old.map((item,i)=>i===index?{...item,...patch}:item));
 
  async function submit(event:FormEvent<HTMLFormElement>){
@@ -107,10 +108,10 @@ export function SparkVerificationApplication({role,institutionId,accountName}:{r
    <p className="mt-3 text-[11px] text-[#898377]">{latest.status==="pending"?"The Founder is reviewing your documents.":latest.status==="needs_information"?"The Founder requested additional information.":latest.status==="draft"?"Finish uploading your evidence to submit the application.":latest.status==="approved"?"Your application was approved.":"Your application was not approved."}</p>
    {latest.latestReview?.reason&&<div className="mt-3 rounded-lg border border-[#eee5d4] bg-[#fbf8f0] p-3"><p className="text-[9px] font-extrabold uppercase tracking-[.16em] text-[#8b713f]">Founder feedback · {pretty(latest.latestReview.decision)}</p><p className="mt-1 whitespace-pre-wrap text-[11px] leading-5 text-[#6f695e]">{latest.latestReview.reason}</p></div>}
   </section>}
-  {!verified&&!pending&&<section className="rounded-xl border border-[#e9e5dc] bg-white p-5 sm:p-6">
+  {(!verified||renewalWindow)&&!pending&&<section className="rounded-xl border border-[#e9e5dc] bg-white p-5 sm:p-6">
    <p className="text-[9px] font-extrabold uppercase tracking-[.2em] text-[#9a7940]">Application</p>
-   <h2 className="mt-2 text-lg font-bold text-[#292820]">{active?.status==="needs_information"?"Complete your application":"Apply for Basic Verified"}</h2>
-   <p className="mt-1 text-xs text-[#898377]">Upload up to three PDF, JPEG or PNG files. Each file must be 4 MB or smaller.</p>
+   <h2 className="mt-2 text-lg font-bold text-[#292820]">{active?.status==="needs_information"?"Complete your application":renewalWindow||verification?.status==="expired"?"Renew Basic Verified":"Apply for Basic Verified"}</h2>
+   <p className="mt-1 text-xs text-[#898377]">{renewalWindow||verification?.status==="expired"?"Submit updated evidence to renew your 12-month Basic Verified period. Renewal opens 30 days before expiry.":"Upload up to three PDF, JPEG or PNG files. Each file must be 4 MB or smaller."}</p>
    <form onSubmit={submit} className="mt-5 space-y-5">
     <label className="block text-xs font-bold text-[#39362f]">Application statement<textarea value={statement} onChange={e=>setStatement(e.target.value)} rows={3} maxLength={2000} placeholder="Briefly explain the identity or credentials submitted for review." className="mt-2 w-full rounded-lg border border-[#e4ded2] px-3 py-2.5 text-xs outline-none focus:border-[#b18c4e]"/></label>
     <div><div className="flex items-center justify-between"><p className="text-xs font-bold text-[#39362f]">Supporting documents</p><span className="text-[10px] text-[#989185]">{drafts.length}/3</span></div>
