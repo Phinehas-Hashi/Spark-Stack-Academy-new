@@ -30,6 +30,7 @@ export async function GET() {
   return NextResponse.json({
     records: (records ?? []).map(record => ({
       ...record,
+      status: record.status === "verified" && record.expires_at && Date.parse(record.expires_at) <= Date.now() ? "expired" : record.status,
       profile: profiles.data?.find(p => p.id === record.subject_profile_id) ?? null,
       grantedBy: profiles.data?.find(p => p.id === record.founder_granted_by) ?? null,
       institution: institutions.data?.find(i => i.id === record.subject_institution_id) ?? null,
