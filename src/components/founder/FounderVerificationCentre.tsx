@@ -94,7 +94,7 @@ export function FounderVerificationCentre(){
    <div className="pointer-events-none absolute -right-12 -top-20 h-64 w-64 rounded-full border border-[#d9bc7b]/15"/>
    <p className="text-[10px] font-extrabold uppercase tracking-[.24em] text-[#dfc17e]">Identity & credibility programme</p>
    <div className="mt-3 flex flex-col justify-between gap-4 md:flex-row md:items-end">
-    <div><h1 className="text-3xl font-semibold tracking-tight">Spark Verified</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-white/55">Review evidence, issue annual Basic Verified status and maintain the Academy's verification record. Approval authority is reserved for the Founder.</p></div>
+    <div><h1 className="text-3xl font-semibold tracking-tight">Spark Verified</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-white/55">Review evidence, issue annual Basic Verified status and maintain the Academy&apos;s verification record. Approval authority is reserved for the Founder.</p></div>
     <span className="rounded-full border border-[#d9bc7b]/25 bg-[#d9bc7b]/10 px-3 py-2 text-[10px] font-bold uppercase tracking-[.12em] text-[#e7d3a5]">Founder review authority</span>
    </div>
   </section>
