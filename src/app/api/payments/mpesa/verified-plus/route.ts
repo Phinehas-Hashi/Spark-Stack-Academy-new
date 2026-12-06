@@ -89,7 +89,7 @@ export async function POST(request: Request) {
     revenue_stream_key: "spark_verified_plus", idempotency_key: idempotencyKey, status: "initiated",
     metadata: { phone_number: phone, plan_key: planKey, subject_type: subjectType,
       subject_profile_id: subjectType === "profile" ? profile.id : null,
-      subject_institution_id: institutionId, plan_amount_kes: amountKes },
+      subject_institution_id: institutionId, plan_amount_kes: amountKes, billing_interval: plan.billing_interval },
   }).select("id").single();
   if (paymentError || !payment) return NextResponse.json({ error: "Could not create the payment attempt." }, { status: 409 });
 
