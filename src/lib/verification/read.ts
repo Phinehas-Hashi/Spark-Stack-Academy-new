@@ -1,8 +1,10 @@
 import "server-only";
 import {createSupabaseAdminClient} from "@/lib/supabase/server";
 import {isSparkVerifiedActive,type SparkVerifiedRole,type VerificationPublicState} from "@/lib/verification/types";
+import {isSparkVerifiedEnabled} from "@/lib/verification/feature-flag";
 
 export async function getProfileSparkVerification(profileId:string,role:string):Promise<VerificationPublicState|null>{
+ if(!isSparkVerifiedEnabled())return null;
  if(!["founder","admin","instructor","student"].includes(role))return null;
  try{
   const db=createSupabaseAdminClient();
@@ -26,6 +28,7 @@ export async function getProfileSparkVerification(profileId:string,role:string):
 }
 
 export async function getInstitutionSparkVerification(institutionId:string):Promise<VerificationPublicState|null>{
+ if(!isSparkVerifiedEnabled())return null;
  try{
   const db=createSupabaseAdminClient();
   const [{data,error},{data:plus,error:plusError}]=await Promise.all([
