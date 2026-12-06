@@ -33,13 +33,13 @@ export async function GET(request: Request) {
       ...(profiles.data ?? []).map(profile => ({
         subjectType: "profile", id: profile.id, label: profile.full_name || profile.email,
         detail: profile.email, role: profile.role,
-        verification: profileRecords.data?.find(r => r.subject_profile_id === profile.id) ?? null,
+        verification: (() => { const record = profileRecords.data?.find(r => r.subject_profile_id === profile.id) ?? null; return record ? { ...record, status: record.status === "verified" && record.expires_at && Date.parse(record.expires_at) <= Date.now() ? "expired" : record.status } : null; })(),
       })),
       ...(institutions.data ?? []).map(institution => ({
         subjectType: "institution", id: institution.id, label: institution.name,
         detail: institution.legal_name || institution.registration_number || "Institution",
         role: "institution",
-        verification: institutionRecords.data?.find(r => r.subject_institution_id === institution.id) ?? null,
+        verification: (() => { const record = institutionRecords.data?.find(r => r.subject_institution_id === institution.id) ?? null; return record ? { ...record, status: record.status === "verified" && record.expires_at && Date.parse(record.expires_at) <= Date.now() ? "expired" : record.status } : null; })(),
       })),
     ],
   });
