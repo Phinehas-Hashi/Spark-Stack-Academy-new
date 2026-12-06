@@ -78,6 +78,8 @@ begin
 
   -- Real Verified Plus handler activates a pending subscription and entitlement only for an active Basic Verified profile.
   insert into public.verification_plus_plans(plan_key) values('verified_plus_monthly');
+  insert into public.profiles(id,account_status,role)
+  values('60000000-0000-4000-8000-000000000002','active','student');
   insert into public.verification_records(subject_profile_id,status,internally_assigned,expires_at)
   values('60000000-0000-4000-8000-000000000002','verified',false,now()+interval '30 days');
   insert into public.payment_transactions(
