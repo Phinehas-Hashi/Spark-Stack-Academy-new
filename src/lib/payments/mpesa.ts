@@ -165,31 +165,38 @@ export async function initiateMpesaStk(input: {
   const password = Buffer.from(cfg.shortcode + cfg.passkey + timestamp).toString("base64");
   const accessToken = await getAccessToken(cfg);
 
-  const response = await fetch(cfg.baseUrl + "/mpesa/stkpush/v1/processrequest", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + accessToken,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    cache: "no-store",
-    signal: AbortSignal.timeout(25000),
-    body: JSON.stringify({
-      BusinessShortCode: cfg.shortcode,
-      Password: password,
-      Timestamp: timestamp,
-      TransactionType: cfg.transactionType,
-      Amount: input.amountKes,
-      PartyA: phone,
-      PartyB: cfg.shortcode,
-      PhoneNumber: phone,
-      CallBackURL: cfg.callbackUrl,
-      AccountReference: input.accountReference.trim().slice(0, 12),
-      TransactionDesc: (input.transactionDesc || "SSA Course").trim().slice(0, 13),
-    }),
-  });
-
-  const body = await readJson<StkPushBody>(response);
+  let response: Response;
+  let body: StkPushBody;
+  try {
+    response = await fetch(cfg.baseUrl + "/mpesa/stkpush/v1/processrequest", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + accessToken,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(25000),
+      body: JSON.stringify({
+        BusinessShortCode: cfg.shortcode,
+        Password: password,
+        Timestamp: timestamp,
+        TransactionType: cfg.transactionType,
+        Amount: input.amountKes,
+        PartyA: phone,
+        PartyB: cfg.shortcode,
+        PhoneNumber: phone,
+        CallBackURL: cfg.callbackUrl,
+        AccountReference: input.accountReference.trim().slice(0, 12),
+        TransactionDesc: (input.transactionDesc || "SSA Course").trim().slice(0, 13),
+      }),
+    });
+    body = await readJson<StkPushBody>(response);
+  } catch {
+    // A timeout, network interruption, or malformed provider response does
+    // not prove the STK request was rejected. Callers must hold the attempt.
+    throw new Error("MPESA_SUBMISSION_UNKNOWN");
+  }
   if (!response.ok || body.ResponseCode !== "0" || !body.CheckoutRequestID) {
     console.error("M-Pesa STK request rejected", {
       environment: cfg.environment,
