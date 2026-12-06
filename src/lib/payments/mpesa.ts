@@ -166,7 +166,7 @@ export async function initiateMpesaStk(input: {
   const accessToken = await getAccessToken(cfg);
 
   let response: Response;
-  let body: StkPushBody;
+  let body: MpesaStkPushResponse;
   try {
     response = await fetch(cfg.baseUrl + "/mpesa/stkpush/v1/processrequest", {
       method: "POST",
@@ -191,7 +191,7 @@ export async function initiateMpesaStk(input: {
         TransactionDesc: (input.transactionDesc || "SSA Course").trim().slice(0, 13),
       }),
     });
-    body = await readJson<StkPushBody>(response);
+    body = await readJson<MpesaStkPushResponse>(response);
   } catch {
     // A timeout, network interruption, or malformed provider response does
     // not prove the STK request was rejected. Callers must hold the attempt.
