@@ -6,7 +6,7 @@ import { requireInstitutionPermission } from "@/lib/institution/permissions";
 export const runtime = "nodejs";
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 type ImportRow = { email?: string };
-type Result = { email: string; status: "linked" | "already_member" | "not_found" | "not_student" | "inactive" | "error"; message: string };
+type Result = { email: string; status: "linked" | "already_member" | "membership_exists" | "not_found" | "not_student" | "inactive" | "error"; message: string };
 
 export async function POST(request: Request) {
   try {
@@ -59,8 +59,9 @@ export async function POST(request: Request) {
         results.push({ email, status: "inactive", message: "Academy account is inactive" });
       } else if (account.role !== "student") {
         results.push({ email, status: "not_student", message: "Account is not a student" });
-      } else if (existingByProfile.get(account.id) === "active") {
-        results.push({ email, status: "already_member", message: "Already linked" });
+      } else if (existingByProfile.has(account.id)) {
+        const membershipStatus = existingByProfile.get(account.id);
+        results.push({ email, status: membershipStatus === "active" ? "already_member" : "membership_exists", message: membershipStatus === "active" ? "Already linked" : `Existing membership is ${membershipStatus}; owner review required` });
       } else {
         toLink.push({ institution_id: institutionId, profile_id: account.id, member_role: "student", status: "active" });
       }

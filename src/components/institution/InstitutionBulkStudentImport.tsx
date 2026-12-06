@@ -4,7 +4,7 @@ import { useMemo, useState, type ChangeEvent } from "react";
 import { useRouter } from "next/navigation";
 
 type PreviewRow = { email: string; line: number; issue?: string };
-type ImportResult = { email: string; status: "linked" | "already_member" | "not_found" | "not_student" | "inactive" | "invalid" | "error"; message: string };
+type ImportResult = { email: string; status: "linked" | "already_member" | "membership_exists" | "not_found" | "not_student" | "inactive" | "invalid" | "error"; message: string };
 
 function parseCsv(source: string): string[][] {
   const rows: string[][] = [];
