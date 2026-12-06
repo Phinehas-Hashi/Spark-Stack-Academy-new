@@ -99,11 +99,9 @@ begin
   end if;
 
   select * into v_plan from public.verification_plus_plans where plan_key=v_plan_key;
-  if not found or v_plan.enabled is not true or round(v_plan.amount_kes,2)<>round(v_payment.amount_kes,2) then
-    return jsonb_build_object('status','rejected','reason','verified_plus_plan_changed');
-  end if;
-  if v_plan.billing_interval='month' then v_period:=interval '1 month';
-  elsif v_plan.billing_interval='year' then v_period:=interval '1 year';
+  if not found then return jsonb_build_object('status','rejected','reason','verified_plus_plan_missing'); end if;
+  if v_payment.metadata->>'billing_interval'='month' then v_period:=interval '1 month';
+  elsif v_payment.metadata->>'billing_interval'='year' then v_period:=interval '1 year';
   else return jsonb_build_object('status','rejected','reason','invalid_billing_interval');
   end if;
 
