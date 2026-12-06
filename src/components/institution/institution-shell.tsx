@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { AcademyNotificationBell } from "@/components/notifications/AcademySignals";
 import { PortalLogoutButton } from "@/components/auth/PortalLogoutButton";
+import { SparkVerifiedBadge } from "@/components/verification/SparkVerifiedBadge";
+import type { VerificationPublicState } from "@/lib/verification/types";
 
 type NavItem = [string, string, LucideIcon];
 const groups: { label: string; items: NavItem[] }[] = [
@@ -49,11 +51,12 @@ type Props = {
   currentView: string;
   visibleKeys: string[];
   canSwitch: boolean;
+  verification?: VerificationPublicState | null;
 };
 
 export function InstitutionShell({
   children, institutionId, institutionName, userName, userEmail,
-  activeRole, currentView, visibleKeys, canSwitch,
+  activeRole, currentView, visibleKeys, canSwitch, verification,
 }: Props) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pageTitle = titles[currentView] ?? "Institution workspace";
@@ -136,7 +139,7 @@ export function InstitutionShell({
           <div className="min-w-0 flex-1">
             <p className="hidden text-[9px] font-extrabold uppercase tracking-[.22em] text-[#a08043] sm:block">Spark Stack Academy / Institution</p>
             <h1 className="truncate text-[15px] font-bold tracking-tight text-[#24231e] sm:mt-1 sm:text-[17px]">{pageTitle}</h1>
-            <p className="hidden truncate text-[9px] text-[#918b80] md:block">{institutionName}</p>
+            <div className="hidden items-center gap-2 md:flex"><p className="truncate text-[9px] text-[#918b80]">{institutionName}</p>{verification&&<SparkVerifiedBadge verification={verification} size="sm"/>}</div>
           </div>
           {canSwitch && <Link href="/institution" className="hidden rounded-lg border border-[#e7e2d8] bg-white px-3 py-2 text-[10px] font-bold text-[#74603b] transition hover:border-[#d7b66f] sm:inline-flex">Switch workspace</Link>}
           <AcademyNotificationBell/>

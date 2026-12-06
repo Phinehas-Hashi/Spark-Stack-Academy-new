@@ -15,6 +15,7 @@ import { InstitutionCsvExport } from "@/components/institution/InstitutionCsvExp
 import { InstitutionAnnouncements } from "@/components/institution/InstitutionAnnouncements";
 import { InstitutionMemberDirectory } from "@/components/institution/InstitutionMemberDirectory";
 import { SparkVerificationApplication } from "@/components/verification/SparkVerificationApplication";
+import { getInstitutionSparkVerification } from "@/lib/verification/read";
 
 const navigation = [
   ["overview", "Overview", "◫"], ["organisation", "Organisation", "▦"],
@@ -155,7 +156,9 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
     section = <><SectionTitle eyebrow="Workspace controls" title="Institution settings" description="Manage your personal notification preferences, appearance and time zone. Institution access remains role-scoped."/><AccountPreferences portal="Institution portal"/><div className="rounded-2xl border border-[#e9e4da] bg-white p-6"><p className="font-semibold text-[#34352e]">Access is role-scoped</p><p className="mt-2 text-sm leading-6 text-[#77766f]">Institution owners and authorised staff can manage only the institution to which their active membership belongs. Academy-wide pricing, fee configuration and approval decisions remain under Founder control.</p><p className="mt-4 text-xs text-[#8c877d]">Signed in as {profile.email} · {membership?.member_role ?? "owner"}</p></div></>;
   }
 
+  const sparkVerification = await getInstitutionSparkVerification(institutionId);
   return <InstitutionShell
+    verification={sparkVerification}
     institutionId={institutionId}
     institutionName={institution.name}
     userName={profile.full_name || "Institution user"}
