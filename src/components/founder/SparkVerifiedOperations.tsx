@@ -20,7 +20,7 @@ type Plan = {
 };
 type PlusSubscriptionRow = {
   id: string; subject_type: "profile" | "institution"; plan_key: string; status: string;
-  amount_kes: number; current_period_end: string | null; created_at: string;
+  amount_kes: number; benefits_snapshot: string[]; current_period_end: string | null; created_at: string;
   profile: { full_name: string | null; email: string; role: string } | null;
   institution: { name: string; legal_name: string | null } | null;
   payment: { status: string; provider_receipt: string | null; paid_at: string | null } | null;
