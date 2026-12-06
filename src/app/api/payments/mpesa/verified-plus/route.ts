@@ -111,6 +111,7 @@ export async function POST(request: Request) {
       updated_at: new Date().toISOString(),
     }).eq("id", payment.id);
     if (updateError) throw new Error("PAYMENT_REFERENCE_SAVE_FAILED");
+      await db.rpc("replay_mpesa_callback_inbox", { p_checkout_request_id: response.CheckoutRequestID });
     return NextResponse.json({
       status: "pending", checkoutRequestId: response.CheckoutRequestID,
       message: response.CustomerMessage || "Check your phone and enter your M-Pesa PIN to approve Verified Plus.",
