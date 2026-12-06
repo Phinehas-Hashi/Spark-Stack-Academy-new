@@ -143,7 +143,7 @@ on conflict (id) do update set public=false,file_size_limit=excluded.file_size_l
 create or replace function public.review_spark_verification_application(
   p_application_id uuid,p_actor_profile_id uuid,p_decision text,p_reason text default ''
 )
-returns jsonb language plpgsql set search_path = '' as $
+returns jsonb language plpgsql set search_path = '' as $spark_verified$
 declare
   v_application public.verification_applications%rowtype;
   v_actor_role text;
@@ -244,6 +244,6 @@ begin
       pg_catalog.jsonb_build_object('subject_type',v_application.subject_type,'subject_role',v_application.subject_role,'reason',pg_catalog.btrim(coalesce(p_reason,''))));
   return pg_catalog.jsonb_build_object('status',v_new_status,'application_id',v_application.id);
 end;
-$$;
+$spark_verified$;
 revoke all on function public.review_spark_verification_application(uuid,uuid,text,text) from public,anon,authenticated;
 grant execute on function public.review_spark_verification_application(uuid,uuid,text,text) to service_role;
