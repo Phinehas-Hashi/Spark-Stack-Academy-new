@@ -60,6 +60,14 @@ export async function POST(request: Request) {
       if (prior.provider_checkout_id) return NextResponse.json({ status: prior.status, checkoutRequestId: prior.provider_checkout_id, reused: true });
       return NextResponse.json({ error: "This checkout key has already been used." }, { status: 409 });
     }
+    const { data: openAttempts, error: openError } = await db.from("payment_transactions").select("id,status,provider_checkout_id")
+      .eq("payer_id", profile.id).eq("order_type", "subscription").contains("metadata", { invoice_id: invoice.id })
+      .in("status", ["initiated", "pending"]).order("created_at", { ascending: false }).limit(2);
+    if (openError) return NextResponse.json({ error: "An earlier invoice payment could not be checked. Do not start another payment." }, { status: 503 });
+    if (openAttempts?.length) {
+      if (openAttempts.length === 1 && openAttempts[0].provider_checkout_id) return NextResponse.json({ status: openAttempts[0].status, checkoutRequestId: openAttempts[0].provider_checkout_id, reused: true });
+      return NextResponse.json({ error: "An institution invoice payment is already unresolved. Reconcile it before trying again." }, { status: 409 });
+    }
     const { data: payment, error: paymentError } = await db.from("payment_transactions").insert({
       payer_id: profile.id, institution_id: invoice.institution_id, provider: "mpesa",
       amount_kes: amount, amount_original: amount, currency: "KES", exchange_rate_kes: 1,
