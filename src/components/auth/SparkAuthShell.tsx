@@ -49,9 +49,7 @@ export function SparkAuthShell({ children, mode = "login", showHeaderLink = true
             <span className="ssa-auth-brand-mark">S</span>
             <span>SPARK STACK <b>ACADEMY</b></span>
           </Link>
-          <Link href={mode === "login" ? "/signup" : "/login"} className="ssa-auth-header-link">
-            {mode === "login" ? "Create an account" : "Already a member? Sign in"} <span aria-hidden="true">↗</span>
-          </Link>
+          {showHeaderLink && (\n            <Link href={mode === "login" ? "/signup" : "/login"} className="ssa-auth-header-link">\n              {mode === "login" ? "Create an account" : "Already a member? Sign in"} <span aria-hidden="true">↗</span>\n            </Link>\n          )}
         </header>
         {children}
         <footer className="ssa-auth-footer">LEARN. CONNECT. BUILD. WORK. PAY. LAUNCH.</footer>
