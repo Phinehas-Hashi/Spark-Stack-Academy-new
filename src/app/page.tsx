@@ -1,4 +1,5 @@
 import Link from "next/link";
+import "./landing-premium.css";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { ArrowRight, BookOpen, Building2, GraduationCap, ShieldCheck, Users2, Award, Globe2, MoveUpRight } from "lucide-react";
 
@@ -41,7 +42,7 @@ async function getPublicAcademyProfile(): Promise<PublicAcademyProfile> {
 export default async function HomePage() {
   const profile = await getPublicAcademyProfile();
   const publicDescription = profile.shortDescription || defaultProfile.shortDescription;
-  return <main className="min-h-screen overflow-hidden bg-[#f7f6f2] text-[#171915]"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@type":"EducationalOrganization","name":profile.academyName,"parentOrganization":{"@type":"Organization","name":profile.legalName},"description":publicDescription,"url":(profile.website||process.env.NEXT_PUBLIC_SITE_URL||"https://spark-stack-academy-new-emv9.vercel.app"),"sameAs":profile.socialLinks.map(link=>link.url),"areaServed":[profile.country||"Kenya","Worldwide"],"availableLanguage":["English"]}).replace(/</g,"\\u003c")}}/>
+  return <main className="ssa-landing-page min-h-screen overflow-hidden bg-[#f7f6f2] text-[#171915]"><script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify({"@context":"https://schema.org","@type":"EducationalOrganization","name":profile.academyName,"parentOrganization":{"@type":"Organization","name":profile.legalName},"description":publicDescription,"url":(profile.website||process.env.NEXT_PUBLIC_SITE_URL||"https://spark-stack-academy-new-emv9.vercel.app"),"sameAs":profile.socialLinks.map(link=>link.url),"areaServed":[profile.country||"Kenya","Worldwide"],"availableLanguage":["English"]}).replace(/</g,"\\u003c")}}/>
     <header className="relative z-20 border-b border-[#e7e3d9] bg-[#fbfaf7]">
       <div className="ssa-container flex h-[78px] items-center justify-between gap-5">
         <Link href="/" aria-label="Spark Stack Academy home" className="flex shrink-0 items-center gap-3">
