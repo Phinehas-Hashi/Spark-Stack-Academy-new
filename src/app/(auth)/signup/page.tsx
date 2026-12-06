@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, signInWithCustomToken, updateProfile } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
-import { SparkAuthShell } from "@/components/auth/SparkAuthShell";
+import { SparkAuthShell, SparkAuthTransition } from "@/components/auth/SparkAuthShell";
 
 type AccountRole = "student" | "instructor";
 const countries = ["Kenya","Uganda","Tanzania","Rwanda","Burundi","South Sudan","Ethiopia","Somalia","Nigeria","Ghana","South Africa","United States","United Kingdom","Canada","India","Other"];
@@ -19,6 +19,7 @@ export default function SignupPage() {
   const [showPassword,setShowPassword]=useState(false); const [showConfirm,setShowConfirm]=useState(false);
   const [acceptedTerms,setAcceptedTerms]=useState(false); const [acceptedPrivacy,setAcceptedPrivacy]=useState(false);
   const [busy,setBusy]=useState(false); const [error,setError]=useState("");
+  const [transition,setTransition]=useState(false);
 
   const checks=useMemo(()=>[
     {label:"At least 8 characters",ok:password.length>=8},
@@ -77,6 +78,7 @@ export default function SignupPage() {
       const sessionResponse=await fetch("/api/auth/session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},body:JSON.stringify({idToken})});
       if(!sessionResponse.ok)throw new Error("Your account was created, but automatic sign-in failed. Please sign in.");
       const destination=result.role==="instructor"&&result.accountStatus==="pending"?"/instructor-pending":result.role==="instructor"?"/instructor":"/student";
+      setTransition(true);
       router.replace(destination); router.refresh();
     }catch(cause){
       const code=(cause as {code?:string})?.code;
@@ -96,6 +98,7 @@ export default function SignupPage() {
 
   const field="mt-2 h-12 w-full rounded-xl border border-[#e5e0d5] bg-white px-4 text-sm text-[#222] outline-none transition focus:border-[#b8914d] focus:ring-2 focus:ring-[#c9a45c]/15";
   return <SparkAuthShell mode="signup"><div className="ssa-auth-signup">
+    {transition&&<SparkAuthTransition step="workspace"/>}
     <div className="mx-auto max-w-6xl">
       <header className="mb-8 flex items-center justify-between">
         <Link href="/" className="text-sm font-black tracking-[.16em] text-[#171717]">SPARK STACK <span className="text-[#a77d35]">ACADEMY</span></Link>
