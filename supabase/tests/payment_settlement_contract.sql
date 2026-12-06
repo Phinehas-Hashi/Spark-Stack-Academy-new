@@ -7,6 +7,7 @@ declare
   v_dispatch text;
   v_account_check text;
   v_order_check text;
+  v_guard_release text;
 begin
   if to_regprocedure('private.dispatch_mpesa_stk_callback(text,integer,text,numeric,text,text,jsonb)') is null then
     raise exception 'Missing unified M-Pesa callback dispatcher';
@@ -100,5 +101,12 @@ begin
     raise exception 'Atomic course checkout guard is missing';
   end if;
 
+  v_guard_release := pg_get_functiondef(
+    'private.release_mpesa_course_checkout_guard()'::regprocedure
+  );
+  if position('pg_advisory_xact_lock' in v_guard_release)=0 then
+    raise exception 'Course checkout guard release is missing serialized terminal-transition handling';
+  end if;
+
 end;
-$$;
+$;
