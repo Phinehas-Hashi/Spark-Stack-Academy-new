@@ -241,6 +241,7 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
       )}
       {notice && <p role="status" className="rounded-xl border border-[#d8e5d4] bg-[#f3f8f1] p-3 text-xs leading-5 text-[#45623e]">{notice}</p>}
       {error && <p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-xs leading-5 text-red-700">{error}</p>}
+      {transitionStep && <SparkAuthTransition step={transitionStep} />}
     </div>
   );
 }
