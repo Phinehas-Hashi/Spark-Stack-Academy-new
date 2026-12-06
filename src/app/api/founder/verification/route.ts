@@ -49,6 +49,7 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  if (!isSparkVerifiedEnabled()) return NextResponse.json({ error: "Spark Verified is not enabled." }, { status: 404 });
   let actor;
   try { actor = await requireAcademyUser(["founder"]); }
   catch { return NextResponse.json({ error: "Founder authorization is required." }, { status: 403 }); }
