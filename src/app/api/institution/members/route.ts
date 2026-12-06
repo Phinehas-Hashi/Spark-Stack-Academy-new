@@ -20,7 +20,7 @@ export async function POST(request:Request){
   if(target.account_status!=="active"||target.role!=="student")return NextResponse.json({error:"Only an active Academy student can be linked directly."},{status:409});
   const {data:existing,error:existingError}=await db.from("institution_members").select("status").eq("institution_id",institutionId).eq("profile_id",target.id).maybeSingle();
   if(existingError)throw existingError;
-  if(existing?.status==="active")return NextResponse.json({error:"This account is already an active member of your institution."},{status:409});
+  if(existing)return NextResponse.json({error:existing.status==="active"?"This account is already an active member of your institution.":`A previous membership exists with status "${existing.status}". Ask an institution owner to review it before restoring access.`},{status:409});
   const {error:upsertError}=await db.from("institution_members").upsert({institution_id:institutionId,profile_id:target.id,member_role:"student",status:"active"},{onConflict:"institution_id,profile_id"});
   if(upsertError)throw upsertError;
   const {error:auditError}=await db.from("audit_logs").insert({actor_profile_id:profile.id,action:"institution_member_added",resource_type:"institution_members",resource_id:target.id,metadata:{institution_id:institutionId,member_role:"student",email:target.email}});
