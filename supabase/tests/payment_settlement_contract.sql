@@ -81,5 +81,24 @@ begin
      or not exists (select 1 from pg_indexes where schemaname='public' and indexname='payment_transactions_one_unreferenced_course_attempt_uidx') then
     raise exception 'Missing order-level M-Pesa open-attempt uniqueness safeguards';
   end if;
+
+  if to_regclass('private.mpesa_course_checkout_guards') is null
+     or to_regprocedure('private.claim_mpesa_course_checkout_guard()') is null
+     or to_regprocedure('private.release_mpesa_course_checkout_guard()') is null
+     or not exists (
+       select 1 from pg_trigger
+       where tgrelid='public.payment_transactions'::regclass
+         and tgname='payment_transactions_claim_mpesa_course_checkout_guard'
+         and not tgisinternal
+     )
+     or not exists (
+       select 1 from pg_trigger
+       where tgrelid='public.payment_transactions'::regclass
+         and tgname='payment_transactions_release_mpesa_course_checkout_guard'
+         and not tgisinternal
+     ) then
+    raise exception 'Atomic course checkout guard is missing';
+  end if;
+
 end;
 $$;
