@@ -143,7 +143,7 @@ on conflict (id) do update set public=false,file_size_limit=excluded.file_size_l
 create or replace function public.review_spark_verification_application(
   p_application_id uuid,p_actor_profile_id uuid,p_decision text,p_reason text default ''
 )
-returns jsonb language plpgsql security definer set search_path = '' as $$
+returns jsonb language plpgsql set search_path = '' as $
 declare
   v_application public.verification_applications%rowtype;
   v_actor_role text;
