@@ -29,6 +29,11 @@ export async function POST(request:Request){
   const {data:price,error:priceError}=await db.from("commercial_price_catalogue").select("amount_kes,status,approved_at").eq("price_key","certificate_completion").maybeSingle();
   if(priceError||!price||price.status!=="approved"||!price.amount_kes)return NextResponse.json({error:"The Founder has not approved a certificate price."},{status:409});
   if(prior){if(prior.provider_checkout_id)return NextResponse.json({status:prior.status,checkoutRequestId:prior.provider_checkout_id,reused:true});return NextResponse.json({error:"This checkout key has already been used."},{status:409});}
+  const {data:openAttempts,error:openError}=await db.from("payment_transactions").select("id,status,provider_checkout_id")
+   .eq("payer_id",profile.id).eq("order_type","certificate").contains("metadata",{enrollment_id:enrollmentId})
+   .in("status",["initiated","pending"]).order("created_at",{ascending:false}).limit(2);
+  if(openError)return NextResponse.json({error:"An earlier certificate payment could not be checked. Do not start another payment."},{status:503});
+  if(openAttempts?.length){if(openAttempts.length===1&&openAttempts[0].provider_checkout_id)return NextResponse.json({status:openAttempts[0].status,checkoutRequestId:openAttempts[0].provider_checkout_id,reused:true});return NextResponse.json({error:"A certificate payment is already unresolved. Reconcile it before trying again."},{status:409});}
   const amount=Number(price.amount_kes);
   const {data:payment,error}=await db.from("payment_transactions").insert({payer_id:profile.id,enrollment_id:enrollment.id,course_id:enrollment.course_id,provider:"mpesa",amount_kes:amount,amount_original:amount,currency:"KES",exchange_rate_kes:1,order_type:"certificate",revenue_stream_key:"certificates_verification",idempotency_key:key,status:"initiated",metadata:{phone_number:phone,enrollment_id:enrollment.id,price_key:"certificate_completion",price_amount_kes:amount,price_approved_at:price.approved_at}}).select("id").single();
   if(error||!payment)return NextResponse.json({error:"Could not create certificate payment."},{status:409});
