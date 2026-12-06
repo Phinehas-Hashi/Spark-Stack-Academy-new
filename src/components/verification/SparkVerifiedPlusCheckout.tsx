@@ -58,6 +58,8 @@ export function SparkVerifiedPlusCheckout({ institutionId, verified }: { institu
         await load();
       } else if (["failed", "cancelled", "reversed"].includes(data.status ?? "")) {
         setError("The M-Pesa payment did not complete. You can start a new checkout.");
+        setCheckoutId("");
+        await load();
       } else setNotice("Payment is still being processed. Refresh again shortly.");
     } catch (e) { setError(e instanceof Error ? e.message : "Payment status could not be checked."); }
     finally { setBusy(false); }
