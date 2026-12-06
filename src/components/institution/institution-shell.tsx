@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
-  Activity, Building2, CalendarDays, ChevronRight, CircleHelp, CreditCard,
+  Activity, Building2, CalendarDays, ChevronRight, 
   FileBarChart2, GraduationCap, LayoutDashboard, Menu, MessageSquare,
-  Network, Settings, ShieldCheck, Users, UserRound, Wallet, X,
+  Network, Settings, ShieldCheck, Users, Wallet, X,
   type LucideIcon,
 } from "lucide-react";
 import { AcademyNotificationBell } from "@/components/notifications/AcademySignals";
