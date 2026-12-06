@@ -103,8 +103,9 @@ declare
   v_expiry timestamptz;
   v_subject_role text;
 begin
-  if p_action not in ('grant','renew','suspend','reinstate','revoke')
-    or p_subject_type not in ('profile','institution')
+  if p_action is null or p_action not in ('grant','renew','suspend','reinstate','revoke')
+    or p_subject_type is null or p_subject_type not in ('profile','institution')
+    or p_validity_months is null
     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_reason,''))) < 10
     or pg_catalog.char_length(pg_catalog.btrim(coalesce(p_reason,''))) > 1000
     or p_validity_months < 1 or p_validity_months > 24 then
@@ -188,6 +189,9 @@ begin
   elsif p_action='suspend' then
     if v_record.status<>'verified' then return pg_catalog.jsonb_build_object('status','invalid_transition'); end if;
     update public.verification_records set status='suspended',suspended_at=v_now,updated_at=v_now where id=v_record.id;
+    update public.verification_entitlements set status='expired',updated_at=v_now
+      where (subject_profile_id=p_subject_profile_id or subject_institution_id=p_subject_institution_id)
+        and status='active';
   elsif p_action='reinstate' then
     if v_record.status<>'suspended' then return pg_catalog.jsonb_build_object('status','invalid_transition'); end if;
     update public.verification_records set status='verified',suspended_at=null,
@@ -231,8 +235,8 @@ begin
   if v_role is distinct from 'founder' or v_status is distinct from 'active' then
     return pg_catalog.jsonb_build_object('status','forbidden');
   end if;
-  if p_plan_key not in ('monthly','annual') or p_amount_kes<0
-    or (p_enabled and p_amount_kes<=0) or jsonb_typeof(p_benefits)<>'array'
+  if p_plan_key is null or p_plan_key not in ('monthly','annual') or p_amount_kes is null or p_amount_kes<0
+    or p_enabled is null or (p_enabled and p_amount_kes<=0) or p_benefits is null or jsonb_typeof(p_benefits)<>'array'
     or pg_catalog.jsonb_array_length(p_benefits)>12 then
     return pg_catalog.jsonb_build_object('status','invalid_input');
   end if;
