@@ -79,6 +79,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ status: "pending", checkoutRequestId: result.CheckoutRequestID, message: result.CustomerMessage || "Approve the M-Pesa prompt on your phone." });
     } catch (error) {
       if (error instanceof Error && (error.message === "PAYMENT_REFERENCE_SAVE_FAILED" || error.message === "MPESA_SUBMISSION_UNKNOWN")) {
+        await db.from("payment_transactions").update({ failure_code: error.message, updated_at: new Date().toISOString() }).eq("id", payment.id);
         return NextResponse.json({ error: "Safaricom's response could not be confirmed or saved. This attempt is held for reconciliation; do not start another payment." }, { status: 503 });
       }
       await db.from("payment_transactions").update({ status: "failed", failure_code: "MPESA_REQUEST_FAILED", updated_at: new Date().toISOString() }).eq("id", payment.id);
