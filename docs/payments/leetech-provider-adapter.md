@@ -62,3 +62,22 @@ Before wiring the provider into checkout or settlement, obtain and verify:
 - `LEETEC_PAYOUT_METHOD_ID` — optional numeric active payout-method ID.
 
 No credentials have been requested, generated, stored, or printed.
+
+
+## Webhook validation foundation
+
+The branch also contains `src/lib/payments/providers/leetec-webhook.ts`, which:
+
+- Verifies `X-LeeTec-Signature` as `sha256=<hex>` HMAC-SHA256 over the exact raw request bytes using `LEETEC_WEBHOOK_SECRET`.
+- Uses timing-safe comparison and rejects empty or oversized bodies.
+- Validates that `X-LeeTec-Delivery` exactly matches envelope `id`, and `X-LeeTec-Event` exactly matches envelope `event`.
+- Validates the documented `data` fields and requires a receipt for `payment.success`.
+- Does not write to the database, acknowledge a webhook, settle a payment, or grant access.
+
+The webhook is intentionally not exposed as a public route yet. The next required step is a dedicated durable inbox with a unique constraint on delivery ID and a controlled replay/settlement function. A database migration must be generated and reviewed before adding that route. Until then, the provider's documented status endpoint is the available reconciliation mechanism; it must not be used to grant access unless the returned evidence includes the exact amount, receipt, and Academy order reference.
+
+## Additional fail-closed behavior
+
+- Only `paymentRequestSent: false` is treated as proof that LeeTec did not send a prompt.
+- `paymentRequestSent: null`, a missing flag, network failures, malformed responses, and uncertain provider errors remain held for reconciliation.
+- A status response is considered terminal only when LeeTec explicitly returns `final: true`; `MANUAL_REVIEW` remains an internal manual-review state even though LeeTec labels it a final provider status.
