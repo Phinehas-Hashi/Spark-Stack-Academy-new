@@ -1,6 +1,6 @@
 # Spark Verified — Implementation Foundation
 
-Status: foundation applied; completion implementation in PR #26; feature flag remains disabled pending migrations, release tests and evidence-retention approval  
+Status: completion implementation merged; production migrations applied; feature flag remains disabled pending deployment, role tests and evidence-retention approval  
 Product model: free annual Basic Verified + optional recurring Verified Plus subscription  
 Review authority: Founder only
 
@@ -36,7 +36,7 @@ Applied migration: `20261206043610_spark_verified_foundation.sql`.
 - `verification_plus_plans`: Founder-managed monthly and annual KSh pricing, descriptive benefits and checkout activation.
 - `verification_plus_subscriptions`: payment-linked subscription periods for profiles and institutions. Renewals are manual M-Pesa payments; automatic recurring charges are not implemented.
 
-The completion migrations are `20261206120000_spark_verified_founder_controls_and_plus.sql` and `20261206123000_spark_verified_plus_mpesa_settlement.sql`. They have been syntax-checked inside a transaction and rolled back; they are not yet applied to production.
+The completion migrations `20261206120000_spark_verified_founder_controls_and_plus.sql` and `20261206123000_spark_verified_plus_mpesa_settlement.sql` have been applied to production. Lookup indexes are applied through `20261206130000_spark_verified_lookup_indexes.sql`. Transactional smoke tests were run separately and rolled back without leaving test records.
 
 Applications progress through draft, pending, needs_information, approved, rejected or withdrawn. Verification records progress through verified, suspended, expired or revoked.
 
