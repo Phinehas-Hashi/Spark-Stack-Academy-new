@@ -91,11 +91,11 @@ async function readJson(response: Response): Promise<Record<string, unknown>> {
 
 function providerError(body: LeeTecErrorBody, status: number) {
   const code = body.code || "LEETEC_REQUEST_REJECTED";
-  if (body.paymentRequestSent === null || status >= 500 || status === 502) {
+  // Only an explicit false proves LeeTec did not send an STK prompt.
+  // Missing/null/true must be treated as uncertain to prevent duplicate prompts.
+  if (body.paymentRequestSent === false) return new Error(code);
+  if (body.paymentRequestSent === null || body.paymentRequestSent === true || status >= 400) {
     return new Error("LEETEC_SUBMISSION_UNKNOWN");
-  }
-  if (body.paymentRequestSent === false || [400, 401, 402, 403, 412].includes(status)) {
-    return new Error(code);
   }
   return new Error("LEETEC_SUBMISSION_UNKNOWN");
 }
@@ -223,15 +223,18 @@ export async function queryLeeTecPayment(requestId: string): Promise<LeeTecPayme
     throw new Error("LEETEC_UNKNOWN_PAYMENT_STATUS");
   }
 
-  const mappedStatus: LeeTecPaymentStatus["status"] = providerStatus === "SUCCESS"
-    ? "succeeded"
-    : providerStatus === "FAILED"
-      ? "failed"
-      : providerStatus === "CANCELLED"
-        ? "cancelled"
-        : providerStatus === "MANUAL_REVIEW"
-          ? "manual_review"
-          : "pending";
+  const providerFinal = body.final === true;
+  const mappedStatus: LeeTecPaymentStatus["status"] = providerStatus === "MANUAL_REVIEW"
+    ? "manual_review"
+    : !providerFinal || providerStatus === "PENDING"
+      ? "pending"
+      : providerStatus === "SUCCESS"
+        ? "succeeded"
+        : providerStatus === "FAILED"
+          ? "failed"
+          : providerStatus === "CANCELLED"
+            ? "cancelled"
+            : "pending";
 
   const receipt = typeof body.mpesaReceipt === "string"
     ? body.mpesaReceipt
@@ -245,7 +248,7 @@ export async function queryLeeTecPayment(requestId: string): Promise<LeeTecPayme
     requestId,
     checkoutRequestId: typeof body.checkoutRequestId === "string" ? body.checkoutRequestId : null,
     status: mappedStatus,
-    final: mappedStatus !== "pending" && mappedStatus !== "manual_review" && body.final === true,
+    final: providerFinal && mappedStatus !== "pending" && mappedStatus !== "manual_review",
     receipt,
     amountKes,
     accountReference: typeof body.accountReference === "string" ? body.accountReference : null,
