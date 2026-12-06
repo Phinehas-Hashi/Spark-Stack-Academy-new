@@ -79,4 +79,4 @@ RLS is enabled on every new verification table. Direct access is revoked from `p
 
 The migration was applied to the production Supabase project on 2026-12-06 after CI passed. Post-application checks confirmed all five tables have RLS enabled, direct access is revoked from anon/authenticated, the evidence bucket is private, and the Founder review RPC is SECURITY INVOKER with execute granted only to service_role. The feature flag remains absent (fail-closed), so applicant workflows are not yet enabled. Complete browser/API role testing and approve the evidence retention policy before activating Spark Verified.
 
-No payment product, subscription price, account-role change or production data change is included.
+No payment product, subscription price or account-role change is included. The migration added only the verification records for the existing active Founder and Administrator accounts.
