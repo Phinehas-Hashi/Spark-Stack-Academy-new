@@ -117,8 +117,8 @@ export async function POST(request: Request) {
       message: response.CustomerMessage || "Check your phone and enter your M-Pesa PIN to approve Verified Plus.",
     });
   } catch (error) {
-    if (error instanceof Error && error.message === "PAYMENT_REFERENCE_SAVE_FAILED") {
-        return NextResponse.json({ error: "Safaricom accepted the request, but the checkout reference could not be saved. This attempt is held for reconciliation; do not start another payment." }, { status: 503 });
+    if (error instanceof Error && (error.message === "PAYMENT_REFERENCE_SAVE_FAILED" || error.message === "MPESA_SUBMISSION_UNKNOWN")) {
+        return NextResponse.json({ error: "Safaricom's response could not be confirmed or saved. This attempt is held for reconciliation; do not start another payment." }, { status: 503 });
       }
     await Promise.all([
       db.from("payment_transactions").update({ status: "failed", failure_code: "MPESA_REQUEST_FAILED", updated_at: new Date().toISOString() }).eq("id", payment.id),
