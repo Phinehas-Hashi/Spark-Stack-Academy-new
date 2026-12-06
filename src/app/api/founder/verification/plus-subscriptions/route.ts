@@ -11,7 +11,7 @@ export async function GET() {
   catch { return NextResponse.json({ error: "Founder authorization is required." }, { status: 403 }); }
   const db = createSupabaseAdminClient();
   const { data: subscriptions, error } = await db.from("verification_plus_subscriptions")
-    .select("id,subject_type,subject_profile_id,subject_institution_id,plan_key,status,amount_kes,currency,payment_transaction_id,current_period_start,current_period_end,cancelled_at,created_at")
+    .select("id,subject_type,subject_profile_id,subject_institution_id,plan_key,status,amount_kes,currency,benefits_snapshot,payment_transaction_id,current_period_start,current_period_end,cancelled_at,created_at")
     .order("created_at", { ascending: false }).limit(250);
   if (error) return NextResponse.json({ error: "Verified Plus subscriptions could not be loaded." }, { status: 500 });
   const profileIds = [...new Set((subscriptions ?? []).flatMap(s => s.subject_profile_id ? [s.subject_profile_id] : []))];
