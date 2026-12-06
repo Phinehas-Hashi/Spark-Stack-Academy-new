@@ -148,9 +148,24 @@ export async function PATCH(request: Request) {
   const { data: application, error } = await db.from("verification_applications")
     .select("id,subject_role,status").eq("id", applicationId).eq("applicant_profile_id", profile.id).maybeSingle();
   if (error) return NextResponse.json({ error: "The application could not be loaded." }, { status: 500 });
-  if (!application || application.status !== "needs_information") return NextResponse.json({ error: "Only applications requesting more information can be updated." }, { status: 409 });
+  if (!application || !["draft","needs_information"].includes(application.status)) {
+    return NextResponse.json({ error: "Only draft applications or applications requesting more information can be updated." }, { status: 409 });
+  }
   if (evidence.some((item) => !DOCUMENTS_BY_ROLE[application.subject_role]?.includes(item.documentType))) {
     return NextResponse.json({ error: "Choose evidence types that match the application category." }, { status: 400 });
+  }
+
+  const { data: existingEvidence, error: existingError } = await db.from("verification_evidence")
+    .select("id,storage_path,upload_status").eq("application_id", applicationId);
+  if (existingError) return NextResponse.json({ error: "Existing evidence could not be checked." }, { status: 500 });
+
+  const uploadedCount = (existingEvidence ?? []).filter((item) => item.upload_status === "uploaded").length;
+  if (uploadedCount + evidence.length > 3) return NextResponse.json({ error: "An application can contain no more than three documents." }, { status: 400 });
+
+  const replaceable = (existingEvidence ?? []).filter((item) => item.upload_status !== "uploaded");
+  if (replaceable.length) {
+    await db.storage.from("spark-verification-evidence").remove(replaceable.map((item) => item.storage_path));
+    await db.from("verification_evidence").delete().in("id", replaceable.map((item) => item.id));
   }
 
   try {
@@ -158,7 +173,7 @@ export async function PATCH(request: Request) {
     const { error: updateError } = await db.from("verification_applications")
       .update({ applicant_statement: statement, updated_at: new Date().toISOString() }).eq("id", applicationId);
     if (updateError) throw updateError;
-    return NextResponse.json({ ok: true, applicationId, uploads, status: "needs_information" });
+    return NextResponse.json({ ok: true, applicationId, uploads, status: application.status });
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "Additional evidence could not be prepared." }, { status: 400 });
   }

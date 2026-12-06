@@ -4,6 +4,11 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
+function currentStatus(record: { status: string; expires_at?: string | null }) {
+  if (record.status === "verified" && record.expires_at && Date.parse(record.expires_at) <= Date.now()) return "expired";
+  return record.status;
+}
+
 export async function GET() {
   let profile;
   try { ({ profile } = await requireAcademyUser()); }
@@ -16,7 +21,7 @@ export async function GET() {
       .select("subject_role,status,level,internally_assigned,issued_at,expires_at")
       .eq("subject_profile_id", profile.id).maybeSingle();
     if (error) return NextResponse.json({ error: "Verification status could not be loaded." }, { status: 500 });
-    profileVerification = data;
+    profileVerification = data ? { ...data, status: currentStatus(data) } : null;
   }
 
   let institutionVerifications: Array<Record<string, unknown>> = [];
@@ -32,6 +37,7 @@ export async function GET() {
       if (error) return NextResponse.json({ error: "Institution verification status could not be loaded." }, { status: 500 });
       institutionVerifications = (data ?? []).map((record) => ({
         ...record,
+        status: currentStatus(record),
         membershipRole: memberships?.find((item) => item.institution_id === record.subject_institution_id)?.member_role ?? null,
       }));
     }

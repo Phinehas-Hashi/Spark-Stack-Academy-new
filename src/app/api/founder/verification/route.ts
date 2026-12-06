@@ -17,7 +17,8 @@ export async function GET(request: Request) {
   let query = db.from("verification_applications")
     .select("id,applicant_profile_id,subject_type,subject_profile_id,subject_institution_id,subject_role,status,applicant_statement,submitted_at,decided_at,updated_at")
     .order("submitted_at", { ascending: false }).limit(100);
-  if (requestedStatus !== "all") query = query.eq("status", requestedStatus);
+  if (requestedStatus === "all") query = query.neq("status", "draft");
+  else query = query.eq("status", requestedStatus);
   const { data: applications, error } = await query;
   if (error) return NextResponse.json({ error: "Verification applications could not be loaded." }, { status: 500 });
 
@@ -77,11 +78,20 @@ export async function POST(request: Request) {
   if (error) return NextResponse.json({ error: "The verification decision could not be saved." }, { status: 500 });
 
   const result = data as { status?: string } | null;
-  if (result?.status === "forbidden") return NextResponse.json({ error: "Founder authorization is required." }, { status: 403 });
-  if (result?.status === "not_found") return NextResponse.json({ error: "The application no longer exists." }, { status: 404 });
-  if (result?.status === "not_reviewable") return NextResponse.json({ error: "This application has already been reviewed." }, { status: 409 });
-  if (result?.status === "evidence_incomplete") return NextResponse.json({ error: "The application contains evidence that has not passed upload validation." }, { status: 409 });
-  if (result?.status === "invalid_input") return NextResponse.json({ error: "The review details are invalid." }, { status: 400 });
+  const errorStatuses: Record<string, { message: string; status: number }> = {
+    forbidden: { message: "Founder authorization is required.", status: 403 },
+    not_found: { message: "The application no longer exists.", status: 404 },
+    not_reviewable: { message: "This application has already been reviewed.", status: 409 },
+    evidence_incomplete: { message: "The application contains evidence that has not passed upload validation.", status: 409 },
+    applicant_inactive: { message: "The applicant account is no longer active.", status: 409 },
+    subject_role_changed: { message: "The applicant's Academy role changed after submission.", status: 409 },
+    applicant_not_owner: { message: "The applicant is no longer an authorised institution owner.", status: 409 },
+    invalid_input: { message: "The review details are invalid.", status: 400 },
+  };
+  if (result?.status && errorStatuses[result.status]) {
+    const issue = errorStatuses[result.status];
+    return NextResponse.json({ error: issue.message }, { status: issue.status });
+  }
   if (!result?.status) return NextResponse.json({ error: "The verification decision was not confirmed." }, { status: 500 });
   return NextResponse.json({ ok: true, applicationId, status: result.status });
 }

@@ -36,12 +36,12 @@ Migration: `20261206090000_spark_verified_foundation.sql`.
 
 Applications progress through draft, pending, needs_information, approved, rejected or withdrawn. Verification records progress through verified, suspended, expired or revoked.
 
-The Founder review RPC checks the active Founder role from the database and applies the decision, verification record and audit event in one transaction.
+The Founder review RPC checks the active Founder role and applicant eligibility from the database, then applies the decision, verification record and audit event in one transaction.
 
 ## Server endpoints
 
 - `GET/POST/PATCH /api/verification/applications`: list own applications, create a draft with signed evidence upload links, or add evidence after a request for more information.
-- `POST /api/verification/applications/complete`: download each uploaded object server-side, verify its signature, MIME type and size, then submit the application for review.
+- `POST /api/verification/applications/complete`: verify uploaded objects server-side and submit the application for review.
 - `GET /api/verification/status`: return safe verification state for the signed-in profile and active institution memberships.
 - `GET/POST /api/founder/verification`: Founder-only review queue and decision endpoint.
 - `GET /api/founder/verification/evidence?evidenceId=...`: Founder-only 60-second signed evidence URL.
@@ -52,9 +52,9 @@ All routes authenticate the Firebase session and resolve the trusted Academy pro
 
 Private bucket: `spark-verification-evidence`.
 
-- PDF, JPEG and PNG only; maximum 8 MB per document and three documents per submission.
-- The server creates single-use signed upload URLs; browser clients receive no direct bucket read access.
-- Completion endpoint downloads objects through the server and checks actual file signatures, declared MIME and stored size.
+- PDF, JPEG and PNG only; maximum 8 MB per document and three documents per application.
+- The server creates signed upload URLs. Browser uploads use the Supabase SDK's `uploadToSignedUrl` method with the one-use token; no service-role key is exposed.
+- The completion endpoint downloads objects through the server and checks actual file signatures, declared MIME and stored size.
 - Storage paths are generated server-side and scoped to the application.
 - Founder previews use signed URLs valid for 60 seconds.
 - Raw document contents and signed URLs are not stored in application or audit metadata.
