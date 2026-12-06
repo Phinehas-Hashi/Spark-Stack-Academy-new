@@ -38,6 +38,7 @@ export async function GET(){
  }))});
 }
 export async function POST(request:Request){
+  if (!isSparkVerifiedEnabled()) return NextResponse.json({ error: "Spark Verified is not enabled." }, { status: 404 });
  let profile;try{({profile}=await requireAcademyUser());}catch{return NextResponse.json({error:"Sign in to submit a verification application."},{status:401});}
  let body:{role?:string;institutionId?:string;statement?:string};try{body=await request.json();}catch{return NextResponse.json({error:"Invalid application request."},{status:400});}
  const role=String(body.role??""),statement=String(body.statement??"").trim();
@@ -53,6 +54,7 @@ export async function POST(request:Request){
  return NextResponse.json({ok:true,applicationId,status:"draft",maxDocuments:3,maxFileSizeBytes:4194304},{status:201});
 }
 export async function PATCH(request:Request){
+  if (!isSparkVerifiedEnabled()) return NextResponse.json({ error: "Spark Verified is not enabled." }, { status: 404 });
  let profile;try{({profile}=await requireAcademyUser());}catch{return NextResponse.json({error:"Sign in to update your application."},{status:401});}
  let body:{applicationId?:string;statement?:string};try{body=await request.json();}catch{return NextResponse.json({error:"Invalid application update."},{status:400});}
  const id=String(body.applicationId??""),statement=String(body.statement??"").trim();
