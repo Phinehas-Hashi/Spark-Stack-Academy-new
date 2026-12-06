@@ -53,6 +53,13 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Verified Plus requires active Basic Verified approval. Complete the free verification review first." }, { status: 409 });
   }
 
+  const { data: revenueStream, error: streamError } = await db.from("commercial_revenue_streams")
+    .select("status,enabled").eq("stream_key", "spark_verified_plus").maybeSingle();
+  if (streamError) return NextResponse.json({ error: "Verified Plus commercial availability could not be checked." }, { status: 503 });
+  if (!revenueStream || revenueStream.status !== "active" || revenueStream.enabled !== true) {
+    return NextResponse.json({ error: "Verified Plus checkout has not been activated by the Founder." }, { status: 503 });
+  }
+
   const { data: plan, error: planError } = await db.from("verification_plus_plans")
     .select("plan_key,amount_kes,currency,billing_interval,enabled").eq("plan_key", planKey).maybeSingle();
   if (planError || !plan || !plan.enabled || plan.currency !== "KES" || !Number.isSafeInteger(Number(plan.amount_kes)) || Number(plan.amount_kes) < 1) {
