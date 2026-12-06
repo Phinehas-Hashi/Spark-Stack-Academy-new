@@ -214,6 +214,14 @@ begin
     end if;
   end if;
 
+  if p_decision in ('approved','rejected') then
+    update public.verification_evidence
+      set review_status=case when p_decision='approved' then 'accepted' else 'rejected' end,
+          reviewed_by=p_actor_profile_id,
+          reviewed_at=pg_catalog.now()
+      where application_id=v_application.id;
+  end if;
+
   update public.verification_applications set status=v_new_status,
     decided_at=case when p_decision='more_information_required' then null else pg_catalog.now() end,
     updated_at=pg_catalog.now() where id=v_application.id;
