@@ -56,6 +56,28 @@ begin
     '{"phone_number":"254700000002","digital_product_id":"70000000-0000-4000-8000-000000000001","digital_product_price_kes":"200"}'::jsonb
   );
 
+  if not exists (
+    select 1
+    from public.payment_transactions pt
+    where pt.provider='mpesa'
+      and pt.provider_checkout_id='test-real-digital-checkout'
+      and pt.order_type='digital_product'
+      and pt.status in ('initiated','pending')
+      and pt.amount_kes=200
+      and pt.metadata->>'phone_number'='254700000002'
+      and pt.metadata->>'digital_product_id'='70000000-0000-4000-8000-000000000001'
+      and pt.metadata->>'digital_product_price_kes'='200'
+  ) then
+    raise exception 'Digital-product fixture row does not satisfy expected settlement inputs';
+  end if;
+  if exists (
+    select 1 from public.payment_transactions
+    where provider_receipt='TEST-DIGITAL-REAL'
+  ) then
+    raise exception 'Digital-product test receipt is already assigned to another payment';
+  end if;
+  raise notice 'Digital-product preflight: checkout row, pending status, amount, phone, product reference, price metadata, and receipt uniqueness are valid';
+
   v_result := public.process_mpesa_callback_dispatch(
     'test-real-digital-checkout',0,'Success',200,'TEST-DIGITAL-REAL',
     '254700000002','{"test":"digital-real"}'::jsonb
