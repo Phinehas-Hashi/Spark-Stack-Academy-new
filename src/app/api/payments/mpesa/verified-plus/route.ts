@@ -61,7 +61,7 @@ export async function POST(request: Request) {
   }
 
   const { data: plan, error: planError } = await db.from("verification_plus_plans")
-    .select("plan_key,amount_kes,currency,billing_interval,enabled").eq("plan_key", planKey).maybeSingle();
+    .select("plan_key,amount_kes,currency,billing_interval,enabled,benefits").eq("plan_key", planKey).maybeSingle();
   if (planError || !plan || !plan.enabled || plan.currency !== "KES" || !Number.isSafeInteger(Number(plan.amount_kes)) || Number(plan.amount_kes) < 1) {
     return NextResponse.json({ error: "This Verified Plus plan is not currently available." }, { status: 503 });
   }
@@ -96,7 +96,7 @@ export async function POST(request: Request) {
   const { error: subscriptionError } = await db.from("verification_plus_subscriptions").insert({
     subject_type: subjectType, subject_profile_id: subjectType === "profile" ? profile.id : null,
     subject_institution_id: institutionId, plan_key: planKey, status: "pending",
-    amount_kes: amountKes, currency: "KES", payment_transaction_id: payment.id,
+    amount_kes: amountKes, currency: "KES", benefits_snapshot: plan.benefits ?? [], payment_transaction_id: payment.id,
   });
   if (subscriptionError) {
     await db.from("payment_transactions").update({ status: "failed", failure_code: "VERIFIED_PLUS_SUBSCRIPTION_CREATE_FAILED" }).eq("id", payment.id);
