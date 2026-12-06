@@ -1,0 +1,103 @@
+-- Exercises the real dispatcher and callback inbox migrations against synthetic data.
+-- Settlement handlers are stubs: this verifies routing, durable receipt, and replay,
+-- not course/product entitlement or financial-ledger settlement behavior.
+do $$
+declare
+  v_result jsonb;
+  v_count integer;
+  v_status text;
+begin
+  insert into public.payment_transactions(provider, provider_checkout_id, order_type)
+  values
+    ('mpesa', 'test-course-checkout', 'course'),
+    ('mpesa', 'test-digital-checkout', 'digital_product'),
+    ('mpesa', 'test-verified-checkout', 'verification_plus');
+
+  v_result := public.process_mpesa_callback_dispatch(
+    'test-course-checkout', 0, 'Success', 100.00, 'TEST-RCPT-1',
+    '254700000001', '{"test":"course"}'::jsonb
+  );
+  if v_result->>'status' <> 'succeeded' then
+    raise exception 'General course handler was not accepted: %', v_result;
+  end if;
+
+  v_result := public.process_mpesa_callback_dispatch(
+    'test-digital-checkout', 0, 'Success', 200.00, 'TEST-RCPT-2',
+    '254700000002', '{"test":"digital"}'::jsonb
+  );
+  if v_result->>'status' <> 'succeeded' then
+    raise exception 'Digital-product handler was not accepted: %', v_result;
+  end if;
+
+  v_result := public.process_mpesa_callback_dispatch(
+    'test-verified-checkout', 0, 'Success', 300.00, 'TEST-RCPT-3',
+    '254700000003', '{"test":"verified"}'::jsonb
+  );
+  if v_result->>'status' <> 'succeeded' then
+    raise exception 'Verified Plus handler was not accepted: %', v_result;
+  end if;
+
+  if not exists (select 1 from public.test_settlement_calls where checkout_request_id = 'test-course-checkout' and handler = 'general')
+     or not exists (select 1 from public.test_settlement_calls where checkout_request_id = 'test-digital-checkout' and handler = 'digital_product')
+     or not exists (select 1 from public.test_settlement_calls where checkout_request_id = 'test-verified-checkout' and handler = 'verification_plus') then
+    raise exception 'Dispatcher routed one or more order types to the wrong settlement handler';
+  end if;
+
+  -- An early callback must be durably retained when its checkout row is not yet present.
+  v_result := public.process_mpesa_callback_dispatch(
+    'test-early-checkout', 0, 'Success', 400.00, 'TEST-RCPT-4',
+    '254700000004', '{"test":"early"}'::jsonb
+  );
+  if v_result->>'status' <> 'not_found' or v_result->>'durable' <> 'true' then
+    raise exception 'Unknown checkout callback was not durably retained: %', v_result;
+  end if;
+
+  select count(*) into v_count
+  from public.mpesa_callback_inbox
+  where checkout_request_id = 'test-early-checkout'
+    and processing_status = 'waiting_for_payment';
+  if v_count <> 1 then
+    raise exception 'Expected exactly one waiting inbox event, found %', v_count;
+  end if;
+
+  -- Once the payment reference exists, replay must route and mark the inbox event processed.
+  insert into public.payment_transactions(provider, provider_checkout_id, order_type)
+  values ('mpesa', 'test-early-checkout', 'course');
+
+  v_result := public.replay_mpesa_callback_inbox('test-early-checkout');
+  if (v_result->>'processed')::integer <> 1 or (v_result->>'waiting')::integer <> 0 then
+    raise exception 'Callback inbox replay did not process the early event: %', v_result;
+  end if;
+
+  select processing_status into v_status
+  from public.mpesa_callback_inbox
+  where checkout_request_id = 'test-early-checkout';
+  if v_status <> 'processed' then
+    raise exception 'Replayed callback inbox event has unexpected status: %', v_status;
+  end if;
+
+  -- Re-delivery of the same callback must not create another inbox event.
+  perform public.process_mpesa_callback_dispatch(
+    'test-course-checkout', 0, 'Success', 100.00, 'TEST-RCPT-1',
+    '254700000001', '{"test":"course"}'::jsonb
+  );
+  select count(*) into v_count
+  from public.mpesa_callback_inbox
+  where checkout_request_id = 'test-course-checkout';
+  if v_count <> 1 then
+    raise exception 'Duplicate callback delivery created multiple inbox events';
+  end if;
+
+  -- Invalid references are rejected before a durable inbox event is created.
+  v_result := public.process_mpesa_callback_dispatch(
+    ' ', 0, 'Invalid', null, null, null, '{}'::jsonb
+  );
+  if v_result->>'status' <> 'rejected' then
+    raise exception 'Invalid callback reference was not rejected: %', v_result;
+  end if;
+
+  if not (select relrowsecurity from pg_class where oid = 'public.mpesa_callback_inbox'::regclass) then
+    raise exception 'Callback inbox row-level security is not enabled';
+  end if;
+end;
+$$;
