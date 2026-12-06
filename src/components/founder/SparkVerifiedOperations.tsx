@@ -18,6 +18,13 @@ type Plan = {
   plan_key: "monthly" | "annual"; display_name: string; amount_kes: number;
   enabled: boolean; benefits: string[];
 };
+type PlusSubscriptionRow = {
+  id: string; subject_type: "profile" | "institution"; plan_key: string; status: string;
+  amount_kes: number; current_period_end: string | null; created_at: string;
+  profile: { full_name: string | null; email: string; role: string } | null;
+  institution: { name: string; legal_name: string | null } | null;
+  payment: { status: string; provider_receipt: string | null; paid_at: string | null } | null;
+};
 
 const actions = ["grant", "renew", "suspend", "reinstate", "revoke"] as const;
 type Action = typeof actions[number];
@@ -26,6 +33,7 @@ const readable = (value: string) => value.replaceAll("_", " ").replace(/\b\w/g, 
 export function SparkVerifiedOperations() {
   const [records, setRecords] = useState<RecordRow[]>([]);
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [subscriptions, setSubscriptions] = useState<PlusSubscriptionRow[]>([]);
   const [search, setSearch] = useState("");
   const [results, setResults] = useState<DirectoryItem[]>([]);
   const [selected, setSelected] = useState<DirectoryItem | RecordRow | null>(null);
@@ -41,14 +49,16 @@ export function SparkVerifiedOperations() {
   const load = useCallback(async () => {
     setLoading(true); setError("");
     try {
-      const [recordResponse, planResponse] = await Promise.all([
+      const [recordResponse, planResponse, subscriptionResponse] = await Promise.all([
         fetch("/api/founder/verification/records", { credentials: "same-origin", cache: "no-store" }),
         fetch("/api/founder/verification/plus-plans", { credentials: "same-origin", cache: "no-store" }),
+        fetch("/api/founder/verification/plus-subscriptions", { credentials: "same-origin", cache: "no-store" }),
       ]);
-      const [recordData, planData] = await Promise.all([recordResponse.json(), planResponse.json()]);
-      if (!recordResponse.ok || !planResponse.ok) throw new Error(recordData.error || planData.error || "Verification management data could not be loaded.");
+      const [recordData, planData, subscriptionData] = await Promise.all([recordResponse.json(), planResponse.json(), subscriptionResponse.json()]);
+      if (!recordResponse.ok || !planResponse.ok || !subscriptionResponse.ok) throw new Error(recordData.error || planData.error || subscriptionData.error || "Verification management data could not be loaded.");
       setRecords(recordData.records ?? []);
       setPlans(planData.plans ?? []);
+      setSubscriptions(subscriptionData.subscriptions ?? []);
       setPlanDrafts(Object.fromEntries((planData.plans ?? []).map((p: Plan) => [p.plan_key, {
         amount: String(p.amount_kes ?? 0), benefits: (p.benefits ?? []).join("\n"), enabled: !!p.enabled,
       }])));
@@ -169,6 +179,27 @@ export function SparkVerifiedOperations() {
         </div>
       </section>
     </div>
+
+    <section className="rounded-xl border border-[#e9e5dc] bg-white p-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Billing oversight</p><h3 className="mt-1 text-sm font-bold text-[#302e28]">Verified Plus subscriptions</h3><p className="mt-1 text-[11px] text-[#898377]">Review subscriber identity, billing period and M-Pesa settlement reference.</p></div>
+        <div className="flex gap-4 text-[10px] text-[#777166]"><span>Active <b className="ml-1 text-[#39714a]">{subscriptions.filter(s => s.status === "active").length}</b></span><span>Pending <b className="ml-1 text-[#98713a]">{subscriptions.filter(s => s.status === "pending").length}</b></span></div>
+      </div>
+      <div className="mt-4 overflow-x-auto">
+        <table className="w-full min-w-[680px] text-left text-xs">
+          <thead><tr className="border-b border-[#eee9e0] text-[9px] uppercase tracking-wider text-[#918a7d]"><th className="px-2 py-3">Subscriber</th><th className="px-2 py-3">Plan</th><th className="px-2 py-3">Amount</th><th className="px-2 py-3">Status</th><th className="px-2 py-3">Period end</th><th className="px-2 py-3">M-Pesa receipt</th></tr></thead>
+          <tbody>{subscriptions.map(item => <tr key={item.id} className="border-b border-[#f1eee8] last:border-0">
+            <td className="px-2 py-3"><span className="block font-semibold text-[#403d35]">{item.subject_type === "institution" ? item.institution?.name || "Institution" : item.profile?.full_name || item.profile?.email || "Account"}</span><span className="mt-1 block text-[9px] text-[#918a7d]">{item.subject_type === "profile" ? item.profile?.email : item.institution?.legal_name || "Institution account"}</span></td>
+            <td className="px-2 py-3 capitalize">{item.plan_key}</td>
+            <td className="px-2 py-3 tabular-nums">KSh {Number(item.amount_kes).toLocaleString("en-KE")}</td>
+            <td className="px-2 py-3"><span className="rounded-full bg-[#f4f1e9] px-2 py-1 text-[9px] font-bold">{readable(item.status)}</span></td>
+            <td className="px-2 py-3">{item.current_period_end ? new Date(item.current_period_end).toLocaleDateString("en-KE") : "—"}</td>
+            <td className="px-2 py-3 font-mono text-[10px]">{item.payment?.provider_receipt || (item.payment?.status === "pending" ? "Awaiting callback" : "—")}</td>
+          </tr>)}</tbody>
+        </table>
+      </div>
+      {!subscriptions.length && <p className="mt-3 text-xs text-[#918a7d]">{loading ? "Loading subscriptions…" : "No Verified Plus subscriptions yet."}</p>}
+    </section>
 
     {selected && <div className="fixed inset-0 z-[100] grid place-items-center bg-black/45 p-4">
       <section role="dialog" aria-modal="true" aria-labelledby="spark-verified-action-title" className="w-full max-w-lg rounded-2xl bg-white p-5 shadow-2xl">
