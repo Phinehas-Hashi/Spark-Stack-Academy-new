@@ -12,6 +12,7 @@ declare
   v_instructor numeric;
   v_count integer;
 begin
+  insert into public.profiles(id) values(v_student_id),(v_instructor_id);
   insert into public.courses(id,instructor_id) values(v_course_id,v_instructor_id);
   insert into public.enrollments(id,course_id,student_id,status)
   values(v_enrollment_id,v_course_id,v_student_id,'pending');
@@ -65,8 +66,12 @@ begin
   if v_result->>'status' <> 'duplicate' then raise exception 'Repeated callback was not classified duplicate: %',v_result; end if;
   select count(*) into v_count from public.instructor_ledger_entries where payment_transaction_id=v_payment_id;
   if v_count <> 1 then raise exception 'Duplicate callback created % instructor ledger rows',v_count; end if;
-  select count(*) into v_count from public.test_financial_posts where payment_transaction_id=v_payment_id;
-  if v_count <> 1 then raise exception 'Duplicate callback created % financial postings',v_count; end if;
+  select count(*) into v_count from public.financial_ledger_entries where payment_transaction_id=v_payment_id;
+  if v_count <> 3 then raise exception 'Expected three balanced journal rows, found %',v_count; end if;
+  if (select coalesce(sum(debit_kes),0) from public.financial_ledger_entries where payment_transaction_id=v_payment_id)
+     <> (select coalesce(sum(credit_kes),0) from public.financial_ledger_entries where payment_transaction_id=v_payment_id) then
+    raise exception 'Course payment financial journal is not balanced';
+  end if;
 
 
   -- Membership callback activates a monthly/annual membership record.
@@ -239,5 +244,21 @@ begin
   if v_result->>'status' <> 'failed' then raise exception 'Failure result not mapped correctly: %',v_result; end if;
   select status into v_status from public.payment_transactions where provider_checkout_id='settlement-error-checkout';
   if v_status <> 'failed' then raise exception 'Failed payment has unexpected state: %',v_status; end if;
+
+  -- The production journal routine must balance every posted payment and never post an unbalanced transaction.
+  if exists (
+    select payment_transaction_id
+    from public.financial_ledger_entries
+    group by payment_transaction_id
+    having round(sum(debit_kes),2) <> round(sum(credit_kes),2)
+       or sum(debit_kes) <= 0
+       or sum(credit_kes) <= 0
+  ) then
+    raise exception 'One or more financial journal transactions are not balanced';
+  end if;
+  if (select count(*) from public.financial_ledger_entries where account_code='payment_clearing')
+     <> (select count(distinct payment_transaction_id) from public.financial_ledger_entries) then
+    raise exception 'Each posted payment must have exactly one payment-clearing debit';
+  end if;
 end;
-$$;
+$;
