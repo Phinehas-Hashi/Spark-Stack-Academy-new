@@ -152,3 +152,21 @@ $verified_plus$;
 revoke all on function private.process_mpesa_verified_plus_callback(text,integer,text,numeric,text,text,jsonb) from public,anon,authenticated;
 grant usage on schema private to service_role;
 grant execute on function private.process_mpesa_verified_plus_callback(text,integer,text,numeric,text,text,jsonb) to service_role;
+
+
+-- Expose the settlement function only through an invoker-security wrapper
+-- that is executable exclusively by service_role.
+create or replace function public.process_mpesa_verified_plus_callback(
+  p_checkout_request_id text,p_result_code integer,p_result_desc text,
+  p_amount numeric,p_receipt text,p_phone text,p_payload jsonb
+) returns jsonb
+language sql
+security invoker
+set search_path = pg_catalog, private
+as $wrapper$
+  select private.process_mpesa_verified_plus_callback(
+    p_checkout_request_id,p_result_code,p_result_desc,p_amount,p_receipt,p_phone,p_payload
+  );
+$wrapper$;
+revoke all on function public.process_mpesa_verified_plus_callback(text,integer,text,numeric,text,text,jsonb) from public,anon,authenticated;
+grant execute on function public.process_mpesa_verified_plus_callback(text,integer,text,numeric,text,text,jsonb) to service_role;
