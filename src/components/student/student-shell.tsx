@@ -36,6 +36,7 @@ const groups: { label: string; items: [string, string, LucideIcon][] }[] = [
   { label: "Account", items: [
     ["My profile", "/student/profile", UserRound],
     ["Settings", "/student/settings", Settings],
+    ["Spark Verified", "/student/verification", ShieldCheck],
     ["Help & support", "/student/help-center", CircleHelp],
   ]},
 ];
