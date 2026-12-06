@@ -197,7 +197,15 @@ export async function initiateMpesaStk(input: {
     // not prove the STK request was rejected. Callers must hold the attempt.
     throw new Error("MPESA_SUBMISSION_UNKNOWN");
   }
-  if (!response.ok || body.ResponseCode !== "0" || !body.CheckoutRequestID) {
+  if (body.ResponseCode === "0" && (!response.ok || !body.CheckoutRequestID)) {
+    console.error("M-Pesa returned an incomplete acceptance response", {
+      environment: cfg.environment,
+      httpStatus: response.status,
+      merchantRequestId: body.MerchantRequestID ?? null,
+    });
+    throw new Error("MPESA_SUBMISSION_UNKNOWN");
+  }
+  if (!response.ok || body.ResponseCode !== "0") {
     console.error("M-Pesa STK request rejected", {
       environment: cfg.environment,
       httpStatus: response.status,
