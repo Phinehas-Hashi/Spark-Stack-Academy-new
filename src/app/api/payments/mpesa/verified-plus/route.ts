@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { persistMpesaStkAcceptance } from "@/lib/payments/submit-stk-checkout";
 import { initiateMpesaStk, normalizeKenyanPhone } from "@/lib/payments/mpesa";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
@@ -105,17 +106,16 @@ export async function POST(request: Request) {
 
   try {
     const response = await initiateMpesaStk({ phone, amountKes, accountReference: "SSAVP" + payment.id.slice(0, 6), transactionDesc: "SparkVerify" });
-    const { error: updateError } = await db.from("payment_transactions").update({
-      status: "pending", provider_checkout_id: response.CheckoutRequestID,
-      provider_payment_id: response.MerchantRequestID || null, provider_payload: response,
-      updated_at: new Date().toISOString(),
-    }).eq("id", payment.id);
-    if (updateError) throw new Error("PAYMENT_REFERENCE_SAVE_FAILED");
+    await persistMpesaStkAcceptance({ db, paymentId: payment.id, response });
     return NextResponse.json({
       status: "pending", checkoutRequestId: response.CheckoutRequestID,
       message: response.CustomerMessage || "Check your phone and enter your M-Pesa PIN to approve Verified Plus.",
     });
-  } catch {
+  } catch (error) {
+    if (error instanceof Error && (error.message === "PAYMENT_REFERENCE_SAVE_FAILED" || error.message === "MPESA_SUBMISSION_UNKNOWN")) {
+        await db.from("payment_transactions").update({ failure_code: error.message, updated_at: new Date().toISOString() }).eq("id", payment.id);
+        return NextResponse.json({ error: "Safaricom's response could not be confirmed or saved. This attempt is held for reconciliation; do not start another payment." }, { status: 503 });
+      }
     await Promise.all([
       db.from("payment_transactions").update({ status: "failed", failure_code: "MPESA_REQUEST_FAILED", updated_at: new Date().toISOString() }).eq("id", payment.id),
       db.from("verification_plus_subscriptions").update({ status: "failed", updated_at: new Date().toISOString() }).eq("payment_transaction_id", payment.id),

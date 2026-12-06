@@ -9,7 +9,17 @@ export async function GET(request: Request) {
     const { profile } = await requireAcademyUser(["student"]);
     const checkoutRequestId = new URL(request.url).searchParams.get("checkoutRequestId");
     if (!checkoutRequestId) return NextResponse.json({ error: "Missing checkout reference." }, { status: 400 });
-    const { data, error } = await createSupabaseAdminClient().from("payment_transactions")
+    const db = createSupabaseAdminClient();
+    const { error: replayError } = await db.rpc("replay_mpesa_callback_inbox", {
+      p_checkout_request_id: checkoutRequestId,
+    });
+    if (replayError) {
+      console.error("M-Pesa callback inbox replay failed", {
+        checkoutRequestId,
+        code: replayError.code ?? null,
+      });
+    }
+    const { data, error } = await db.from("payment_transactions")
       .select("status,provider_receipt,paid_at,failure_code")
       .eq("provider", "mpesa").eq("provider_checkout_id", checkoutRequestId)
       .eq("payer_id", profile.id).maybeSingle();

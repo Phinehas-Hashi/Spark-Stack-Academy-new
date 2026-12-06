@@ -144,7 +144,7 @@ begin
   return jsonb_build_object('status','rejected','reason','unsupported_order_type');
  end if;
  return jsonb_build_object('status','succeeded','payment_id',v_payment.id,'order_type',v_payment.order_type);
-end; $function$
+end; $function$;
 
 revoke all on function private.process_mpesa_stk_callback(text,integer,text,numeric,text,text,jsonb) from public,anon,authenticated;
 grant execute on function private.process_mpesa_stk_callback(text,integer,text,numeric,text,text,jsonb) to service_role;

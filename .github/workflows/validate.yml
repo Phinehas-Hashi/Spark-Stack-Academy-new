@@ -9,6 +9,20 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -27,3 +41,26 @@ jobs:
           deno-version: v2.x
       - name: Type-check Spark Verified retention Edge Function
         run: deno check supabase/functions/spark-verified-retention/index.ts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate PostgreSQL migration syntax
+        run: |
+          python -m pip install --disable-pip-version-check pglast
+          python scripts/validate-sql.py
+      - name: Prepare isolated PostgreSQL test database
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-client
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/fixtures/payment_checkout_guard_schema.sql
+      - name: Apply checkout protection migrations
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 \
+            -f supabase/migrations/20261206154000_prevent_duplicate_open_mpesa_attempts.sql \
+            -f supabase/migrations/20261206155000_atomic_course_checkout_guard.sql
+      - name: Verify checkout guard lifecycle and legacy-row preservation
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/tests/payment_checkout_guard_integration.sql
+      - name: Verify concurrent checkout submissions
+        run: |
+          python -m pip install --disable-pip-version-check "psycopg[binary]"
+          python scripts/test-payment-guard-concurrency.py

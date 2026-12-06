@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { persistMpesaStkAcceptance } from "@/lib/payments/submit-stk-checkout";
 import { initiateMpesaStk, normalizeKenyanPhone } from "@/lib/payments/mpesa";
 
 export const runtime = "nodejs";
@@ -49,6 +50,40 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "M-Pesa checkout requires a whole-number KSh course price." }, { status: 400 });
     }
 
+    const { data: prior, error: priorError } = await db.from("payment_transactions")
+      .select("id,status,provider_checkout_id").eq("idempotency_key", idempotencyKey)
+      .eq("payer_id", profile.id).maybeSingle();
+
+    if (priorError) {
+      return NextResponse.json(
+        { error: "Could not verify this checkout attempt. Please try again." },
+        { status: 503 }
+      );
+    }
+    if (prior) {
+      if (prior.provider_checkout_id) {
+        return NextResponse.json({ status: prior.status, checkoutRequestId: prior.provider_checkout_id, reused: true });
+      }
+      return NextResponse.json({ error: "This checkout attempt has already been used. Start a new attempt." }, { status: 409 });
+    }
+
+    const { data: openCourseAttempts, error: openCourseAttemptsError } = await db.from("payment_transactions")
+      .select("id,status,provider_checkout_id")
+      .eq("payer_id", profile.id).eq("course_id", courseId).eq("order_type", "course")
+      .in("status", ["initiated", "pending"]).order("created_at", { ascending: false }).limit(2);
+    if (openCourseAttemptsError) return NextResponse.json({ error: "An earlier course payment could not be checked. Do not start another payment yet." }, { status: 503 });
+    if (openCourseAttempts?.length) {
+      if (openCourseAttempts.length === 1 && openCourseAttempts[0].provider_checkout_id) {
+        return NextResponse.json({
+          status: openCourseAttempts[0].status,
+          checkoutRequestId: openCourseAttempts[0].provider_checkout_id,
+          reused: true,
+          message: "An earlier course payment is still awaiting Safaricom confirmation. Do not start another payment.",
+        });
+      }
+      return NextResponse.json({ error: "More than one course payment is unresolved. Do not start another payment; the existing attempts require reconciliation." }, { status: 409 });
+    }
+
     const { data: existingEnrollment, error: enrollmentReadError } = await db.from("enrollments")
       .select("id,status").eq("course_id", courseId).eq("student_id", profile.id).maybeSingle();
     if (enrollmentReadError) return NextResponse.json({ error: "Could not verify course enrolment." }, { status: 500 });
@@ -66,23 +101,6 @@ export async function POST(request: Request) {
       }).select("id").single();
       if (error || !data) return NextResponse.json({ error: "Could not prepare course enrolment." }, { status: 500 });
       enrollmentId = data.id;
-    }
-
-    const { data: prior, error: priorError } = await db.from("payment_transactions")
-      .select("id,status,provider_checkout_id").eq("idempotency_key", idempotencyKey)
-      .eq("payer_id", profile.id).maybeSingle();
-
-    if (priorError) {
-      return NextResponse.json(
-        { error: "Could not verify this checkout attempt. Please try again." },
-        { status: 503 }
-      );
-    }
-    if (prior) {
-      if (prior.provider_checkout_id) {
-        return NextResponse.json({ status: prior.status, checkoutRequestId: prior.provider_checkout_id, reused: true });
-      }
-      return NextResponse.json({ error: "This checkout attempt has already been used. Start a new attempt." }, { status: 409 });
     }
 
     const { data: payment, error: paymentError } = await db.from("payment_transactions").insert({
@@ -109,14 +127,7 @@ export async function POST(request: Request) {
       const providerResponse = await initiateMpesaStk({
         phone, amountKes, accountReference: "SSA" + payment.id.slice(0, 8),
       });
-      const { error: updateError } = await db.from("payment_transactions").update({
-        status: "pending",
-        provider_checkout_id: providerResponse.CheckoutRequestID,
-        provider_payment_id: providerResponse.MerchantRequestID || null,
-        provider_payload: providerResponse,
-        updated_at: new Date().toISOString(),
-      }).eq("id", payment.id);
-      if (updateError) throw new Error("PAYMENT_REFERENCE_SAVE_FAILED");
+      await persistMpesaStkAcceptance({ db, paymentId: payment.id, response: providerResponse });
 
       return NextResponse.json({
         status: "pending",
@@ -124,6 +135,10 @@ export async function POST(request: Request) {
         message: "Payment request submitted to Safaricom. Check your phone for an M-Pesa prompt; delivery is not confirmed until Safaricom sends a callback.",
       });
     } catch (error) {
+      if (error instanceof Error && (error.message === "PAYMENT_REFERENCE_SAVE_FAILED" || error.message === "MPESA_SUBMISSION_UNKNOWN")) {
+        await db.from("payment_transactions").update({ failure_code: error.message, updated_at: new Date().toISOString() }).eq("id", payment.id);
+        return NextResponse.json({ error: "Safaricom's response could not be confirmed or saved. This attempt is held for reconciliation; do not start another payment." }, { status: 503 });
+      }
       await db.from("payment_transactions").update({
         status: "failed",
         failure_code: error instanceof Error ? error.message.slice(0, 120) : "MPESA_REQUEST_FAILED",

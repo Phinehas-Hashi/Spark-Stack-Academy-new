@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { persistMpesaStkAcceptance } from "@/lib/payments/submit-stk-checkout";
 import { initiateMpesaStk, normalizeKenyanPhone } from "@/lib/payments/mpesa";
 
 export const runtime = "nodejs";
@@ -99,20 +100,17 @@ export async function POST(request: Request) {
       const providerResponse = await initiateMpesaStk({
         phone, amountKes, accountReference: "SSAD" + payment.id.slice(0, 7),
       });
-      const { error: updateError } = await db.from("payment_transactions").update({
-        status: "pending",
-        provider_checkout_id: providerResponse.CheckoutRequestID,
-        provider_payment_id: providerResponse.MerchantRequestID || null,
-        provider_payload: providerResponse,
-        updated_at: new Date().toISOString(),
-      }).eq("id", payment.id);
-      if (updateError) throw new Error("PAYMENT_REFERENCE_SAVE_FAILED");
+      await persistMpesaStkAcceptance({ db, paymentId: payment.id, response: providerResponse });
       return NextResponse.json({
         status: "pending",
         checkoutRequestId: providerResponse.CheckoutRequestID,
         message: providerResponse.CustomerMessage || "Check your phone and enter your M-Pesa PIN to approve the payment.",
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && (error.message === "PAYMENT_REFERENCE_SAVE_FAILED" || error.message === "MPESA_SUBMISSION_UNKNOWN")) {
+        await db.from("payment_transactions").update({ failure_code: error.message, updated_at: new Date().toISOString() }).eq("id", payment.id);
+        return NextResponse.json({ error: "Safaricom's response could not be confirmed or saved. This attempt is held for reconciliation; do not start another payment." }, { status: 503 });
+      }
       await db.from("payment_transactions").update({
         status: "failed", failure_code: "MPESA_REQUEST_FAILED", updated_at: new Date().toISOString(),
       }).eq("id", payment.id);

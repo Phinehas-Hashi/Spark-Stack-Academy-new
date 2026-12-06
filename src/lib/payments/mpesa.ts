@@ -3,7 +3,14 @@ import "server-only";
 type DarajaEnvironment = "sandbox" | "production";
 type ProviderError = { errorCode?: string; errorMessage?: string; requestId?: string };
 type OAuthBody = ProviderError & { access_token?: string };
-type StkPushBody = ProviderError & {
+type StkQueryBody = ProviderError & {
+  ResponseCode?: string;
+  ResponseDescription?: string;
+  CheckoutRequestID?: string;
+  ResultCode?: string | number;
+  ResultDesc?: string;
+};
+export type MpesaStkPushResponse = ProviderError & {
   ResponseCode?: string;
   ResponseDescription?: string;
   CustomerMessage?: string;
@@ -101,6 +108,48 @@ async function getAccessToken(cfg: ReturnType<typeof getConfig>) {
   return body.access_token;
 }
 
+export async function queryMpesaStk(checkoutRequestId: string) {
+  const normalizedId = checkoutRequestId.trim();
+  if (!/^ws_CO_[A-Za-z0-9]+$/.test(normalizedId)) {
+    throw new Error("MPESA_INVALID_CHECKOUT_REFERENCE");
+  }
+
+  const cfg = getConfig();
+  const timestamp = nairobiTimestamp();
+  const password = Buffer.from(cfg.shortcode + cfg.passkey + timestamp).toString("base64");
+  const accessToken = await getAccessToken(cfg);
+
+  const response = await fetch(cfg.baseUrl + "/mpesa/stkpushquery/v1/query", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + accessToken,
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    cache: "no-store",
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      BusinessShortCode: cfg.shortcode,
+      Password: password,
+      Timestamp: timestamp,
+      CheckoutRequestID: normalizedId,
+    }),
+  });
+
+  const body = await readJson<StkQueryBody>(response);
+  if (!response.ok || body.ResponseCode !== "0") {
+    console.error("M-Pesa STK query rejected", {
+      environment: cfg.environment,
+      httpStatus: response.status,
+      responseCode: body.ResponseCode ?? body.errorCode ?? null,
+      checkoutRequestId: normalizedId,
+    });
+    throw new Error("MPESA_STK_QUERY_FAILED");
+  }
+
+  return body;
+}
+
 export async function initiateMpesaStk(input: {
   phone: string;
   amountKes: number;
@@ -116,32 +165,47 @@ export async function initiateMpesaStk(input: {
   const password = Buffer.from(cfg.shortcode + cfg.passkey + timestamp).toString("base64");
   const accessToken = await getAccessToken(cfg);
 
-  const response = await fetch(cfg.baseUrl + "/mpesa/stkpush/v1/processrequest", {
-    method: "POST",
-    headers: {
-      Authorization: "Bearer " + accessToken,
-      "Content-Type": "application/json",
-      Accept: "application/json",
-    },
-    cache: "no-store",
-    signal: AbortSignal.timeout(25000),
-    body: JSON.stringify({
-      BusinessShortCode: cfg.shortcode,
-      Password: password,
-      Timestamp: timestamp,
-      TransactionType: cfg.transactionType,
-      Amount: input.amountKes,
-      PartyA: phone,
-      PartyB: cfg.shortcode,
-      PhoneNumber: phone,
-      CallBackURL: cfg.callbackUrl,
-      AccountReference: input.accountReference.trim().slice(0, 12),
-      TransactionDesc: (input.transactionDesc || "SSA Course").trim().slice(0, 13),
-    }),
-  });
-
-  const body = await readJson<StkPushBody>(response);
-  if (!response.ok || body.ResponseCode !== "0" || !body.CheckoutRequestID) {
+  let response: Response;
+  let body: MpesaStkPushResponse;
+  try {
+    response = await fetch(cfg.baseUrl + "/mpesa/stkpush/v1/processrequest", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer " + accessToken,
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      cache: "no-store",
+      signal: AbortSignal.timeout(25000),
+      body: JSON.stringify({
+        BusinessShortCode: cfg.shortcode,
+        Password: password,
+        Timestamp: timestamp,
+        TransactionType: cfg.transactionType,
+        Amount: input.amountKes,
+        PartyA: phone,
+        PartyB: cfg.shortcode,
+        PhoneNumber: phone,
+        CallBackURL: cfg.callbackUrl,
+        AccountReference: input.accountReference.trim().slice(0, 12),
+        TransactionDesc: (input.transactionDesc || "SSA Course").trim().slice(0, 13),
+      }),
+    });
+    body = await readJson<MpesaStkPushResponse>(response);
+  } catch {
+    // A timeout, network interruption, or malformed provider response does
+    // not prove the STK request was rejected. Callers must hold the attempt.
+    throw new Error("MPESA_SUBMISSION_UNKNOWN");
+  }
+  if (body.ResponseCode === "0" && (!response.ok || !body.CheckoutRequestID)) {
+    console.error("M-Pesa returned an incomplete acceptance response", {
+      environment: cfg.environment,
+      httpStatus: response.status,
+      merchantRequestId: body.MerchantRequestID ?? null,
+    });
+    throw new Error("MPESA_SUBMISSION_UNKNOWN");
+  }
+  if (!response.ok || body.ResponseCode !== "0") {
     console.error("M-Pesa STK request rejected", {
       environment: cfg.environment,
       httpStatus: response.status,

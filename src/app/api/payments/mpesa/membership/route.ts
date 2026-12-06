@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { persistMpesaStkAcceptance } from "@/lib/payments/submit-stk-checkout";
 import { initiateMpesaStk, normalizeKenyanPhone } from "@/lib/payments/mpesa";
 
 export const runtime = "nodejs";
@@ -69,6 +70,20 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This checkout attempt has already been used. Start a new attempt." }, { status: 409 });
     }
 
+    const { data: openMembershipAttempts, error: openMembershipAttemptsError } = await db.from("payment_transactions")
+      .select("id,status,provider_checkout_id,metadata")
+      .eq("payer_id", profile.id).eq("order_type", "membership")
+      .in("status", ["initiated", "pending"]).order("created_at", { ascending: false }).limit(2);
+    if (openMembershipAttemptsError) return NextResponse.json({ error: "An earlier membership payment could not be checked. Do not start another payment yet." }, { status: 503 });
+    if (openMembershipAttempts?.length) {
+      if (openMembershipAttempts.length === 1 &&
+          (openMembershipAttempts[0].metadata as { plan_key?: string } | null)?.plan_key === planKey &&
+          openMembershipAttempts[0].provider_checkout_id) {
+        return NextResponse.json({ status: openMembershipAttempts[0].status, checkoutRequestId: openMembershipAttempts[0].provider_checkout_id, reused: true });
+      }
+      return NextResponse.json({ error: "A previous membership payment is still unresolved. Confirm its status before starting another membership payment." }, { status: 409 });
+    }
+
     const { data: payment, error: paymentError } = await db.from("payment_transactions").insert({
       payer_id: profile.id,
       provider: "mpesa",
@@ -90,20 +105,17 @@ export async function POST(request: Request) {
       const providerResponse = await initiateMpesaStk({
         phone, amountKes, accountReference: "SSA" + payment.id.slice(0, 8),
       });
-      const { error: updateError } = await db.from("payment_transactions").update({
-        status: "pending",
-        provider_checkout_id: providerResponse.CheckoutRequestID,
-        provider_payment_id: providerResponse.MerchantRequestID || null,
-        provider_payload: providerResponse,
-        updated_at: new Date().toISOString(),
-      }).eq("id", payment.id);
-      if (updateError) throw new Error("PAYMENT_REFERENCE_SAVE_FAILED");
+      await persistMpesaStkAcceptance({ db, paymentId: payment.id, response: providerResponse });
       return NextResponse.json({
         status: "pending",
         checkoutRequestId: providerResponse.CheckoutRequestID,
         message: providerResponse.CustomerMessage || "Check your phone and enter your M-Pesa PIN to approve the payment.",
       });
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && (error.message === "PAYMENT_REFERENCE_SAVE_FAILED" || error.message === "MPESA_SUBMISSION_UNKNOWN")) {
+        await db.from("payment_transactions").update({ failure_code: error.message, updated_at: new Date().toISOString() }).eq("id", payment.id);
+        return NextResponse.json({ error: "Safaricom's response could not be confirmed or saved. This attempt is held for reconciliation; do not start another payment." }, { status: 503 });
+      }
       await db.from("payment_transactions").update({
         status: "failed", failure_code: "MPESA_REQUEST_FAILED", updated_at: new Date().toISOString(),
       }).eq("id", payment.id);
