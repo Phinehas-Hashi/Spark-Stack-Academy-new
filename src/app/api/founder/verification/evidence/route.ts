@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
+import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  if (!isSparkVerifiedEnabled()) return NextResponse.json({ error: "Spark Verified is not enabled." }, { status: 404 });
   let actor;
   try { actor = await requireAcademyUser(["founder"]); }
   catch { return NextResponse.json({ error: "Founder authorization is required." }, { status: 403 }); }
