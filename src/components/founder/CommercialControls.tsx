@@ -72,9 +72,9 @@ export function CommercialControls({ initialStreams, initialEvents, institutionF
         </article>)}
       </div>
     </section>)}
-    <section className="rounded-2xl border border-[#e9e5dc] bg-white p-5">
-      <h2 className="text-base font-semibold text-[#292820]">Recent commercial decisions</h2>
+    <details className="group rounded-2xl border border-[#e9e5dc] bg-white p-5">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 [&::-webkit-details-marker]:hidden"><h2 className="text-base font-semibold text-[#292820]">Recent commercial decisions <span className="text-xs text-[#898377]">({events.length})</span></h2><span className="text-[10px] font-bold text-[#80602c] group-open:hidden">Show</span><span className="hidden text-[10px] font-bold text-[#80602c] group-open:inline">Hide</span></summary>
       {events.length?<div className="mt-3 divide-y divide-[#f0ede7]">{events.slice(0,12).map(event=><div key={event.id} className="flex flex-wrap items-center justify-between gap-3 py-3"><div><p className="text-xs font-semibold text-[#403c34]">{streams.find(s=>s.stream_key===event.stream_key)?.name??event.stream_key} · {event.event_type.replaceAll("_"," ")}</p><p className="mt-1 text-[10px] text-[#918a7e]">{event.note||"No note supplied"}</p></div><div className="text-right"><p className="text-[10px] font-semibold">{event.previous_status??"—"} → {event.new_status}</p><time className="text-[9px] text-[#a19a8e]">{new Date(event.created_at).toLocaleString("en-KE")}</time></div></div>)}</div>:<p className="mt-3 text-xs text-[#8b857a]">No commercial decisions recorded.</p>}
-    </section>
+    </details>
   </div>;
 }
