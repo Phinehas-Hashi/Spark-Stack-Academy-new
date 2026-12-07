@@ -55,3 +55,14 @@ This commit is included in the repository's standard pull-request validation run
 
 
 Validation checkpoint: the shared AI route, conversation ownership checks and maintenance gate are included in the current foundation commit.
+
+
+## Instructor workspace
+
+- Dedicated `/instructor/spark-ai` page and Instructor sidebar entry.
+- Uses the shared server-derived instructor portal identity and owner-scoped persistent conversation APIs.
+- Supports conversation history, creation, deletion and streamed chat responses.
+- Starter prompts focus on lesson planning, teaching schedules, formative assessments and assignment rubrics.
+- Instructor remains responsible for grading, publishing and course changes.
+- This workspace does not yet retrieve instructor course or learner records; it must not be presented as live course analytics.
+- Activation remains subject to the shared feature flag, Gateway credential, privacy notice, migration and validation gates.
