@@ -66,3 +66,12 @@ Validation checkpoint: the shared AI route, conversation ownership checks and ma
 - Instructor remains responsible for grading, publishing and course changes.
 - This workspace does not yet retrieve instructor course or learner records; it must not be presented as live course analytics.
 - Activation remains subject to the shared feature flag, Gateway credential, privacy notice, migration and validation gates.
+
+
+## Instructor-owned teaching context
+
+The shared chat endpoint now enriches Instructor requests with bounded, server-fetched records scoped to `courses.instructor_id = authenticated profile id`. It retrieves course titles/descriptions/status, module and lesson structure, instructor-owned assignments and quizzes, active enrolment counts, and aggregate assignment/quiz performance. Assignment summaries include their module title when linked.
+
+The context excludes learner names, email addresses, raw submission contents, and quiz answer keys. It is bounded to recent records (20 courses, 120 modules, 240 lessons, 100 assignments, 100 quizzes, 2,000 enrolments, and 1,000 submissions/attempts). The AI is instructed to treat figures as retrieved-sample summaries rather than complete totals. Query failures fail closed for the chat request instead of silently presenting missing data as zero.
+
+This is read-only context. It does not grade, publish, message learners, or change course records. Manual role-isolation and data-accuracy checks remain required before enabling Spark AI.
