@@ -47,3 +47,8 @@ The server derives the portal from the authenticated Firebase-backed Academy pro
 - Course/instructor/institution/admin/founder data tools.
 - Autonomous actions or action approval UI.
 - Any payment or platform-setting mutation.
+
+
+## Validation note
+
+This commit is included in the repository's standard pull-request validation run; it does not change runtime behavior.
