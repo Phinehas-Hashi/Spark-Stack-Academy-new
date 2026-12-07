@@ -202,6 +202,33 @@ export async function POST(request: Request) {
         });
     }
 
+    if (portal === "founder") {
+      const results = await Promise.all([
+        db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student").eq("account_status", "active"),
+        db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "instructor").eq("account_status", "active"),
+        db.from("courses").select("id", { count: "exact", head: true }).eq("status", "published"),
+        db.from("courses").select("id", { count: "exact", head: true }).in("status", ["submitted", "under_review"]),
+        db.from("institutions").select("id", { count: "exact", head: true }).in("application_status", ["pending", "under_review"]),
+        db.from("support_tickets").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress", "waiting"]),
+        db.from("payment_transactions").select("id", { count: "exact", head: true }).eq("status", "succeeded"),
+        db.from("payment_transactions").select("id", { count: "exact", head: true }).in("status", ["pending", "processing", "failed"]),
+        db.from("instructor_payout_requests").select("id", { count: "exact", head: true }).in("status", ["requested", "under_review"]),
+      ]);
+      if (results.some(result => result.error)) throw new Error("FOUNDER_CONTEXT_UNAVAILABLE");
+      trustedContext = "Verified Founder-level aggregate Academy indicators from current database records. Counts are current snapshots, not forecasts or financial statements. Never invent revenue, growth rates, margins or trends. For amounts, refer the Founder to Revenue Intelligence and Payments pages; this context contains no transaction values. Do not execute privileged actions. " +
+        JSON.stringify({
+          activeStudents: results[0].count ?? 0,
+          activeInstructors: results[1].count ?? 0,
+          publishedCourses: results[2].count ?? 0,
+          coursesAwaitingModeration: results[3].count ?? 0,
+          institutionApplicationsAwaitingDecision: results[4].count ?? 0,
+          openSupportCases: results[5].count ?? 0,
+          successfulPaymentTransactions: results[6].count ?? 0,
+          pendingOrFailedPaymentTransactions: results[7].count ?? 0,
+          instructorPayoutRequestsAwaitingReview: results[8].count ?? 0,
+        });
+    }
+
     const model = getSparkAIModel(message);
     const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
