@@ -1,0 +1,164 @@
+import { NextResponse } from "next/server";
+import { requireAcademyUser } from "@/lib/auth/require-user";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { getSparkAIGatewayToken, getSparkAIModel, getSparkAIPortal, getSparkAIQuotaLimits, getSparkAISystemPrompt } from "@/lib/spark-ai/server";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+type GatewayDelta = { choices?: Array<{ delta?: { content?: string | Array<{ type?: string; text?: string }> } }> };
+
+function extractDelta(payload: GatewayDelta) {
+  const value = payload.choices?.[0]?.delta?.content;
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.filter(part => part.type === "text" && typeof part.text === "string").map(part => part.text).join("");
+  return "";
+}
+
+export async function POST(request: Request) {
+  try {
+    const { profile } = await requireAcademyUser();
+    const portal = getSparkAIPortal(profile.role);
+    if (!portal) return NextResponse.json({ error: "Your account cannot access Spark AI." }, { status: 403 });
+    if (process.env.SPARK_AI_ENABLED !== "true") {
+      return NextResponse.json({ error: "Spark AI is being prepared and is not enabled yet." }, { status: 503 });
+    }
+    const token = getSparkAIGatewayToken();
+    if (!token) return NextResponse.json({ error: "Spark AI is not configured. The Academy team must connect its AI Gateway." }, { status: 503 });
+
+    const raw = await request.text();
+    if (raw.length > 12000) return NextResponse.json({ error: "Your message is too large." }, { status: 413 });
+    let body: { conversationId?: unknown; message?: unknown };
+    try { body = JSON.parse(raw) as typeof body; } catch { return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 }); }
+    const conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
+    const message = typeof body.message === "string" ? body.message.trim() : "";
+    if (!/^[0-9a-f-]{36}$/i.test(conversationId) || !message || message.length > 4000) {
+      return NextResponse.json({ error: "Provide a valid conversation and a message of up to 4,000 characters." }, { status: 400 });
+    }
+
+    const db = createSupabaseAdminClient();
+    const { data: conversation, error: conversationError } = await db.from("spark_ai_conversations")
+      .select("id,portal,title,context").eq("id", conversationId).eq("profile_id", profile.id)
+      .eq("portal", portal).eq("status", "active").maybeSingle();
+    if (conversationError) throw conversationError;
+    if (!conversation) return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+
+    const limits = getSparkAIQuotaLimits();
+    const { data: allowed, error: quotaError } = await db.rpc("consume_spark_ai_daily_quota", {
+      p_profile_id: profile.id,
+      p_usage_date: new Date().toISOString().slice(0, 10),
+      p_daily_limit: limits.user,
+      p_global_limit: limits.global,
+    });
+    if (quotaError) {
+      console.error("Spark AI quota check failed", quotaError.message);
+      return NextResponse.json({ error: "Spark AI is temporarily unavailable. Please try again later." }, { status: 503 });
+    }
+    if (!allowed) return NextResponse.json({ error: "Today's Spark AI message allowance has been reached. Please try again tomorrow." }, { status: 429 });
+
+    const { data: history, error: historyError } = await db.from("spark_ai_messages")
+      .select("role,content").eq("conversation_id", conversationId).eq("profile_id", profile.id)
+      .order("created_at", { ascending: false }).limit(12);
+    if (historyError) throw historyError;
+    const previous = (history ?? []).reverse().map(item => ({ role: item.role, content: item.content }));
+    const model = getSparkAIModel(message);
+    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
+      method: "POST",
+      cache: "no-store",
+      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        model,
+        messages: [{ role: "system", content: getSparkAISystemPrompt(portal) }, ...previous, { role: "user", content: message }],
+        max_tokens: 900,
+        temperature: 0.25,
+        stream: true,
+      }),
+      signal: AbortSignal.timeout(45000),
+    });
+    if (!response.ok || !response.body) {
+      console.error("Spark AI Gateway request failed", { status: response.status, model, portal });
+      if (response.status === 401 || response.status === 403 || response.status === 402) {
+        return NextResponse.json({ error: "Spark AI is temporarily unavailable. Please contact Academy support." }, { status: 503 });
+      }
+      if (response.status === 429) return NextResponse.json({ error: "Spark AI is busy. Please wait and try again." }, { status: 429 });
+      return NextResponse.json({ error: "Spark AI could not respond right now." }, { status: 503 });
+    }
+
+    const { error: userInsertError } = await db.from("spark_ai_messages").insert({
+      conversation_id: conversationId, profile_id: profile.id, role: "user", content: message,
+    });
+    if (userInsertError) throw userInsertError;
+    const title = conversation.title === "New conversation" ? message.slice(0, 72) : conversation.title;
+    await db.from("spark_ai_conversations").update({ title, updated_at: new Date().toISOString(), last_message_at: new Date().toISOString() })
+      .eq("id", conversationId).eq("profile_id", profile.id);
+
+    const upstream = response.body;
+    const reader = upstream.getReader();
+    const decoder = new TextDecoder();
+    const encoder = new TextEncoder();
+    let buffered = "";
+    let assistantText = "";
+    const stream = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        try {
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            controller.enqueue(value);
+            buffered += decoder.decode(value, { stream: true });
+            const lines = buffered.split("\n");
+            buffered = lines.pop() ?? "";
+            for (const line of lines) {
+              if (!line.startsWith("data:")) continue;
+              const payload = line.slice(5).trim();
+              if (!payload || payload === "[DONE]") continue;
+              try {
+                assistantText += extractDelta(JSON.parse(payload) as GatewayDelta);
+              } catch {
+                // Ignore non-JSON SSE frames while preserving the original stream.
+              }
+            }
+          }
+          buffered += decoder.decode();
+          for (const line of buffered.split("\n")) {
+            if (!line.startsWith("data:")) continue;
+            const payload = line.slice(5).trim();
+            if (!payload || payload === "[DONE]") continue;
+            try { assistantText += extractDelta(JSON.parse(payload) as GatewayDelta); } catch { /* ignore trailing frame */ }
+          }
+          if (assistantText.trim()) {
+            const { error: saveError } = await db.from("spark_ai_messages").insert({
+              conversation_id: conversationId, profile_id: profile.id, role: "assistant",
+              content: assistantText.trim().slice(0, 24000), model,
+            });
+            if (saveError) console.error("Spark AI assistant history save failed", saveError.message);
+            await db.from("spark_ai_conversations").update({ updated_at: new Date().toISOString(), last_message_at: new Date().toISOString() })
+              .eq("id", conversationId).eq("profile_id", profile.id);
+          }
+          controller.close();
+        } catch (error) {
+          console.error("Spark AI stream failed", error);
+          controller.error(error);
+        } finally {
+          reader.releaseLock();
+        }
+      },
+      cancel() {
+        void reader.cancel();
+      },
+    });
+
+    return new Response(stream, {
+      headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+        "X-Spark-AI-Model": model,
+      },
+    });
+  } catch (error) {
+    console.error("Spark AI chat request failed", error);
+    return NextResponse.json({ error: "Unable to process your Spark AI request. Please sign in again." }, { status: 401 });
+  }
+}
