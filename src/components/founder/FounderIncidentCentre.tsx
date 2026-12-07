@@ -83,6 +83,7 @@ export function FounderIncidentCentre({initialIncidents,maintenance}:{initialInc
      <div className="mt-5 grid grid-cols-2 gap-3"><div className="rounded-xl bg-[#fbf8f0] p-3"><p className="text-[9px] font-bold uppercase text-[#987638]">Completed windows</p><p className="mt-1 text-xl font-semibold text-[#514c42]">{completed.length}</p></div><div className="rounded-xl bg-[#fbf8f0] p-3"><p className="text-[9px] font-bold uppercase text-[#987638]">Scheduled duration</p><p className="mt-1 text-xl font-semibold text-[#514c42]">{plannedHours.toFixed(1)}h</p></div></div><p className="mt-3 text-[10px] leading-5 text-[#8b8579]">Duration is calculated from planned start/end timestamps for completed windows. It is not independently measured service downtime.</p>
     </div>
     </details>
+   </section>
   </section>
  </main>;
 }
