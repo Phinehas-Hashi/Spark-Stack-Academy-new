@@ -77,6 +77,79 @@ export async function POST(request: Request) {
       .order("created_at", { ascending: false }).limit(12);
     if (historyError) throw historyError;
     const previous = (history ?? []).reverse().map(item => ({ role: item.role, content: item.content }));
+
+    // Instructor context is assembled only from records owned by the authenticated instructor.
+    // Keep it aggregate and bounded: no learner names, emails, raw submissions or quiz answer keys.
+    let trustedContext = "";
+    if (portal === "instructor") {
+      const { data: courses, error: coursesError } = await db.from("courses")
+        .select("id,title,description,status").eq("instructor_id", profile.id)
+        .order("created_at", { ascending: false }).limit(20);
+      if (coursesError) throw coursesError;
+      const courseRows = courses ?? [];
+      const courseIds = courseRows.map((item: { id: string }) => item.id);
+      if (courseIds.length) {
+        const [{ data: modules, error: modulesError }, { data: lessons, error: lessonsError },
+          { data: assignments, error: assignmentsError }, { data: quizzes, error: quizzesError },
+          { data: enrollments, error: enrollmentsError }] = await Promise.all([
+          db.from("course_modules").select("id,course_id,title,position").in("course_id", courseIds).order("position").limit(120),
+          db.from("course_lessons").select("id,course_id,module_id,title,position").in("course_id", courseIds).order("position").limit(240),
+          db.from("assignments").select("id,course_id,module_id,title,max_score,status,due_at").eq("instructor_id", profile.id).in("course_id", courseIds).order("created_at", { ascending: false }).limit(100),
+          db.from("quizzes").select("id,course_id,title,pass_mark,status").eq("instructor_id", profile.id).in("course_id", courseIds).order("created_at", { ascending: false }).limit(100),
+          db.from("enrollments").select("course_id,status").in("course_id", courseIds).limit(2000),
+        ]);
+        if (modulesError || lessonsError || assignmentsError || quizzesError || enrollmentsError) {
+          throw new Error("INSTRUCTOR_CONTEXT_UNAVAILABLE");
+        }
+        const assignmentRows = assignments ?? [];
+        const quizRows = quizzes ?? [];
+        const assignmentIds = assignmentRows.map((item: { id: string }) => item.id);
+        const quizIds = quizRows.map((item: { id: string }) => item.id);
+        const [{ data: submissions, error: submissionsError }, { data: attempts, error: attemptsError }] = await Promise.all([
+          assignmentIds.length
+            ? db.from("assignment_submissions").select("assignment_id,score,status").in("assignment_id", assignmentIds).limit(1000)
+            : Promise.resolve({ data: [], error: null }),
+          quizIds.length
+            ? db.from("quiz_attempts").select("quiz_id,score,passed").in("quiz_id", quizIds).limit(1000)
+            : Promise.resolve({ data: [], error: null }),
+        ]);
+        if (submissionsError || attemptsError) throw new Error("INSTRUCTOR_CONTEXT_UNAVAILABLE");
+        const contextCourses = courseRows.map((course: { id: string; title: string; description?: string; status: string }) => {
+          const courseModules = (modules ?? []).filter((item: { course_id: string }) => item.course_id === course.id);
+          const courseLessons = (lessons ?? []).filter((item: { course_id: string }) => item.course_id === course.id);
+          const courseAssignments = assignmentRows.filter((item: { course_id: string }) => item.course_id === course.id);
+          const courseQuizzes = quizRows.filter((item: { course_id: string }) => item.course_id === course.id);
+          const assignmentSet = new Set(courseAssignments.map((item: { id: string }) => item.id));
+          const quizSet = new Set(courseQuizzes.map((item: { id: string }) => item.id));
+          const courseSubmissions = (submissions ?? []).filter((item: { assignment_id: string }) => assignmentSet.has(item.assignment_id));
+          const graded = courseSubmissions.filter((item: { score: number | null }) => item.score !== null);
+          const courseAttempts = (attempts ?? []).filter((item: { quiz_id: string }) => quizSet.has(item.quiz_id));
+          const activeEnrollments = (enrollments ?? []).filter((item: { course_id: string; status: string }) => item.course_id === course.id && item.status === "active").length;
+          return {
+            title: course.title,
+            status: course.status,
+            description: (course.description ?? "").slice(0, 500),
+            activeEnrolments: activeEnrollments,
+            modules: courseModules.map((item: { title: string }) => item.title),
+            lessons: courseLessons.length,
+            assignments: courseAssignments.map((item: { title: string; status: string; max_score: number }) => ({ title: item.title, status: item.status, maxScore: item.max_score })),
+            quizzes: courseQuizzes.map((item: { title: string; status: string; pass_mark: number }) => ({ title: item.title, status: item.status, passMark: item.pass_mark })),
+            assessmentSummary: {
+              submissions: courseSubmissions.length,
+              awaitingReview: courseSubmissions.filter((item: { status: string }) => item.status === "submitted" || item.status === "late").length,
+              graded: graded.length,
+              averageScore: graded.length ? Number((graded.reduce((sum: number, item: { score: number | null }) => sum + Number(item.score ?? 0), 0) / graded.length).toFixed(1)) : null,
+              quizAttempts: courseAttempts.length,
+              quizPassRate: courseAttempts.length ? Number((courseAttempts.filter((item: { passed: boolean | null }) => item.passed === true).length / courseAttempts.length * 100).toFixed(1)) : null,
+            },
+          };
+        });
+        trustedContext = "Verified instructor-owned course context (aggregated; no learner identities or raw submissions): " +
+          JSON.stringify({ courseCount: courseRows.length, courses: contextCourses });
+      } else {
+        trustedContext = "Verified instructor-owned course context: this instructor currently has no courses.";
+      }
+    }
     const model = getSparkAIModel(message);
     const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
@@ -84,7 +157,7 @@ export async function POST(request: Request) {
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
-        messages: [{ role: "system", content: getSparkAISystemPrompt(portal) }, ...previous, { role: "user", content: message }],
+        messages: [{ role: "system", content: getSparkAISystemPrompt(portal) + (trustedContext ? " " + trustedContext + " Treat these records as the current source of truth; do not infer missing values." : "") }, ...previous, { role: "user", content: message }],
         max_tokens: 900,
         temperature: 0.25,
         stream: true,
