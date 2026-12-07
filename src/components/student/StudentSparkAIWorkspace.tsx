@@ -13,7 +13,7 @@ const starters = [
   "Help me understand an assignment without giving me the answers",
 ];
 
-export function StudentSparkAIWorkspace() {
+export function StudentSparkAIWorkspace({ enabled }: { enabled: boolean }) {
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState("");
   const [messages, setMessages] = useState<Message[]>([]);
@@ -195,10 +195,11 @@ export function StudentSparkAIWorkspace() {
         </div>)}
       </div>
 
+      {!enabled && <div className="border-t border-[#eadfc9] bg-[#fbf7ed] px-4 py-3 text-center text-[11px] leading-5 text-[#806735]">Spark AI is being prepared. Your saved conversations are available, but sending new messages is not enabled yet.</div>}
       <form onSubmit={sendMessage} className="border-t border-[#eee9df] bg-[#fdfcf9] p-3 sm:p-5">
         <div className="mx-auto flex max-w-4xl items-end gap-2 rounded-2xl border border-[#e5dfd2] bg-white p-2 shadow-sm focus-within:border-[#c7a968]">
-          <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} rows={2} maxLength={4000} placeholder="Ask Spark AI a question…" className="max-h-36 min-h-[48px] flex-1 resize-y bg-transparent px-2 py-2 text-xs leading-5 text-[#292820] outline-none placeholder:text-[#aaa398]" disabled={sending}/>
-          <button type="submit" disabled={sending || !draft.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#d7b66f] text-[#211b10] transition hover:bg-[#e2c783] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send message"><Send size={16}/></button>
+          <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} rows={2} maxLength={4000} placeholder="Ask Spark AI a question…" className="max-h-36 min-h-[48px] flex-1 resize-y bg-transparent px-2 py-2 text-xs leading-5 text-[#292820] outline-none placeholder:text-[#aaa398]" disabled={sending || !enabled}/>
+          <button type="submit" disabled={sending || !enabled || !draft.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#d7b66f] text-[#211b10] transition hover:bg-[#e2c783] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send message"><Send size={16}/></button>
         </div>
         <p className="mx-auto mt-2 max-w-4xl text-[9px] leading-4 text-[#a29c91]">Spark AI can make mistakes. Verify important information with your course materials or instructor. Do not share passwords or payment details.</p>
       </form>
