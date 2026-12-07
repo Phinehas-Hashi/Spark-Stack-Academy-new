@@ -6,7 +6,7 @@ import { signOut } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 
 const groups=[
- {label:"Overview",items:[["/admin","Dashboard"],["/admin/courses","Course moderation"]]},
+ {label:"Overview",items:[["/admin","Dashboard"],["/admin/spark-ai","Spark AI"],["/admin/courses","Course moderation"]]},
  {label:"People",items:[["/admin/instructors","Instructor admissions"],["/admin/students","Students"],["/admin/institutions","Institutions"]]},
  {label:"Academy operations",items:[["/admin/enrollments","Enrollments"],["/admin/payments","Payments & payouts"],["/admin/support","Support desk"],["/admin/announcements","Announcements"]]},
  {label:"Governance",items:[["/admin/reports","Reports & analytics"],["/admin/audit","Audit trail"],["/admin/settings","Workspace settings"],["/help-center","Help Center"],["/faq","FAQs"]]}

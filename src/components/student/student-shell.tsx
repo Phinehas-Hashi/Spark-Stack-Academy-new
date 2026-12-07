@@ -8,7 +8,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import {
-  Activity, Award, Bell, BookOpen, CalendarDays, ChevronRight, Download, FileText,
+  Activity, Award, Bell, BookOpen, CalendarDays, ChevronRight, Download, FileText, Bot,
   CircleHelp, Compass, CreditCard, GraduationCap, LayoutDashboard,
   Menu, MessageSquare, Search, Settings, ShieldCheck,
   Trophy, UserRound, X, ClipboardList, type LucideIcon,
@@ -20,6 +20,7 @@ const groups: { label: string; items: [string, string, LucideIcon][] }[] = [
     ["Discover courses", "/student/courses", Compass],
     ["My learning", "/student/my-courses", BookOpen],
     ["Learning progress", "/student/learning-progress", Activity],
+    ["Spark AI", "/student/spark-ai", Bot],
   ]},
   { label: "Study tools", items: [
     ["Assignments", "/student/assignments", ClipboardList],
