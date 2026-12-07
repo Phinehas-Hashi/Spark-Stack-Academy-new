@@ -27,7 +27,7 @@ The documentation states that card charges in USD or other supported currencies 
 
 The captured merchant dashboard showed KYC as `Pending Review`. Live payments must remain disabled until Xdigitex confirms merchant approval, settlement timing, fee schedule, supported currencies, and refund/reversal procedures.
 
-## Remaining implementation
+## Webhook receiver milestone\n\nThe server route at `src/app/api/payments/xdigitex/webhook/route.ts` accepts only the documented completed/failed event names, stores the notification in the durable inbox, finds the matching local Xdigitex transaction, and fetches the authenticated provider status. It checks the provider reference, completed/failed status, amount, and KES currency against the local transaction before marking the inbox row `verified`. An unmatched reference remains in `waiting_for_payment` for later replay. The route returns `verified_pending_settlement`; it deliberately does not update the payment transaction to succeeded/failed or grant access. The provider docs do not specify signed webhooks, so the route does not claim webhook authenticity.\n\n## Remaining implementation
 
 1. Build provider-neutral transaction initiation and status workflows.
 2. Implement the webhook receiver and replay worker using the durable inbox.
