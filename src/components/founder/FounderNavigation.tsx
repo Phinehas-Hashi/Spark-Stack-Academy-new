@@ -153,37 +153,45 @@ export function FounderNavigation({
         </div>
 
         <nav aria-label="Founder navigation" className="flex-1 space-y-5 overflow-y-auto px-4 py-5">
-          {visibleGroups.map((group) => (
-            <section key={group.label}>
-              <p className="mb-2 px-3 text-[9px] font-extrabold uppercase tracking-[.22em] text-[#c7a96e]">
-                {group.label}
-              </p>
-              <div className="space-y-1">
-                {group.items.map(([href, label]) => {
-                  const active =
-                    href === "/founder"
-                      ? path === "/founder" || path === "/founder/dashboard"
-                      : path === href || path.startsWith(href + "/");
-                  return (
-                    <Link
-                      key={href}
-                      href={href}
-                      onClick={() => setOpen(false)}
-                      aria-current={active ? "page" : undefined}
-                      className={
-                        "flex items-center rounded-lg border-l-2 px-3 py-2.5 text-[12px] font-medium transition " +
-                        (active
-                          ? "border-[#c9a45c] bg-[#c9a45c]/10 text-[#f1d99f]"
-                          : "border-transparent text-white/65 hover:bg-white/5 hover:text-white")
-                      }
-                    >
-                      {label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+          {visibleGroups.map((group) => {
+            const containsActivePage = group.items.some(([href]) =>
+              href === "/founder"
+                ? path === "/founder" || path === "/founder/dashboard"
+                : path === href || path.startsWith(href + "/"),
+            );
+            return (
+              <details key={group.label} open={containsActivePage} className="group/nav-section">
+                <summary className="mb-2 flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-[9px] font-extrabold uppercase tracking-[.22em] text-[#c7a96e] hover:bg-white/5 [&::-webkit-details-marker]:hidden">
+                  <span>{group.label}</span>
+                  <span aria-hidden="true" className="text-[11px] text-white/45 transition-transform group-open/nav-section:rotate-90">›</span>
+                </summary>
+                <div className="space-y-1 pb-1">
+                  {group.items.map(([href, label]) => {
+                    const active =
+                      href === "/founder"
+                        ? path === "/founder" || path === "/founder/dashboard"
+                        : path === href || path.startsWith(href + "/");
+                    return (
+                      <Link
+                        key={href}
+                        href={href}
+                        onClick={() => setOpen(false)}
+                        aria-current={active ? "page" : undefined}
+                        className={
+                          "flex items-center rounded-lg border-l-2 px-3 py-2.5 text-[12px] font-medium transition " +
+                          (active
+                            ? "border-[#c9a45c] bg-[#c9a45c]/10 text-[#f1d99f]"
+                            : "border-transparent text-white/65 hover:bg-white/5 hover:text-white")
+                        }
+                      >
+                        {label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </details>
+            );
+          })}
         </nav>
 
         <div className="border-t border-white/10 p-4">
