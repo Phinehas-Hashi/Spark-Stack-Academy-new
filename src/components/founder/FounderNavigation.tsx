@@ -160,7 +160,7 @@ export function FounderNavigation({
                 : path === href || path.startsWith(href + "/"),
             );
             return (
-              <details key={group.label} open={containsActivePage} className="group/nav-section">
+              <details key={group.label} open={containsActivePage} aria-label={group.label + " navigation group"} className="group/nav-section">
                 <summary className="mb-2 flex cursor-pointer list-none items-center justify-between rounded-lg px-3 py-2 text-[9px] font-extrabold uppercase tracking-[.22em] text-[#c7a96e] hover:bg-white/5 [&::-webkit-details-marker]:hidden">
                   <span>{group.label}</span>
                   <span aria-hidden="true" className="text-[11px] text-white/45 transition-transform group-open/nav-section:rotate-90">›</span>
