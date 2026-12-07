@@ -108,7 +108,9 @@ export default function SparkLearningStudio({
   const filteredModules = modules.map(module => ({
     ...module,
     lessons: lessons.filter(lesson => lesson.module_id === module.id && lesson.title.toLowerCase().includes(search.toLowerCase())),
-  })).filter(module => module.lessons.length > 0);
+    assignments: assignments.filter(item => item.module_id === module.id && !item.lesson_id),
+    quizzes: quizzes.filter(item => item.module_id === module.id && !item.lesson_id),
+  })).filter(module => module.lessons.length > 0 || module.assignments.length > 0 || module.quizzes.length > 0);
 
   function selectLesson(id: string) {
     if (!unlocked.has(id)) return;
@@ -152,7 +154,7 @@ export default function SparkLearningStudio({
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="hidden text-right sm:block"><p className="text-[10px] uppercase tracking-[.15em] text-white/45">Course progress</p><p className="text-sm font-semibold">{progress}% complete</p></div>
           <div className="h-2 w-16 overflow-hidden rounded-full bg-white/10 sm:w-32"><div className="h-full rounded-full bg-[#d5b878] transition-all" style={{ width: `${progress}%` }} /></div>
-          <button type="button" onClick={() => setShowPlaylist(v => !v)} aria-expanded={showPlaylist} aria-controls="course-curriculum" className="rounded-xl border border-[#d8bd82]/30 bg-[#d8bd82]/10 px-3 py-2 text-xs font-semibold text-[#e3ca92] hover:bg-[#d8bd82]/15 lg:hidden">{showPlaylist ? "Close lessons" : "Course lessons"}</button>
+          <button type="button" onClick={() => setShowPlaylist(true)} aria-expanded={showPlaylist} aria-controls="course-curriculum" className="rounded-xl border border-[#d8bd82]/30 bg-[#d8bd82]/10 px-3 py-2 text-xs font-semibold text-[#e3ca92] hover:bg-[#d8bd82]/15">{showPlaylist ? "Lessons open" : "Course lessons"}</button>
         </div>
       </header>
 
@@ -236,15 +238,16 @@ export default function SparkLearningStudio({
           </section>
         </main>
 
-        <aside id="course-curriculum" className={`${showPlaylist ? "block" : "hidden"} order-first border-b border-white/10 bg-[#171713] lg:sticky lg:top-0 lg:order-last lg:block lg:border-b-0 lg:border-l`}>
-          <div>
-            <div className="border-b border-white/10 p-5">
-              <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9aa6b]">Your curriculum</p>
-              <div className="mt-1 flex items-end justify-between"><h3 className="text-lg font-semibold">Course lessons</h3><span className="text-xs text-white/45">{completed.size}/{lessons.length} done</span></div>
+        <aside id="course-curriculum" role="dialog" aria-modal="true" aria-label="Course curriculum" onClick={() => setShowPlaylist(false)} className={`${showPlaylist ? "flex" : "hidden"} fixed inset-0 z-50 items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6`}>
+          <div onClick={event => event.stopPropagation()} className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#4a402d] bg-[#171713] shadow-2xl">
+            <div className="flex items-start justify-between gap-3 border-b border-white/10 p-5">
+              <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9aa6b]">Your curriculum</p>
+              <div className="mt-1 flex items-end justify-between"><h3 className="text-lg font-semibold">Course lessons</h3><span className="text-xs text-white/45">{completed.size}/{lessons.length} done</span></div></div>
+              <button type="button" onClick={() => setShowPlaylist(false)} aria-label="Close course curriculum" className="rounded-lg border border-white/15 px-3 py-2 text-xs text-white/70 hover:bg-white/10">Close ✕</button>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#d8bd82]" style={{ width: `${progress}%` }} /></div>
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a lesson..." className="mt-4 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-[#c9aa6b]/60" />
             </div>
-            <div className="max-h-[55vh] overflow-y-auto overscroll-contain p-3 lg:max-h-[calc(100vh-18rem)]">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-3">
               {filteredModules.map((module, moduleIndex) => (
                 <div key={module.id} className="mb-3">
                   <div className="flex items-center justify-between px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-white/45">{moduleIndex + 1}. {module.title}</p><span className="text-[10px] text-white/30">{module.lessons.filter(l => completed.has(l.id)).length}/{module.lessons.length}</span></div>
@@ -259,6 +262,14 @@ export default function SparkLearningStudio({
                       {locked ? <span className="text-[10px] text-white/40">Locked</span> : activeLesson ? <span className="h-1.5 w-1.5 rounded-full bg-[#d8bd82]" /> : null}
                     </button>;
                   })}</div>
+                  {(module.quizzes.length > 0 || module.assignments.length > 0) && <div className="mt-2 space-y-1 border-t border-white/10 pt-2">
+                    {module.quizzes.map(quiz => <button key={quiz.id} type="button" onClick={() => { const lastLesson = [...module.lessons].sort((a,b) => a.position - b.position).at(-1); if (lastLesson && unlocked.has(lastLesson.id)) setActiveId(lastLesson.id); setShowPlaylist(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-white/5">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-300/10 text-xs text-violet-200">Q</span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-white/80">{quiz.title}</span><span className="block text-[10px] text-white/35">Module quiz · {quiz.pass_mark}% pass mark</span></span><span className="text-[10px] text-white/40">Quiz →</span>
+                    </button>)}
+                    {module.assignments.map(assignment => <button key={assignment.id} type="button" onClick={() => { const lastLesson = [...module.lessons].sort((a,b) => a.position - b.position).at(-1); if (lastLesson && unlocked.has(lastLesson.id)) setActiveId(lastLesson.id); setShowPlaylist(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-white/5">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-300/10 text-xs text-emerald-200">A</span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-white/80">{assignment.title}</span><span className="block text-[10px] text-white/35">Module assignment · {assignment.max_score} points</span></span><span className="text-[10px] text-white/40">Task →</span>
+                    </button>)}
+                  </div>}
                 </div>
               ))}
               {filteredModules.length === 0 && <p className="px-3 py-8 text-center text-xs text-white/40">No lessons match your search.</p>}
