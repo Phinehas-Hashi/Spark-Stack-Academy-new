@@ -84,7 +84,7 @@ export default function SparkLearningStudio({
   const [showPlaylist, setShowPlaylist] = useState(true);
   const [showNotes, setShowNotes] = useState(false);
   const [search, setSearch] = useState("");
-  const [completed, setCompleted] = useState(() => new Set(completedLessonIds));
+  const [completed] = useState(() => new Set(completedLessonIds));
   const [videoError, setVideoError] = useState(false);
   const active = lessons.find(l => l.id === activeId) || lessons[0];
   const index = active ? lessons.findIndex(l => l.id === active.id) : -1;
