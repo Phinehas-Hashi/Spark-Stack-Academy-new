@@ -27,13 +27,19 @@ export default async function CoursePlayerPage({ searchParams }: { searchParams:
   const unlockedIds: string[] = [];
   let progressionOpen = true;
   for (const lesson of orderedLessons) {
-    if (lesson.is_preview || progressionOpen) unlockedIds.push(lesson.id);
-    if (!completedIds.has(lesson.id)) progressionOpen = false;
+    if (lesson.is_preview || completedIds.has(lesson.id) || progressionOpen) unlockedIds.push(lesson.id);
+    if (!lesson.is_preview && !completedIds.has(lesson.id)) progressionOpen = false;
   }
   const firstUnlocked = unlockedIds[0] || orderedLessons[0]?.id || "";
   const safeInitialLesson = lessonId && unlockedIds.includes(lessonId) ? lessonId : firstUnlocked;
 
-  const quizIds = (quizzes ?? []).filter(q => !q.is_paid).map(q => q.id);
+  const unlockedSet = new Set(unlockedIds);
+  const unlockedModuleIds = new Set(orderedLessons.filter(l => unlockedSet.has(l.id)).map(l => l.module_id));
+  const isAssessmentUnlocked = (item: { lesson_id: string | null; module_id: string | null }) =>
+    (!item.lesson_id && !item.module_id) || (!!item.lesson_id && unlockedSet.has(item.lesson_id)) || (!item.lesson_id && !!item.module_id && unlockedModuleIds.has(item.module_id));
+  const visibleAssignments = (assignments ?? []).filter(isAssessmentUnlocked);
+  const visibleQuizzes = (quizzes ?? []).filter(isAssessmentUnlocked);
+  const quizIds = visibleQuizzes.filter(q => !q.is_paid).map(q => q.id);
   const [{ data: submissions }, { data: attempts }, { data: questions }] = await Promise.all([
     db.from("assignment_submissions").select("assignment_id,status,score,feedback").eq("student_id", profile.id).in("assignment_id", (assignments ?? []).map(a => a.id).length ? (assignments ?? []).map(a => a.id) : ["00000000-0000-0000-0000-000000000000"]),
     quizIds.length ? db.from("quiz_attempts").select("quiz_id,attempt_number,score,passed").eq("student_id", profile.id).in("quiz_id", quizIds).order("attempt_number", { ascending: false }) : Promise.resolve({ data: [], error: null }),
@@ -43,11 +49,11 @@ export default async function CoursePlayerPage({ searchParams }: { searchParams:
   const safeModules = (modules ?? []).map(m => ({ id: m.id, title: m.title, position: m.position }));
   const safeLessons = orderedLessons.map(l => ({
     id: l.id, module_id: l.module_id, title: l.title, position: l.position,
-    content_type: l.content_type, content: l.content && typeof l.content === "object" ? l.content as Record<string, unknown> : {},
+    content_type: l.content_type, content: unlockedSet.has(l.id) && l.content && typeof l.content === "object" ? l.content as Record<string, unknown> : {},
     is_preview: l.is_preview,
   }));
-  const safeAssignments = (assignments ?? []).map(a => ({ id: a.id, title: a.title, instructions: a.instructions, lesson_id: a.lesson_id, module_id: a.module_id, due_at: a.due_at, max_score: a.max_score }));
-  const safeQuizzes = (quizzes ?? []).map(q => ({
+  const safeAssignments = visibleAssignments.map(a => ({ id: a.id, title: a.title, instructions: a.instructions, lesson_id: a.lesson_id, module_id: a.module_id, due_at: a.due_at, max_score: a.max_score }));
+  const safeQuizzes = visibleQuizzes.map(q => ({
     id: q.id, title: q.title, instructions: q.instructions, lesson_id: q.lesson_id, module_id: q.module_id,
     pass_mark: q.pass_mark, attempts_allowed: q.attempts_allowed, is_paid: q.is_paid,
     questions: (questions ?? []).filter(question => question.quiz_id === q.id).map(question => ({
