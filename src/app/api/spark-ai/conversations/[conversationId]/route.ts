@@ -18,6 +18,15 @@ export async function GET(_request: Request, context: { params: Promise<{ conver
       .eq("id", conversationId).eq("profile_id", profile.id).eq("portal", portal).eq("status", "active").maybeSingle();
     if (conversationError) throw conversationError;
     if (!conversation) return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+    const savedContext = conversation.context && typeof conversation.context === "object" ? conversation.context as Record<string, unknown> : {};
+    const institutionId = typeof savedContext.institutionId === "string" ? savedContext.institutionId : "";
+    if (portal === "institution" && institutionId) {
+      const [{ data: membership }, { data: owned }] = await Promise.all([
+        db.from("institution_members").select("institution_id").eq("profile_id", profile.id).eq("institution_id", institutionId).eq("status", "active").maybeSingle(),
+        db.from("institutions").select("id").eq("id", institutionId).eq("created_by", profile.id).maybeSingle(),
+      ]);
+      if (!membership && !owned) return NextResponse.json({ error: "Your access to this institution workspace has changed." }, { status: 403 });
+    }
     const { data: messages, error } = await db.from("spark_ai_messages")
       .select("id,role,content,model,created_at").eq("conversation_id", conversationId)
       .eq("profile_id", profile.id).order("created_at", { ascending: true }).limit(100);
