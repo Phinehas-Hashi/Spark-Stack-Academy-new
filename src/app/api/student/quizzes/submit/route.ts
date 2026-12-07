@@ -2,24 +2,25 @@ import {NextResponse} from "next/server";
 import {getMaintenanceBlock} from "@/lib/maintenance/guard";
 import {requireAcademyUser} from "@/lib/auth/require-user";
 import {createSupabaseAdminClient} from "@/lib/supabase/server";
+import {canAccessLearningAssessment} from "@/lib/student/assessment-access";
 export const runtime="nodejs";
 function normalize(value:unknown){return String(value??"").trim().toLowerCase();}
 export async function POST(request:Request){
- const form=await request.formData(),quizId=String(form.get("quizId")||""),back=new URL("/student/quizzes",request.url);
+ const form=await request.formData(),quizId=String(form.get("quizId")||""),requestedReturn=String(form.get("returnTo")||""),back=new URL(requestedReturn.startsWith("/student/course-player?")?requestedReturn:"/student/quizzes",request.url);
  if(!/^[0-9a-f-]{36}$/i.test(quizId))return NextResponse.redirect(back,303);
  try{
   const {profile}=await requireAcademyUser(["student"]);
   const blocked=await getMaintenanceBlock(profile,"course_access","critical_write");
   if(blocked){back.searchParams.set("error","maintenance");return NextResponse.redirect(back,303);}
   const db=createSupabaseAdminClient();
-  const {data:quiz}=await db.from("quizzes").select("id,course_id,title,pass_mark,attempts_allowed,status,is_paid").eq("id",quizId).eq("status","published").maybeSingle();
+  const {data:quiz}=await db.from("quizzes").select("id,course_id,title,pass_mark,attempts_allowed,status,is_paid,lesson_id,module_id").eq("id",quizId).eq("status","published").maybeSingle();
   if(!quiz)return NextResponse.redirect(back,303);
   const [{data:enrollment},{data:previous},{data:questions}]=await Promise.all([
    db.from("enrollments").select("id").eq("student_id",profile.id).eq("course_id",quiz.course_id).in("status",["active","completed"]).maybeSingle(),
    db.from("quiz_attempts").select("attempt_number,assessment_access_grant_id").eq("quiz_id",quizId).eq("student_id",profile.id).order("attempt_number",{ascending:false}).limit(1),
    db.from("quiz_questions").select("id,question_type,answer_key,points").eq("quiz_id",quizId)
   ]);
-  if(!enrollment||!questions?.length)return NextResponse.redirect(back,303);
+  if(!enrollment||!questions?.length)return NextResponse.redirect(back,303);if((quiz.lesson_id||quiz.module_id)&&!(await canAccessLearningAssessment(db,enrollment.id,quiz.course_id,quiz.lesson_id,quiz.module_id,!quiz.lesson_id && !!quiz.module_id)))return NextResponse.redirect(back,303);
   const attemptNumber=(previous?.[0]?.attempt_number??0)+1;
   let accessGrantId:string|null=null;
   if(quiz.is_paid){

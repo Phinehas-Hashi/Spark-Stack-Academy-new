@@ -2,11 +2,13 @@ import Link from "next/link";
 import {getStudentData} from "@/lib/student/data";
 import {StudentPageHeader,EmptyState} from "@/components/student/student-shell";
 import {MpesaPaidServiceCheckout} from "@/components/student/MpesaPaidServiceCheckout";
+import {canAccessLearningAssessment} from "@/lib/student/assessment-access";
 export default async function QuizzesPage(){
  const {db,profile}=await getStudentData();
- const {data:enrollments}=await db.from("enrollments").select("course_id").eq("student_id",profile.id).in("status",["active","completed"]);
+ const {data:enrollments}=await db.from("enrollments").select("id,course_id").eq("student_id",profile.id).in("status",["active","completed"]);
  const ids=(enrollments??[]).map(e=>e.course_id);
- const {data,error}=ids.length?await db.from("quizzes").select("id,title,instructions,time_limit_minutes,pass_mark,attempts_allowed,is_paid,pricing_key,course_id").in("course_id",ids).eq("status","published"):{data:[],error:null};
+ const {data,error}=ids.length?await db.from("quizzes").select("id,title,instructions,time_limit_minutes,pass_mark,attempts_allowed,is_paid,pricing_key,course_id,lesson_id,module_id").in("course_id",ids).eq("status","published"):{data:[],error:null};
+ const enrollmentByCourse=new Map((enrollments??[]).map(e=>[e.course_id,e.id]));const available=await Promise.all((data??[]).map(async item=>{const enrollmentId=enrollmentByCourse.get(item.course_id);if(!enrollmentId)return null;if((item.lesson_id||item.module_id)&&!(await canAccessLearningAssessment(db,enrollmentId,item.course_id,item.lesson_id,item.module_id,!item.lesson_id && !!item.module_id)))return null;return item;}));const visible=available.filter((item): item is Exclude<typeof item, null> => item !== null);
  const [{data:attempts},{data:grants},{data:prices},{data:stream}]=await Promise.all([
   db.from("quiz_attempts").select("quiz_id,attempt_number,score,passed,assessment_access_grant_id").eq("student_id",profile.id).order("attempt_number",{ascending:false}),
   db.from("assessment_access_grants").select("id,quiz_id").eq("student_id",profile.id).order("granted_at",{ascending:false}),
@@ -16,7 +18,7 @@ export default async function QuizzesPage(){
  const latest=new Map<string,NonNullable<typeof attempts>[number]>();for(const a of attempts??[])if(!latest.has(a.quiz_id))latest.set(a.quiz_id,a);
  const usage=new Map<string,number>();for(const a of attempts??[])if(a.assessment_access_grant_id)usage.set(a.assessment_access_grant_id,(usage.get(a.assessment_access_grant_id)||0)+1);
  const priceMap=new Map((prices??[]).map(p=>[p.price_key,p]));
- return <><StudentPageHeader eyebrow="Knowledge checks" title="Quizzes & assessments" description="Complete free practice quizzes or access paid assessments using Founder-approved prices."/><div className="space-y-3">{error?<p className="text-xs text-amber-800">Assessments could not be loaded.</p>:!data?.length?<EmptyState title="No assessments available" description="Published quizzes for your enrolled courses appear here."/>:data.map(q=>{
+ return <><StudentPageHeader eyebrow="Knowledge checks" title="Quizzes & assessments" description="Complete free practice quizzes or access paid assessments using Founder-approved prices."/><div className="space-y-3">{error?<p className="text-xs text-amber-800">Assessments could not be loaded.</p>:!visible.length?<EmptyState title="No assessments available" description="Published quizzes for your enrolled courses appear here."/>:visible.map(q=>{
   const a=latest.get(q.id);const grant=(grants??[]).find(g=>g.quiz_id===q.id&&(usage.get(g.id)||0)<q.attempts_allowed);
   const price=q.pricing_key?priceMap.get(q.pricing_key):null;
   const canPay=!!price&&price.status==="approved"&&!!price.amount_kes;
