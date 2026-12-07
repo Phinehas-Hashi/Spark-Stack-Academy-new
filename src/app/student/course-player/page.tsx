@@ -64,7 +64,14 @@ export default async function CoursePlayerPage({ searchParams }: { searchParams:
     pass_mark: q.pass_mark, attempts_allowed: q.attempts_allowed, is_paid: q.is_paid,
     questions: (questions ?? []).filter(question => question.quiz_id === q.id).map(question => ({
       id: question.id, question_text: question.question_text, question_type: question.question_type,
-      options: Array.isArray(question.options) ? question.options as string[] : [], points: question.points,
+      options: Array.isArray(question.options) ? question.options
+        .map(option => {
+          if (typeof option === "string") return option;
+          if (option && typeof option === "object" && "text" in option && typeof option.text === "string") return option.text;
+          if (option && typeof option === "object" && "label" in option && typeof option.label === "string") return option.label;
+          return "";
+        })
+        .filter(Boolean) : [], points: question.points,
     })),
   }));
 
