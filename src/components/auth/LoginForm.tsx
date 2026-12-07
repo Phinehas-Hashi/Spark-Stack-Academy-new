@@ -45,16 +45,9 @@ export function LoginForm({ privateAccess = false }: { privateAccess?: boolean }
 
   async function completeLogin(token: string, user?: User) {
     setVerificationPending(false);
-    if (privateAccess) {
-      const bootstrap = await fetch("/api/auth/bootstrap-founder", {
-        method: "POST", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: token }),
-      });
-      if (!bootstrap.ok) {
-        const result = await bootstrap.json().catch(() => ({}));
-        throw new Error(result.error ?? "Founder access could not be verified.");
-      }
-    }
+    // Private staff sign-in must never run first-Founder provisioning.
+    // Founder bootstrap is a one-time, separate operation; existing Founder
+    // and invited Admin profiles are authorised by the session destination.
     const csrfResponse = await fetch("/api/auth/session", { method: "GET", credentials: "same-origin" });
     if (!csrfResponse.ok) throw new Error("Could not initialise a secure sign-in.");
     const { csrfToken } = await csrfResponse.json() as { csrfToken: string };
