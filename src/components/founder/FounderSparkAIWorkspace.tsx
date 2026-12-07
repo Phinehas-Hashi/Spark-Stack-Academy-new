@@ -174,7 +174,7 @@ export function FounderSparkAIWorkspace({ enabled }: { enabled: boolean }) {
     <section className="flex min-h-[560px] min-w-0 flex-col">
       <header className="flex items-center gap-3 border-b border-[#eee9df] px-4 py-4 sm:px-6">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#1b1b17] text-[#e5c987]"><Bot size={20}/></span>
-        <div className="min-w-0 flex-1"><p className="text-sm font-bold text-[#24231e]">Spark AI</p><p className="mt-0.5 text-[10px] text-[#8c877e]">Your Academy operations companion</p></div>
+        <div className="min-w-0 flex-1"><p className="text-sm font-bold text-[#24231e]">Spark AI</p><p className="mt-0.5 text-[10px] text-[#8c877e]">Your executive intelligence workspace</p></div>
         <span className="hidden items-center gap-1.5 rounded-full border border-[#e9e2d4] bg-[#faf8f2] px-3 py-1.5 text-[9px] font-bold text-[#8d713e] sm:flex"><Sparkles size={12}/> EXECUTIVE MODE</span>
       </header>
 
@@ -200,7 +200,8 @@ export function FounderSparkAIWorkspace({ enabled }: { enabled: boolean }) {
           <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} rows={2} maxLength={4000} placeholder="Ask Spark AI about Academy operations…" className="max-h-36 min-h-[48px] flex-1 resize-y bg-transparent px-2 py-2 text-xs leading-5 text-[#292820] outline-none placeholder:text-[#aaa398]" disabled={sending || !enabled}/>
           <button type="submit" disabled={sending || !enabled || !draft.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#d7b66f] text-[#211b10] transition hover:bg-[#e2c783] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send message"><Send size={16}/></button>
         </div>
-        <p className="mx-auto mt-2 max-w-4xl text-[9px] leading-4 text-[#a29c91]">Spark AI can use aggregated records from courses you own, including modules, lessons, assessments and performance summaries. It does not receive learner names or raw submissions. Verify recommendations before acting. Do not share passwords or payment details.</p>
+        <p className="mx-auto mt-2 max-w-4xl text-[9px] leading-4 text-[#a29c91]">Spark AI uses verified Academy-wide aggregate indicators. It does not receive learner identities, support message bodies, payment credentials or transaction amounts. Treat outputs as decision support and verify figures in source dashboards. Do not share passwords or payment details.</p>
+        <p className="mx-auto mt-2 max-w-4xl text-center text-[9px] text-[#9b958a]"><a href="/privacy" className="underline underline-offset-2 hover:text-[#806735]">Privacy & AI data use</a></p>
       </form>
     </section>
   </div>;
