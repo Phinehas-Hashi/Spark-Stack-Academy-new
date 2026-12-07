@@ -38,6 +38,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Send a message of up to 1,200 characters." }, { status: 400 });
     }
 
+    if (process.env.SPARK_AI_ENABLED !== "true") {
+      return NextResponse.json({ error: "Spark AI is being prepared and is not enabled for learners yet." }, { status: 503 });
+    }
+
     const token = process.env.AI_GATEWAY_API_KEY || process.env.VERCEL_OIDC_TOKEN;
     if (!token) return NextResponse.json({ error: "Spark AI is not configured yet. The Academy team needs to enable its AI Gateway connection." }, { status: 503 });
     const model = process.env.AI_GATEWAY_MODEL || "alibaba/qwen3.5-flash";
