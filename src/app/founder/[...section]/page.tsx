@@ -89,6 +89,7 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
    ];
    return <FounderIntelligence section="system-health" metrics={[{label:"Database check",value:dbOk?"Passed":"Needs review"},{label:"Firebase config",value:firebaseConfigured?"Present":"Missing"},{label:"M-Pesa",value:mpesaConfigured?"Enabled":"Not enabled"},{label:"Recent payment records",value:paymentRows.length}]} insights={health} generatedAt={new Date().toISOString()}/>;
   }
+ }
  if(key==="spark-ai"){
   const enabled=process.env.SPARK_AI_ENABLED==="true" && Boolean((await import("@/lib/spark-ai/server")).getSparkAIGatewayToken());
   const {FounderSparkAIWorkspace}=await import("@/components/founder/FounderSparkAIWorkspace");
