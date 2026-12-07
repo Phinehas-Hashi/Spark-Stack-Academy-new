@@ -78,7 +78,6 @@ export function FounderControlTower({initialEvents}:{initialEvents:EventRow[]}){
      <div className="mt-3 flex flex-wrap gap-1.5">{event.target_portals.map(p=><span key={p} className="rounded-full bg-[#f7f4ec] px-2.5 py-1 text-[9px] font-semibold capitalize text-[#756344]">{p} portal</span>)}{event.target_services.map(s=><span key={s} className="rounded-full bg-[#f0f1f2] px-2.5 py-1 text-[9px] font-semibold text-[#62656a]">{s.replaceAll("_"," ")}</span>)}<span className="rounded-full bg-[#f7f4ec] px-2.5 py-1 text-[9px] font-semibold text-[#756344]">{event.jobs?.filter(j=>j.status==="sent").length??0} notification dispatches sent</span></div>
     </article>)}
    </div>
-  </sectio
-  </details>>
+  </details>
  </main>;
 }
