@@ -14,10 +14,6 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
   const courseNames = new Map((courses ?? []).map(c => [c.id, c.title]));
   const lessonNames = new Map((lessons ?? []).map(l => [l.id, l.title]));
   const moduleNames = new Map((modules ?? []).map(m => [m.id, m.title]));
-  const lessonsByCourse = new Map<string, typeof lessons>();
-  for (const lesson of lessons ?? []) lessonsByCourse.set(lesson.course_id, [...(lessonsByCourse.get(lesson.course_id) ?? []), lesson]);
-  const modulesByCourse = new Map<string, typeof modules>();
-  for (const module of modules ?? []) modulesByCourse.set(module.course_id, [...(modulesByCourse.get(module.course_id) ?? []), module]);
 
   return <>
     <InstructorPageHeader eyebrow="Assessment studio" title="Assignments" description="Create coursework, save drafts, publish when ready and review student submissions." />
@@ -36,7 +32,7 @@ export default async function AssignmentsPage({ searchParams }: { searchParams: 
       <InstructorCreateDrawer title="Create an assignment" description="Save a draft for review or publish it immediately. Link it to a lesson, module or the whole course." triggerLabel="Create assignment">
         <form action="/api/instructor/assignments" method="post" className="space-y-3">
           <label className="block text-[11px] font-semibold">Course<select name="courseId" required className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs"><option value="">Select course</option>{courses?.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
-          <label className="block text-[11px] font-semibold">Module (optional)<select name="moduleId" className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs"><option value="">Course-wide / choose lesson below</option>{modules?.map(m => <option key={m.id} value={m.id}>{courseNames.get(m.course_id)} — {m.title}</option>)}</select></label>
+          <label className="block text-[11px] font-semibold">Module (optional)<select name="moduleId" className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs"><option value="">Course-wide / choose lesson below</option>{modules?.map(courseModule => <option key={courseModule.id} value={courseModule.id}>{courseNames.get(courseModule.course_id)} — {courseModule.title}</option>)}</select></label>
           <label className="block text-[11px] font-semibold">Lesson (optional)<select name="lessonId" className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs"><option value="">No specific lesson</option>{lessons?.map(l => <option key={l.id} value={l.id}>{courseNames.get(l.course_id)} — {l.title}</option>)}</select></label>
           <label className="block text-[11px] font-semibold">Title<input name="title" required minLength={3} maxLength={120} className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs font-normal" /></label>
           <label className="block text-[11px] font-semibold">Instructions<textarea name="instructions" required minLength={10} maxLength={5000} rows={5} className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs font-normal" /></label>
