@@ -55,3 +55,11 @@ export function getSparkAISystemPrompt(portal: SparkAIPortal) {
   };
   return [...shared, roleGuidance[portal]].join(" ");
 }
+
+export function getSparkAIErrorStatus(error: unknown) {
+  if (!(error instanceof Error)) return 500;
+  if (error.name === "TimeoutError") return 504;
+  if (error.message === "UNAUTHENTICATED") return 401;
+  if (error.message === "FORBIDDEN" || error.message === "ACCOUNT_NOT_ACTIVE") return 403;
+  return 500;
+}
