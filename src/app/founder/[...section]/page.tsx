@@ -102,6 +102,11 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
   }
   return <FounderIntelligence section="command-center" metrics={[...metrics,{label:"Urgent cases",value:urgentTickets.length},{label:"Payout value awaiting review",value:"KSh "+pendingPayouts.toLocaleString("en-KE")}]} insights={signals} generatedAt={new Date().toISOString()}/>;
  }
+ if(key==="spark-ai"){
+  const enabled=process.env.SPARK_AI_ENABLED==="true" && Boolean((await import("@/lib/spark-ai/server")).getSparkAIGatewayToken());
+  const {FounderSparkAIWorkspace}=await import("@/components/founder/FounderSparkAIWorkspace");
+  return <FounderSparkAIWorkspace enabled={enabled}/>;
+ }
  if(key==="control-tower"){
   const [{data:events,error:eventsError},{data:jobs,error:jobsError}]=await Promise.all([
    db.from("maintenance_windows").select("*").order("created_at",{ascending:false}).limit(100),
