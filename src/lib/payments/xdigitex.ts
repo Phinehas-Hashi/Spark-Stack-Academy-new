@@ -132,7 +132,7 @@ export async function initiateXdigitexPayment(input: {
   if (input.gateway === "card" && (typeof body.redirect_url !== "string" || !body.redirect_url.startsWith("https://"))) {
     throw new Error("XDIGITEX_CHECKOUT_URL_INVALID");
   }
-  return body;
+  return { ...body, reference: body.reference };
 }
 
 export async function getXdigitexPaymentStatus(reference: string) {
