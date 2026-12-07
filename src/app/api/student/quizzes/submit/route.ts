@@ -5,7 +5,7 @@ import {createSupabaseAdminClient} from "@/lib/supabase/server";
 export const runtime="nodejs";
 function normalize(value:unknown){return String(value??"").trim().toLowerCase();}
 export async function POST(request:Request){
- const form=await request.formData(),quizId=String(form.get("quizId")||""),back=new URL("/student/quizzes",request.url);
+ const form=await request.formData(),quizId=String(form.get("quizId")||""),requestedReturn=String(form.get("returnTo")||""),back=new URL(requestedReturn.startsWith("/student/course-player?")?requestedReturn:"/student/quizzes",request.url);
  if(!/^[0-9a-f-]{36}$/i.test(quizId))return NextResponse.redirect(back,303);
  try{
   const {profile}=await requireAcademyUser(["student"]);
