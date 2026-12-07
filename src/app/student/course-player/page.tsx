@@ -37,7 +37,11 @@ export default async function CoursePlayerPage({ searchParams }: { searchParams:
   const unlockedModuleIds = new Set(orderedLessons.filter(l => unlockedSet.has(l.id)).map(l => l.module_id));
   const isAssessmentUnlocked = (item: { lesson_id: string | null; module_id: string | null }) =>
     (!item.lesson_id && !item.module_id) || (!!item.lesson_id && unlockedSet.has(item.lesson_id)) || (!item.lesson_id && !!item.module_id && unlockedModuleIds.has(item.module_id));
-  const visibleAssignments = (assignments ?? []).filter(isAssessmentUnlocked);
+  const visibleAssignments = (assignments ?? []).filter(item => {
+    if (item.lesson_id) return completedIds.has(item.lesson_id);
+    if (item.module_id) return orderedLessons.filter(l => l.module_id === item.module_id).every(l => completedIds.has(l.id));
+    return true;
+  });
   const visibleQuizzes = (quizzes ?? []).filter(isAssessmentUnlocked);
   const quizIds = visibleQuizzes.filter(q => !q.is_paid).map(q => q.id);
   const [{ data: submissions }, { data: attempts }, { data: questions }] = await Promise.all([
