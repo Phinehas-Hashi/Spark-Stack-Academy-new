@@ -49,7 +49,7 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
  const page=pages[key]??(key==="wallets/wallets"?{title:"Wallets & Payouts",description:"Review instructor earnings and payout requests.",group:"Operations"}:null);
  if(!page)return <main className="rounded-2xl border border-[#e9e5dc] bg-white p-8"><p className="text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Founder workspace</p><h1 className="mt-3 text-2xl font-semibold">Page not found</h1><Link href="/founder" className="mt-5 inline-flex text-sm font-bold text-[#987638]">Return to command centre →</Link></main>;
  const db=createSupabaseAdminClient();
- if(key==="spark-ai"||key==="command-center"||key==="system-health"){
+ if(key==="command-center"||key==="system-health"){
   const [students,instructors,admins,courses,institutions,tickets,payouts,payments,provider]=await Promise.all([
    db.from("profiles").select("id",{count:"exact",head:true}).eq("role","student").eq("account_status","active"),
    db.from("profiles").select("id",{count:"exact",head:true}).eq("role","instructor").eq("account_status","active"),
