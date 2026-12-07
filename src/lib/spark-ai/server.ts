@@ -1,7 +1,5 @@
 import "server-only";
 
-import type { User } from "@/lib/auth/types";
-
 export type SparkAIPortal = "student" | "instructor" | "institution" | "admin" | "founder";
 
 const ROLE_PORTAL: Record<string, SparkAIPortal> = {
