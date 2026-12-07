@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
-import { getSparkAIGatewayToken, getSparkAIModel, getSparkAIPortal, getSparkAIQuotaLimits, getSparkAISystemPrompt } from "@/lib/spark-ai/server";
+import { getSparkAIGatewayToken, getSparkAIErrorStatus, getSparkAIModel, getSparkAIPortal, getSparkAIQuotaLimits, getSparkAISystemPrompt } from "@/lib/spark-ai/server";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -172,6 +172,6 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Spark AI chat request failed", error);
-    return NextResponse.json({ error: "Unable to process your Spark AI request. Please sign in again." }, { status: 401 });
+    return NextResponse.json({ error: "Unable to process your Spark AI request." }, { status: getSparkAIErrorStatus(error) });
   }
 }
