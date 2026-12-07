@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { BookOpen, Clock3, GraduationCap } from "lucide-react";
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
-import { MpesaCheckout } from "@/components/student/mpesa-checkout";
+import { XdigitexCheckout } from "@/components/student/XdigitexCheckout";
 import { CourseReviewPanel } from "@/components/student/CourseReviewPanel";
 import { InstitutionMerchantCheckout } from "@/components/student/InstitutionMerchantCheckout";
 import { getProfileSparkVerification, getInstitutionSparkVerification } from "@/lib/verification/read";
