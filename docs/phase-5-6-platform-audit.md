@@ -54,6 +54,7 @@ The current `commercial_settings.payment_providers` configuration reports:
 
 The Spark AI route was hardened to:
 - reject oversized request bodies before processing,
+- require the explicit server-side `SPARK_AI_ENABLED=true` feature flag before any model request, (the default is disabled),
 - use only server-side `AI_GATEWAY_API_KEY` or `VERCEL_OIDC_TOKEN` credentials (not a client-supplied authentication header),
 - treat all client-supplied chat history as untrusted context.
 
