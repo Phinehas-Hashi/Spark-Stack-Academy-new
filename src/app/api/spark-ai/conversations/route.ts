@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import { getSparkAIPortal, isSparkAIPortal } from "@/lib/spark-ai/server";
+import { getSparkAIPortal, getSparkAIErrorStatus, isSparkAIPortal } from "@/lib/spark-ai/server";
 
 export const runtime = "nodejs";
 
@@ -32,7 +32,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ conversations: data ?? [], portal });
   } catch (error) {
     console.error("Spark AI conversation list failed", error);
-    return NextResponse.json({ error: "Please sign in again to access Spark AI conversations." }, { status: 401 });
+    return NextResponse.json({ error: "Unable to load Spark AI conversations." }, { status: getSparkAIErrorStatus(error) });
   }
 }
 
@@ -65,6 +65,6 @@ export async function POST(request: Request) {
     return NextResponse.json({ conversation: data }, { status: 201 });
   } catch (error) {
     console.error("Spark AI conversation creation failed", error);
-    return NextResponse.json({ error: "Unable to create a Spark AI conversation." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to create a Spark AI conversation." }, { status: getSparkAIErrorStatus(error) });
   }
 }
