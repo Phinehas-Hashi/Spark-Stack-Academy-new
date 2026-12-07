@@ -2,17 +2,18 @@
 
 ## Current milestone
 
-The server-only Xdigitex API client is available in `src/lib/payments/xdigitex.ts`. It supports:
+The feature branch contains:
 
-- `POST /payments/initiate` with `card` or `mobile` gateway.
-- `GET /payments/{reference}/status`.
-- API-key authentication through the server-only `X-API-Key` header.
-- HTTPS-only API and callback URLs.
-- Strict provider reference and status validation.
+- A server-only Xdigitex API client in `src/lib/payments/xdigitex.ts` for `card` and `mobile` initiation and authenticated status lookup.
+- A server environment-variable contract for the API key; the key is never exposed to browser code.
+- A durable, service-role-only `xdigitex_webhook_inbox` table with event deduplication, retry state, and reference indexing.
+- Xdigitex registered as disabled in commercial provider settings.
+
+The inbox records provider notifications only. It does not mark payments paid or trigger fulfilment. The webhook handler must query the authenticated provider status endpoint before any settlement action.
 
 ## Activation status
 
-Xdigitex remains disabled. No checkout route calls this client yet, and no transaction can be marked paid by this module. The provider must not be enabled until settlement and fulfilment are connected to every supported order type and independently verified.
+Xdigitex remains disabled. No checkout route calls this client yet, and no transaction can be marked paid by this module. Historical Daraja transactions and their existing settlement functions remain unchanged.
 
 ## Provider documentation constraints
 
@@ -26,11 +27,12 @@ The documentation states that card charges in USD or other supported currencies 
 
 The captured merchant dashboard showed KYC as `Pending Review`. Live payments must remain disabled until Xdigitex confirms merchant approval, settlement timing, fee schedule, supported currencies, and refund/reversal procedures.
 
-## Required next milestone
+## Remaining implementation
 
-1. Add a provider-neutral transaction initiation and status workflow.
-2. Add durable Xdigitex webhook inbox and replay.
-3. Generalize settlement dispatch without changing historical Daraja transactions.
+1. Build provider-neutral transaction initiation and status workflows.
+2. Implement the webhook receiver and replay worker using the durable inbox.
+3. Generalize settlement dispatch without changing historical Daraja transactions or existing fulfilment guarantees.
 4. Adapt course, membership, digital product, assessment, certificate, institution subscription, and Spark Verified Plus checkout flows.
-5. Add idempotency, amount/currency/reference validation, reconciliation and tests.
-6. Enable only after sandbox/test transactions and all fulfilment paths pass.
+5. Add idempotency, amount/currency/reference validation, reconciliation and automated tests.
+6. Run end-to-end test payments and validate all fulfilment paths.
+7. Enable only after merchant approval and confirmed commercial terms.
