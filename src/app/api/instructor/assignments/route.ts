@@ -37,7 +37,7 @@ export async function POST(request: Request) {
     }
 
     if (!uuid.test(courseId) || title.length < 3 || title.length > 120 || instructions.length < 10 || instructions.length > 5000 ||
-      !Number.isInteger(max) || max < 1 || max > 1000 || (lessonId && !uuid.test(lessonId)) || (moduleId && !uuid.test(moduleId))) {
+      !Number.isInteger(max) || max < 1 || max > 1000 || !moduleId || !uuid.test(moduleId) || (lessonId && !uuid.test(lessonId))) {
       back.searchParams.set("error", "validation");
       return NextResponse.redirect(back, 303);
     }
@@ -50,7 +50,7 @@ export async function POST(request: Request) {
     }
     if (lessonId) {
       const { data: lesson } = await db.from("course_lessons").select("id,module_id").eq("id", lessonId).eq("course_id", courseId).maybeSingle();
-      if (!lesson || (moduleId && lesson.module_id !== moduleId)) return NextResponse.redirect(back, 303);
+      if (!lesson || lesson.module_id !== moduleId) return NextResponse.redirect(back, 303);
     }
 
     const status = action === "publish" ? "published" : "draft";
