@@ -89,6 +89,7 @@ export default async function InstitutionDashboard({ searchParams }: { searchPar
   const visibleNavigation = navigation.filter(([key]) => {
     if (key === "verification") return isSparkVerifiedEnabled() && profile.role === "institution_owner" && (membership?.member_role === "owner" || institution.created_by === profile.id);
     const permission = navPermissions[key];
+    if (key === "spark-ai" && !membership && institution.created_by === profile.id) return true;
     return !permission || (!!membership && hasInstitutionPermission(activeRole, permission));
   });
   const view = visibleNavigation.some(item => item[0] === requestedView) ? requestedView : "overview";
