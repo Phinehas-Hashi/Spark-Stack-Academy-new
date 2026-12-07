@@ -101,7 +101,10 @@ export async function POST(request: Request) {
     const { error: userInsertError } = await db.from("spark_ai_messages").insert({
       conversation_id: conversationId, profile_id: profile.id, role: "user", content: message,
     });
-    if (userInsertError) throw userInsertError;
+    if (userInsertError) {
+      await response.body.cancel().catch(() => undefined);
+      throw userInsertError;
+    }
     const title = conversation.title === "New conversation" ? message.slice(0, 72) : conversation.title;
     await db.from("spark_ai_conversations").update({ title, updated_at: new Date().toISOString(), last_message_at: new Date().toISOString() })
       .eq("id", conversationId).eq("profile_id", profile.id);
