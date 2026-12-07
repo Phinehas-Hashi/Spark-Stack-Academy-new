@@ -24,6 +24,10 @@ function numericAmount(value: unknown): number | null {
 }
 
 export async function POST(request: Request) {
+  // Provider callbacks must never settle transactions from a Preview deployment.
+  if (process.env.VERCEL_ENV === "preview") {
+    return NextResponse.json({ error: "Payment webhooks are disabled in Preview." }, { status: 403 });
+  }
   let payload: XdigitexWebhook;
   try {
     payload = await request.json() as XdigitexWebhook;
