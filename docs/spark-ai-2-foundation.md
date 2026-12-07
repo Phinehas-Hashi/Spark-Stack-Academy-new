@@ -52,3 +52,6 @@ The server derives the portal from the authenticated Firebase-backed Academy pro
 ## Validation note
 
 This commit is included in the repository's standard pull-request validation run; it does not change runtime behavior.
+
+
+Validation checkpoint: the shared AI route, conversation ownership checks and maintenance gate are included in the current foundation commit.
