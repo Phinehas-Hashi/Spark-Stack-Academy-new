@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import { getSparkAIPortal } from "@/lib/spark-ai/server";
+import { getSparkAIPortal, getSparkAIErrorStatus } from "@/lib/spark-ai/server";
 
 export const runtime = "nodejs";
 
@@ -34,7 +34,7 @@ export async function GET(_request: Request, context: { params: Promise<{ conver
     return NextResponse.json({ conversation, messages: messages ?? [] });
   } catch (error) {
     console.error("Spark AI conversation history failed", error);
-    return NextResponse.json({ error: "Unable to load this conversation." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to load this conversation." }, { status: getSparkAIErrorStatus(error) });
   }
 }
 
@@ -53,6 +53,6 @@ export async function DELETE(_request: Request, context: { params: Promise<{ con
     return NextResponse.json({ deleted: true });
   } catch (error) {
     console.error("Spark AI conversation deletion failed", error);
-    return NextResponse.json({ error: "Unable to delete this conversation." }, { status: 500 });
+    return NextResponse.json({ error: "Unable to delete this conversation." }, { status: getSparkAIErrorStatus(error) });
   }
 }
