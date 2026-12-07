@@ -20,7 +20,7 @@ export async function POST(request:Request){
    db.from("quiz_attempts").select("attempt_number,assessment_access_grant_id").eq("quiz_id",quizId).eq("student_id",profile.id).order("attempt_number",{ascending:false}).limit(1),
    db.from("quiz_questions").select("id,question_type,answer_key,points").eq("quiz_id",quizId)
   ]);
-  if(!enrollment||!questions?.length)return NextResponse.redirect(back,303);if((quiz.lesson_id||quiz.module_id)&&!(await canAccessLearningAssessment(db,enrollment.id,quiz.course_id,quiz.lesson_id,quiz.module_id,!!quiz.module_id)))return NextResponse.redirect(back,303);
+  if(!enrollment||!questions?.length)return NextResponse.redirect(back,303);if((quiz.lesson_id||quiz.module_id)&&!(await canAccessLearningAssessment(db,enrollment.id,quiz.course_id,quiz.lesson_id,quiz.module_id,!quiz.lesson_id && !!quiz.module_id)))return NextResponse.redirect(back,303);
   const attemptNumber=(previous?.[0]?.attempt_number??0)+1;
   let accessGrantId:string|null=null;
   if(quiz.is_paid){
