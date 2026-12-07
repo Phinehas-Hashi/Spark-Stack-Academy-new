@@ -108,8 +108,8 @@ export default function SparkLearningStudio({
   const filteredModules = modules.map(module => ({
     ...module,
     lessons: lessons.filter(lesson => lesson.module_id === module.id && lesson.title.toLowerCase().includes(search.toLowerCase())),
-    assignments: assignments.filter(item => item.module_id === module.id && !item.lesson_id),
-    quizzes: quizzes.filter(item => item.module_id === module.id && !item.lesson_id),
+    assignments: assignments.filter(item => item.module_id === module.id),
+    quizzes: quizzes.filter(item => item.module_id === module.id),
   })).filter(module => module.lessons.length > 0 || module.assignments.length > 0 || module.quizzes.length > 0);
 
   function selectLesson(id: string) {
@@ -263,10 +263,10 @@ export default function SparkLearningStudio({
                     </button>;
                   })}</div>
                   {(module.quizzes.length > 0 || module.assignments.length > 0) && <div className="mt-2 space-y-1 border-t border-white/10 pt-2">
-                    {module.quizzes.map(quiz => <button key={quiz.id} type="button" onClick={() => { const lastLesson = [...module.lessons].sort((a,b) => a.position - b.position).at(-1); if (lastLesson && unlocked.has(lastLesson.id)) setActiveId(lastLesson.id); setShowPlaylist(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-white/5">
+                    {module.quizzes.map(quiz => <button key={quiz.id} type="button" onClick={() => { const targetLesson = lessons.find(lesson => lesson.id === quiz.lesson_id) || [...module.lessons].sort((a,b) => a.position - b.position).at(-1); if (targetLesson && unlocked.has(targetLesson.id)) setActiveId(targetLesson.id); setShowPlaylist(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-white/5">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-violet-300/10 text-xs text-violet-200">Q</span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-white/80">{quiz.title}</span><span className="block text-[10px] text-white/35">Module quiz · {quiz.pass_mark}% pass mark</span></span><span className="text-[10px] text-white/40">Quiz →</span>
                     </button>)}
-                    {module.assignments.map(assignment => <button key={assignment.id} type="button" onClick={() => { const lastLesson = [...module.lessons].sort((a,b) => a.position - b.position).at(-1); if (lastLesson && unlocked.has(lastLesson.id)) setActiveId(lastLesson.id); setShowPlaylist(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-white/5">
+                    {module.assignments.map(assignment => <button key={assignment.id} type="button" onClick={() => { const targetLesson = lessons.find(lesson => lesson.id === assignment.lesson_id) || [...module.lessons].sort((a,b) => a.position - b.position).at(-1); if (targetLesson && unlocked.has(targetLesson.id)) setActiveId(targetLesson.id); setShowPlaylist(false); }} className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left hover:bg-white/5">
                       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-emerald-300/10 text-xs text-emerald-200">A</span><span className="min-w-0 flex-1"><span className="block truncate text-xs font-medium text-white/80">{assignment.title}</span><span className="block text-[10px] text-white/35">Module assignment · {assignment.max_score} points</span></span><span className="text-[10px] text-white/40">Task →</span>
                     </button>)}
                   </div>}
