@@ -6,6 +6,9 @@ import { getXdigitexPaymentStatus } from "@/lib/payments/xdigitex";
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  if (process.env.VERCEL_ENV !== "production") {
+    return NextResponse.json({ error: "Live payment status settlement is disabled outside Production." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   try {
     const { profile } = await requireAcademyUser(["student"]);
     const reference = new URL(request.url).searchParams.get("reference")?.trim() || "";

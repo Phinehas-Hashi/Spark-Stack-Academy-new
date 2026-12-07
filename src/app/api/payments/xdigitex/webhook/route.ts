@@ -24,6 +24,9 @@ function numericAmount(value: unknown): number | null {
 }
 
 export async function POST(request: Request) {
+  if (process.env.VERCEL_ENV !== "production") {
+    return NextResponse.json({ error: "Payment webhooks are disabled outside Production." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   let payload: XdigitexWebhook;
   try {
     payload = await request.json() as XdigitexWebhook;
