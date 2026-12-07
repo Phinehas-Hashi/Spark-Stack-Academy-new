@@ -26,6 +26,8 @@ export async function POST(request: Request) {
     const token = getSparkAIGatewayToken();
     if (!token) return NextResponse.json({ error: "Spark AI is not configured. The Academy team must connect its AI Gateway." }, { status: 503 });
 
+    const declaredLength = Number(request.headers.get("content-length") || 0);
+    if (declaredLength > 12000) return NextResponse.json({ error: "Your message is too large." }, { status: 413 });
     const raw = await request.text();
     if (raw.length > 12000) return NextResponse.json({ error: "Your message is too large." }, { status: 413 });
     let body: { conversationId?: unknown; message?: unknown };
@@ -95,7 +97,6 @@ export async function POST(request: Request) {
     const upstream = response.body;
     const reader = upstream.getReader();
     const decoder = new TextDecoder();
-    const encoder = new TextEncoder();
     let buffered = "";
     let assistantText = "";
     const stream = new ReadableStream<Uint8Array>({
