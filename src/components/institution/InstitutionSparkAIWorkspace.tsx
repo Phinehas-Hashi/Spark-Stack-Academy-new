@@ -7,10 +7,10 @@ type Conversation = { id: string; title: string; updated_at: string; context?: R
 type Message = { id?: string; role: "user" | "assistant"; content: string; created_at?: string };
 
 const starters = [
-  "Help me structure a lesson for my course",
-  "Create a weekly teaching plan",
-  "Suggest formative assessment questions for a lesson",
-  "Help me design a fair assignment rubric",
+  "Summarise the academic activity across my institution.",
+  "Help me prioritise institution operations this week.",
+  "Prepare an academic report from verified institution metrics.",
+  "Explain the current enrolment and course indicators.",
 ];
 
 export function InstitutionSparkAIWorkspace({ enabled, institutionId }: { enabled: boolean; institutionId: string }) {
