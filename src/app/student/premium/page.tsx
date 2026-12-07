@@ -1,6 +1,6 @@
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
-import { MpesaMembershipCheckout } from "@/components/student/mpesa-membership-checkout";
+import { XdigitexCheckout } from "@/components/student/XdigitexCheckout";
 
 const planLabels: Record<string, string> = {
   premium_monthly: "Monthly membership",
