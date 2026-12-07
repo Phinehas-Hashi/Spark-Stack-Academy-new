@@ -201,6 +201,7 @@ export function InstructorSparkAIWorkspace({ enabled }: { enabled: boolean }) {
           <button type="submit" disabled={sending || !enabled || !draft.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#d7b66f] text-[#211b10] transition hover:bg-[#e2c783] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send message"><Send size={16}/></button>
         </div>
         <p className="mx-auto mt-2 max-w-4xl text-[9px] leading-4 text-[#a29c91]">Spark AI can use aggregated records from courses you own, including modules, lessons, assessments and performance summaries. It does not receive learner names or raw submissions. Verify recommendations before acting. Do not share passwords or payment details.</p>
+        <p className="mx-auto mt-2 max-w-4xl text-center text-[9px] text-[#9b958a]"><a href="/privacy" className="underline underline-offset-2 hover:text-[#806735]">Privacy & AI data use</a></p>
       </form>
     </section>
   </div>;
