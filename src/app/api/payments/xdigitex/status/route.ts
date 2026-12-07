@@ -6,6 +6,10 @@ import { getXdigitexPaymentStatus } from "@/lib/payments/xdigitex";
 export const runtime = "nodejs";
 
 export async function GET(request: Request) {
+  // Prevent Preview from polling/settling provider payments against production data.
+  if (process.env.VERCEL_ENV === "preview") {
+    return NextResponse.json({ error: "Payment status checks are disabled in Preview." }, { status: 403 });
+  }
   try {
     const { profile } = await requireAcademyUser(["student"]);
     const reference = new URL(request.url).searchParams.get("reference")?.trim() || "";
