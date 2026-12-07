@@ -82,7 +82,7 @@ export default function SparkLearningStudio({
 }: Props) {
   const unlocked = useMemo(() => new Set(unlockedLessonIds), [unlockedLessonIds]);
   const [activeId, setActiveId] = useState(initialLessonId && unlockedLessonIds.includes(initialLessonId) ? initialLessonId : unlockedLessonIds[0] || lessons[0]?.id || "");
-  const [showPlaylist, setShowPlaylist] = useState(true);
+  const [showPlaylist, setShowPlaylist] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
   const [search, setSearch] = useState("");
   const [completed] = useState(() => new Set(completedLessonIds));
@@ -143,28 +143,28 @@ export default function SparkLearningStudio({
   if (!active) return <div className="rounded-3xl border border-white/10 bg-[#171713] p-8 text-white">The instructor has not added lessons to this course yet.</div>;
 
   return (
-    <div className="min-h-[calc(100vh-9rem)] overflow-hidden rounded-[28px] border border-[#302c22] bg-[#11110f] text-[#f5f0e5] shadow-[0_24px_80px_rgba(20,17,10,.16)]">
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-white/10 px-5 py-4 sm:px-7">
+    <div className="min-h-0 overflow-hidden rounded-2xl border border-[#302c22] bg-[#11110f] text-[#f5f0e5] shadow-[0_24px_80px_rgba(20,17,10,.16)] sm:rounded-[28px] lg:min-h-[calc(100vh-9rem)]">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3 sm:gap-4 sm:px-7 sm:py-4">
         <div className="min-w-0">
           <Link href="/student/my-courses" className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c6a96b] hover:text-[#ead5a3]">← My learning</Link>
           <h1 className="mt-1 truncate text-base font-semibold tracking-tight sm:text-lg">{courseTitle}</h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3">
           <div className="hidden text-right sm:block"><p className="text-[10px] uppercase tracking-[.15em] text-white/45">Course progress</p><p className="text-sm font-semibold">{progress}% complete</p></div>
-          <div className="h-2 w-24 overflow-hidden rounded-full bg-white/10 sm:w-32"><div className="h-full rounded-full bg-[#d5b878] transition-all" style={{ width: `${progress}%` }} /></div>
-          <button type="button" onClick={() => setShowPlaylist(v => !v)} className="rounded-xl border border-white/15 px-3 py-2 text-xs font-semibold hover:bg-white/10 lg:hidden">{showPlaylist ? "Hide lessons" : "Lessons"}</button>
+          <div className="h-2 w-16 overflow-hidden rounded-full bg-white/10 sm:w-32"><div className="h-full rounded-full bg-[#d5b878] transition-all" style={{ width: `${progress}%` }} /></div>
+          <button type="button" onClick={() => setShowPlaylist(v => !v)} aria-expanded={showPlaylist} aria-controls="course-curriculum" className="rounded-xl border border-[#d8bd82]/30 bg-[#d8bd82]/10 px-3 py-2 text-xs font-semibold text-[#e3ca92] hover:bg-[#d8bd82]/15 lg:hidden">{showPlaylist ? "Close lessons" : "Course lessons"}</button>
         </div>
       </header>
 
-      <div className="grid min-h-[680px] lg:grid-cols-[minmax(0,1fr)_350px]">
-        <main className="min-w-0">
-          <div className="border-b border-white/10 bg-[radial-gradient(ellipse_at_top_left,rgba(185,148,76,.12),transparent_50%)] p-4 sm:p-7">
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#c9aa6b]">Now learning · Lesson {index + 1} of {lessons.length}</p><h2 className="mt-1 text-lg font-semibold sm:text-xl">{active.title}</h2></div>
+      <div className="grid min-h-0 lg:grid-cols-[minmax(0,1fr)_350px]">
+        <main className="order-last min-w-0 lg:order-first">
+          <div className="border-b border-white/10 bg-[radial-gradient(ellipse_at_top_left,rgba(185,148,76,.12),transparent_50%)] p-3 sm:p-7">
+            <div className="mb-3 flex flex-wrap items-start justify-between gap-2 sm:mb-4 sm:gap-3">
+              <div><p className="text-[10px] font-bold uppercase tracking-[.22em] text-[#c9aa6b]">Now learning · Lesson {index + 1} of {lessons.length}</p><h2 className="mt-1 text-base font-semibold leading-snug sm:text-xl">{active.title}</h2></div>
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[10px] capitalize text-white/65">{active.content_type || "Lesson"}</span>
             </div>
 
-            <div className="group relative aspect-video overflow-hidden rounded-2xl border border-white/10 bg-black shadow-[0_18px_50px_rgba(0,0,0,.4)]">
+            <div className="group relative aspect-video w-full overflow-hidden rounded-xl border border-white/10 bg-black shadow-[0_18px_50px_rgba(0,0,0,.4)] sm:rounded-2xl">
               {video.kind === "file" && !videoError ? (
                 <video key={video.src} className="h-full w-full bg-black object-contain" src={video.src} controls playsInline preload="metadata" controlsList="nodownload" onError={() => setVideoError(true)}>
                   Your browser does not support embedded video playback.
@@ -185,13 +185,13 @@ export default function SparkLearningStudio({
               )}
               {videoError && <div className="absolute inset-0 flex items-center justify-center bg-black/90 p-6 text-center text-xs text-white/70">The video could not be loaded. Check the lesson source or ask the instructor to replace it.</div>}
             </div>
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[10px] text-white/40">
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 text-[9px] leading-4 text-white/40 sm:mt-3 sm:gap-2 sm:text-[10px]">
               <span>Playback stays inside Spark Stack Academy</span>
               <span>Use the video controls for captions and playback speed when supported</span>
             </div>
           </div>
 
-          <section className="p-5 sm:p-7">
+          <section className="p-4 sm:p-7">
             <div className="flex flex-wrap items-start justify-between gap-4">
               <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9aa6b]">Lesson material</p><h3 className="mt-1 text-lg font-semibold">Explore the lesson</h3></div>
               <button type="button" onClick={() => setShowNotes(v => !v)} className="rounded-xl border border-white/15 px-3 py-2 text-xs text-white/70 hover:bg-white/5">{showNotes ? "Hide notes" : "Lesson notes"}</button>
@@ -236,15 +236,15 @@ export default function SparkLearningStudio({
           </section>
         </main>
 
-        <aside className={`${showPlaylist ? "block" : "hidden"} border-t border-white/10 bg-[#171713] lg:block lg:border-l lg:border-t-0`}>
-          <div className="sticky top-0">
+        <aside id="course-curriculum" className={`${showPlaylist ? "block" : "hidden"} order-first border-b border-white/10 bg-[#171713] lg:sticky lg:top-0 lg:order-last lg:block lg:border-b-0 lg:border-l`}>
+          <div>
             <div className="border-b border-white/10 p-5">
               <p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9aa6b]">Your curriculum</p>
               <div className="mt-1 flex items-end justify-between"><h3 className="text-lg font-semibold">Course lessons</h3><span className="text-xs text-white/45">{completed.size}/{lessons.length} done</span></div>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#d8bd82]" style={{ width: `${progress}%` }} /></div>
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a lesson..." className="mt-4 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-[#c9aa6b]/60" />
             </div>
-            <div className="max-h-[calc(100vh-18rem)] overflow-y-auto p-3">
+            <div className="max-h-[55vh] overflow-y-auto overscroll-contain p-3 lg:max-h-[calc(100vh-18rem)]">
               {filteredModules.map((module, moduleIndex) => (
                 <div key={module.id} className="mb-3">
                   <div className="flex items-center justify-between px-3 py-2"><p className="text-[10px] font-bold uppercase tracking-[.16em] text-white/45">{moduleIndex + 1}. {module.title}</p><span className="text-[10px] text-white/30">{module.lessons.filter(l => completed.has(l.id)).length}/{module.lessons.length}</span></div>
