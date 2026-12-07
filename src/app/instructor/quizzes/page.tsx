@@ -14,7 +14,7 @@ export default async function QuizzesPage({ searchParams }: { searchParams: Prom
   const lessonNames = new Map((lessons ?? []).map(l => [l.id, l.title]));
   const moduleNames = new Map((modules ?? []).map(m => [m.id, m.title]));
   return <>
-    <InstructorPageHeader eyebrow="Assessment studio" title="Quizzes" description="Build multi-question knowledge checks, save drafts and publish them into a course or lesson." />
+    <InstructorPageHeader eyebrow="Assessment studio" title="Quizzes" description="Build module-linked knowledge checks, save drafts and publish them in the course sequence." />
     {created && <p className="mb-4 rounded-xl bg-emerald-50 p-3 text-xs text-emerald-800">Quiz draft created. Review it in the library and publish when ready.</p>}
     {error && <p className="mb-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Quiz could not be saved. Check that each added question has four options and one correct answer.</p>}
     {maintenance && <p className="mb-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-800">Quiz creation is temporarily unavailable during maintenance.</p>}
@@ -29,7 +29,7 @@ export default async function QuizzesPage({ searchParams }: { searchParams: Prom
       <InstructorPanel title="Create a quiz">
         <form action="/api/instructor/quizzes" method="post" className="space-y-3">
           <label className="block text-[11px] font-semibold">Course<select name="courseId" required className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs"><option value="">Select course</option>{courses?.map(c => <option key={c.id} value={c.id}>{c.title}</option>)}</select></label>
-          <label className="block text-[11px] font-semibold">Module (optional)<select name="moduleId" className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs"><option value="">Course-wide / choose lesson below</option>{modules?.map(m => <option key={m.id} value={m.id}>{courseNames.get(m.course_id)} — {m.title}</option>)}</select></label>
+          <label className="block text-[11px] font-semibold">Module<select name="moduleId" required className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs"><option value="">Select the module for this quiz</option>{modules?.map(m => <option key={m.id} value={m.id}>{courseNames.get(m.course_id)} — {m.title}</option>)}</select></label>
           <label className="block text-[11px] font-semibold">Lesson (optional)<select name="lessonId" className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs"><option value="">No specific lesson</option>{lessons?.map(l => <option key={l.id} value={l.id}>{courseNames.get(l.course_id)} — {l.title}</option>)}</select></label>
           <label className="block text-[11px] font-semibold">Quiz title<input name="title" required minLength={3} maxLength={120} className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs font-normal" /></label>
           <label className="block text-[11px] font-semibold">Assessment access<select name="pricingKey" defaultValue="free" className="mt-1.5 w-full rounded-lg border border-[#e8e3d9] p-3 text-xs"><option value="free">Free practice quiz</option><option value="assessment_standard">Paid assessment — Founder standard fee</option><option value="examination_proctored">Proctored examination — Founder fee</option></select></label>
