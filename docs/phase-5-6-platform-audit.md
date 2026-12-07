@@ -76,3 +76,7 @@ The default model ID `alibaba/qwen3.5-flash` was present in the AI Gateway model
 **Status: Not yet production-ready.** Repository-level build and database checks have been used in CI, but the current deployment rate limit and the outstanding live-provider, AI-runtime, database-permission and cross-portal test work prevent a production-readiness sign-off.
 
 No Production deployment, payment activation, broad RLS change or schema migration was performed as part of this audit.
+
+## 8. Founder UX integration
+
+The Founder UX quality changes from the separate Founder navigation pull request were integrated into this Learning Studio release branch after that change merged to `main`. The combined branch retains collapsible Founder navigation, maintenance history, commercial decision and pricing history, maintenance calendar, and Founder operations records. The integration uses the updated `main` versions of the overlapping Founder components so neither feature set is dropped. Re-run the complete repository validation workflow against the combined branch before merging this pull request.
