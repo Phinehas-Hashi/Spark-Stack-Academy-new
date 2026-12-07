@@ -1,13 +1,15 @@
 import {notFound,redirect} from "next/navigation";
 import {getStudentData} from "@/lib/student/data";
 import {StudentPageHeader,StudentPanel} from "@/components/student/student-shell";
+import {canAccessLearningAssessment} from "@/lib/student/assessment-access";
 export default async function TakeQuizPage({searchParams}:{searchParams:Promise<{quizId?:string}>}){
  const {quizId}=await searchParams;if(!quizId)notFound();
  const {db,profile}=await getStudentData();
- const {data:quiz}=await db.from("quizzes").select("id,course_id,title,instructions,time_limit_minutes,attempts_allowed,is_paid").eq("id",quizId).eq("status","published").maybeSingle();
+ const {data:quiz}=await db.from("quizzes").select("id,course_id,title,instructions,time_limit_minutes,attempts_allowed,is_paid,lesson_id,module_id").eq("id",quizId).eq("status","published").maybeSingle();
  if(!quiz)notFound();
  const {data:enrollment}=await db.from("enrollments").select("id").eq("student_id",profile.id).eq("course_id",quiz.course_id).in("status",["active","completed"]).maybeSingle();
  if(!enrollment)notFound();
+ if((quiz.lesson_id||quiz.module_id)&&!(await canAccessLearningAssessment(db,enrollment.id,quiz.course_id,quiz.lesson_id,quiz.module_id,false)))notFound();
  const [{data:questions},{data:attempts}]=await Promise.all([
   db.from("quiz_questions").select("id,question_text,question_type,options,points,position").eq("quiz_id",quizId).order("position"),
   db.from("quiz_attempts").select("attempt_number,assessment_access_grant_id").eq("quiz_id",quizId).eq("student_id",profile.id).order("attempt_number",{ascending:false})
