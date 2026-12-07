@@ -32,6 +32,9 @@ function splitName(fullName: string) {
 }
 
 export async function POST(request: Request) {
+  if (process.env.VERCEL_ENV !== "production") {
+    return NextResponse.json({ error: "Live payment initiation is disabled outside Production. Use Preview for checkout-interface testing only." }, { status: 403, headers: { "Cache-Control": "no-store" } });
+  }
   try {
     const { profile } = await requireAcademyUser(["student"]);
     const blocked = await getMaintenanceBlock(profile, "payments", "critical_write");
