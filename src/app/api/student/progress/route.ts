@@ -17,15 +17,15 @@ export async function POST(request: Request) {
     const blocked = await getMaintenanceBlock(profile, "course_access", "critical_write");
     if (blocked) { url.searchParams.set("error", "maintenance"); return NextResponse.redirect(url, 303); }
     const db = createSupabaseAdminClient();
-    const [{ data: enrollment }, { data: target }, { data: lessons }, { data: modules }, { data: courseProgress }] = await Promise.all([
+    const [{ data: enrollment }, { data: target }, { data: lessons }, { data: modules }] = await Promise.all([
       db.from("enrollments").select("id").eq("student_id", profile.id).eq("course_id", courseId).in("status", ["active", "completed"]).maybeSingle(),
       db.from("course_lessons").select("id,module_id,is_preview").eq("id", lessonId).eq("course_id", courseId).maybeSingle(),
       db.from("course_lessons").select("id,module_id,position,is_preview").eq("course_id", courseId),
       db.from("course_modules").select("id,position").eq("course_id", courseId),
-      db.from("course_progress").select("lesson_id,completed").eq("course_id", courseId).eq("completed", true),
     ]);
     if (!enrollment || !target || !lessons?.length) return NextResponse.redirect(new URL("/student/my-courses", request.url), 303);
 
+    const { data: courseProgress } = await db.from("course_progress").select("lesson_id,completed").eq("enrollment_id", enrollment.id).eq("completed", true);
     const moduleOrder = new Map((modules ?? []).map(m => [m.id, m.position]));
     const ordered = [...lessons].sort((a, b) => (moduleOrder.get(a.module_id) ?? 0) - (moduleOrder.get(b.module_id) ?? 0) || a.position - b.position);
     const targetIndex = ordered.findIndex(item => item.id === lessonId);
