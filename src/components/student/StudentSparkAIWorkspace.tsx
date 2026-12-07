@@ -73,7 +73,6 @@ export function StudentSparkAIWorkspace({ enabled }: { enabled: boolean }) {
     const item = data.conversation as Conversation;
     setConversations(current => [item, ...current]);
     setActiveId(item.id);
-    setMessages([]);
     return item.id;
   }
 
@@ -156,7 +155,7 @@ export function StudentSparkAIWorkspace({ enabled }: { enabled: boolean }) {
     <aside className="flex flex-col border-b border-[#eee9df] bg-[#f8f7f3] lg:border-b-0 lg:border-r">
       <div className="flex items-center justify-between border-b border-[#eae5da] px-4 py-4">
         <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9b7a3e]">Your workspace</p><p className="mt-1 text-sm font-bold text-[#24231e]">Conversations</p></div>
-        <button onClick={() => createConversation().catch(e => setError(e.message))} className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1b1b17] text-[#e5c987] hover:bg-black" aria-label="New conversation"><Plus size={17}/></button>
+        <button onClick={() => { setMessages([]); createConversation().catch(e => setError(e.message)); }} className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1b1b17] text-[#e5c987] hover:bg-black" aria-label="New conversation"><Plus size={17}/></button>
       </div>
       <div className="max-h-44 space-y-1 overflow-y-auto p-2 lg:max-h-none lg:flex-1">
         {loading ? <p className="px-3 py-5 text-xs text-[#8c877e]">Loading your conversations…</p> : conversations.length ? conversations.map(item =>
