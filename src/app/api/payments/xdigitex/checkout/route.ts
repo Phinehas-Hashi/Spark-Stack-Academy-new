@@ -95,7 +95,7 @@ export async function POST(request: Request) {
     }
 
     const { data: prior, error: priorError } = await db.from("payment_transactions")
-      .select("id,status,provider_checkout_id,provider_payload")
+      .select("id,status,provider,provider_checkout_id,provider_payload")
       .eq("idempotency_key", idempotencyKey).eq("payer_id", profile.id).maybeSingle();
     if (priorError) return NextResponse.json({ error: "Could not verify this checkout attempt." }, { status: 503 });
     if (prior) {
