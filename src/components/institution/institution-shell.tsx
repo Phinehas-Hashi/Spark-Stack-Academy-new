@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import {
-  Activity, Building2, CalendarDays, ChevronRight, 
+  Activity, Building2, CalendarDays, ChevronRight, Sparkles, 
   FileBarChart2, GraduationCap, LayoutDashboard, Menu, MessageSquare,
   Network, Settings, ShieldCheck, Users, Wallet, X,
   type LucideIcon,
@@ -17,6 +17,7 @@ type NavItem = [string, string, LucideIcon];
 const groups: { label: string; items: NavItem[] }[] = [
   { label: "Workspace", items: [
     ["overview", "Overview", LayoutDashboard],
+    ["spark-ai", "Spark AI", Sparkles],
     ["organisation", "Organisation", Building2],
     ["departments", "Departments", Network],
   ]},
