@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { getSparkAIGatewayToken, getSparkAIModel, getSparkAIPortal, getSparkAIQuotaLimits, getSparkAISystemPrompt } from "@/lib/spark-ai/server";
 
 export const runtime = "nodejs";
@@ -20,6 +21,8 @@ export async function POST(request: Request) {
     const { profile } = await requireAcademyUser();
     const portal = getSparkAIPortal(profile.role);
     if (!portal) return NextResponse.json({ error: "Your account cannot access Spark AI." }, { status: 403 });
+    const maintenance = await getMaintenanceBlock(profile, "spark_ai", "critical_write");
+    if (maintenance) return NextResponse.json({ error: maintenance.message }, { status: 503 });
     if (process.env.SPARK_AI_ENABLED !== "true") {
       return NextResponse.json({ error: "Spark AI is being prepared and is not enabled yet." }, { status: 503 });
     }
