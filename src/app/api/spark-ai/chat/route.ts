@@ -155,7 +155,7 @@ export async function POST(request: Request) {
       }
     }
     if (portal === "institution" && institutionId && institutionRole) {
-      const checks: any[] = [];
+      const checks = [];
       const labels: string[] = [];
       if (hasInstitutionPermission(institutionRole, "members.read")) {
         labels.push("members");
