@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   if (!uuid.test(courseId) || title.length < 3 || title.length > 120 || instructions.length > 1500 ||
     !questions.length || pass < 0 || pass > 100 || !Number.isInteger(attempts) || attempts < 1 || attempts > 10 ||
     !["free", "assessment_standard", "examination_proctored"].includes(pricingKey) ||
-    (lessonId && !uuid.test(lessonId)) || (moduleId && !uuid.test(moduleId))) {
+    !moduleId || !uuid.test(moduleId) || (lessonId && !uuid.test(lessonId))) {
     back.searchParams.set("error", "validation");
     return NextResponse.redirect(back, 303);
   }
@@ -52,7 +52,7 @@ export async function POST(request: Request) {
     }
     if (lessonId) {
       const { data: lesson } = await db.from("course_lessons").select("id,module_id").eq("id", lessonId).eq("course_id", courseId).maybeSingle();
-      if (!lesson || (moduleId && lesson.module_id !== moduleId)) return NextResponse.redirect(back, 303);
+      if (!lesson || lesson.module_id !== moduleId) return NextResponse.redirect(back, 303);
     }
     if (isPaid) {
       const { data: price } = await db.from("commercial_price_catalogue").select("status,amount_kes").eq("price_key", pricingKey).maybeSingle();
