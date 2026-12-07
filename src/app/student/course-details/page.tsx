@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { BookOpen, Clock3, GraduationCap } from "lucide-react";
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
-import { MpesaCheckout } from "@/components/student/mpesa-checkout";
+import { XdigitexCheckout } from "@/components/student/XdigitexCheckout";
 import { CourseReviewPanel } from "@/components/student/CourseReviewPanel";
 import { InstitutionMerchantCheckout } from "@/components/student/InstitutionMerchantCheckout";
 import { getProfileSparkVerification, getInstitutionSparkVerification } from "@/lib/verification/read";
@@ -75,7 +75,7 @@ export default async function CourseDetailsPage({ searchParams }: { searchParams
             ? <form action="/api/student/enrollments" method="post" className="mt-5"><input type="hidden" name="courseId" value={course.id} /><button className="h-11 w-full rounded-lg bg-[#dfc27f] text-xs font-bold text-[#211b10]">Enrol in free course</button></form>
             : course.institution_id
               ? <><p className="mt-3 text-[10px] text-[#77736b]">Institution course · {institution?.name || "Institution-owned course"}</p><InstitutionMerchantCheckout courseId={course.id} institutionName={institution?.name || "Institution"} /></>
-              : <MpesaCheckout courseId={course.id} amountKes={price} />}
+              : <XdigitexCheckout orderType="course" courseId={course.id} amountKes={price} label="Course access" />}
         <p className="mt-3 text-[10px] leading-4 text-[#969086]">Paid course access requires verified payment confirmation.</p>
       </aside>
     </div>

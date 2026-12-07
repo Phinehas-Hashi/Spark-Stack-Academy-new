@@ -1,6 +1,6 @@
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
-import { MpesaMembershipCheckout } from "@/components/student/mpesa-membership-checkout";
+import { XdigitexCheckout } from "@/components/student/XdigitexCheckout";
 
 const planLabels: Record<string, string> = {
   premium_monthly: "Monthly membership",
@@ -29,7 +29,7 @@ export default async function PremiumPage() {
         <p className="text-2xl font-semibold">{plan.currency === "USD" ? "$" : "KSh "}{Number(plan.amount_kes).toLocaleString(plan.currency === "USD" ? "en-US" : "en-KE")}</p>
         <p className="mt-2 text-xs text-[#77736b]">Price set by Academy management.</p>
         {plan.currency === "KES"
-          ? <MpesaMembershipCheckout planKey={plan.pricing_key as "premium_monthly" | "premium_annual"} amountKes={Number(plan.amount_kes)} label={planLabels[plan.pricing_key] || "Premium"}/>
+          ? <XdigitexCheckout orderType="membership" planKey={plan.pricing_key as "premium_monthly" | "premium_annual"} amountKes={Number(plan.amount_kes)} label={planLabels[plan.pricing_key] || "Premium"} />
           : <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-800">International checkout is not enabled for this plan yet.</p>}
       </StudentPanel>)}
     </div>
