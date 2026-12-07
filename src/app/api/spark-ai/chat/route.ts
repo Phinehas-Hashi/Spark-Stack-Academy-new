@@ -132,7 +132,7 @@ export async function POST(request: Request) {
             activeEnrolments: activeEnrollments,
             modules: courseModules.map((item: { title: string }) => item.title),
             lessons: courseLessons.length,
-            assignments: courseAssignments.map((item: { title: string; status: string; max_score: number }) => ({ title: item.title, status: item.status, maxScore: item.max_score })),
+            assignments: courseAssignments.map((item: { title: string; status: string; max_score: number; module_id?: string | null }) => ({ title: item.title, module: courseModules.find((module: { id: string }) => module.id === item.module_id)?.title ?? null, status: item.status, maxScore: item.max_score })),
             quizzes: courseQuizzes.map((item: { title: string; status: string; pass_mark: number }) => ({ title: item.title, status: item.status, passMark: item.pass_mark })),
             assessmentSummary: {
               submissions: courseSubmissions.length,
@@ -144,7 +144,7 @@ export async function POST(request: Request) {
             },
           };
         });
-        trustedContext = "Verified instructor-owned course context (aggregated; no learner identities or raw submissions): " +
+        trustedContext = "Verified instructor-owned course context (aggregated; no learner identities or raw submissions). Data retrieval is bounded to recent records: up to 20 courses, 120 modules, 240 lessons, 100 assignments, 100 quizzes, 2,000 enrolments, and 1,000 submissions/attempts. Counts and averages are retrieved-sample figures, not guaranteed full totals. " +
           JSON.stringify({ courseCount: courseRows.length, courses: contextCourses });
       } else {
         trustedContext = "Verified instructor-owned course context: this instructor currently has no courses.";
