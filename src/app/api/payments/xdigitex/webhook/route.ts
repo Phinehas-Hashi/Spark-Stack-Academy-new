@@ -127,7 +127,61 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Verified event could not be persisted; retry later." }, { status: 503 });
   }
 
-  // Verification is not settlement. The provider-neutral atomic fulfilment
-  // dispatcher will consume verified inbox rows in a later migration.
-  return NextResponse.json({ received: true, status: "verified_pending_settlement" }, { status: 202 });
+  // The authenticated status response, not the webhook payload, is passed to
+  // the atomic provider-specific settlement function. Xdigitex references are
+  // retained as provider references; no M-Pesa receipt or phone is supplied.
+  const { data: settlement, error: settlementError } = await db.rpc("process_xdigitex_payment", {
+    p_checkout_request_id: reference,
+    p_result_code: event === "payment.completed" ? 0 : 1,
+    p_result_desc: `Authenticated Xdigitex status: ${verified.status}`,
+    p_amount: providerAmount,
+    p_receipt: reference,
+    p_phone: null,
+    p_payload: verified,
+  });
+
+  if (settlementError) {
+    console.error("Xdigitex atomic settlement failed", {
+      reference,
+      code: settlementError.code ?? null,
+      message: settlementError.message,
+    });
+    await db.from("xdigitex_webhook_inbox").update({
+      processing_status: "failed",
+      attempts: 2,
+      last_error: "Atomic settlement failed and requires retry or reconciliation.",
+    }).eq("event_key", eventKey);
+    return NextResponse.json({ error: "Payment was verified but settlement could not be completed; retry required." }, { status: 503 });
+  }
+
+  const settlementStatus = typeof settlement?.status === "string" ? settlement.status : "unknown";
+  const terminalStatuses = new Set(["succeeded", "duplicate", "failed", "cancelled", "ignored"]);
+  const inboxStatus = terminalStatuses.has(settlementStatus) ? "processed" : "rejected";
+  const { error: inboxUpdateError } = await db.from("xdigitex_webhook_inbox").update({
+    processing_status: inboxStatus,
+    attempts: 2,
+    last_error: inboxStatus === "processed" ? null : String(settlement?.reason || settlementStatus).slice(0, 240),
+    processed_at: inboxStatus === "processed" ? new Date().toISOString() : null,
+  }).eq("event_key", eventKey);
+
+  if (inboxUpdateError) {
+    console.error("Xdigitex inbox final state could not be saved", { reference, code: inboxUpdateError.code ?? null });
+    return NextResponse.json({ error: "Settlement result could not be recorded; reconciliation required." }, { status: 503 });
+  }
+
+  if (inboxStatus !== "processed") {
+    console.warn("Xdigitex payment requires manual reconciliation", {
+      reference,
+      settlementStatus,
+      reason: settlement?.reason ?? null,
+    });
+    return NextResponse.json({ received: true, status: "rejected_for_reconciliation" }, { status: 202 });
+  }
+
+  return NextResponse.json({
+    received: true,
+    status: settlementStatus,
+    paymentId: settlement?.payment_id ?? null,
+    orderType: settlement?.order_type ?? null,
+  }, { status: 200 });
 }
