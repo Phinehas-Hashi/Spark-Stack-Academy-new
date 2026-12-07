@@ -240,10 +240,12 @@ export default function SparkLearningStudio({
 
         <aside id="course-curriculum" role="dialog" aria-modal="true" aria-label="Course curriculum" onClick={() => setShowPlaylist(false)} className={`${showPlaylist ? "flex" : "hidden"} fixed inset-0 z-50 items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6`}>
           <div onClick={event => event.stopPropagation()} className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#4a402d] bg-[#171713] shadow-2xl">
-            <div className="flex items-start justify-between gap-3 border-b border-white/10 p-5">
-              <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9aa6b]">Your curriculum</p>
-              <div className="mt-1 flex items-end justify-between"><h3 className="text-lg font-semibold">Course lessons</h3><span className="text-xs text-white/45">{completed.size}/{lessons.length} done</span></div></div>
-              <button type="button" onClick={() => setShowPlaylist(false)} aria-label="Close course curriculum" className="rounded-lg border border-white/15 px-3 py-2 text-xs text-white/70 hover:bg-white/10">Close ✕</button>
+            <div className="border-b border-white/10 p-5">
+              <div className="flex items-start justify-between gap-3">
+                <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9aa6b]">Your curriculum</p>
+                <div className="mt-1 flex items-end justify-between"><h3 className="text-lg font-semibold">Course lessons</h3><span className="text-xs text-white/45">{completed.size}/{lessons.length} done</span></div></div>
+                <button type="button" onClick={() => setShowPlaylist(false)} aria-label="Close course curriculum" className="rounded-lg border border-white/15 px-3 py-2 text-xs text-white/70 hover:bg-white/10">Close ✕</button>
+              </div>
               <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full rounded-full bg-[#d8bd82]" style={{ width: `${progress}%` }} /></div>
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Find a lesson..." className="mt-4 w-full rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-white outline-none placeholder:text-white/30 focus:border-[#c9aa6b]/60" />
             </div>
