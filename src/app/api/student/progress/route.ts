@@ -20,7 +20,7 @@ export async function POST(request: Request) {
     const [{ data: enrollment }, { data: target }, { data: lessons }, { data: modules }, { data: courseProgress }] = await Promise.all([
       db.from("enrollments").select("id").eq("student_id", profile.id).eq("course_id", courseId).in("status", ["active", "completed"]).maybeSingle(),
       db.from("course_lessons").select("id,module_id,is_preview").eq("id", lessonId).eq("course_id", courseId).maybeSingle(),
-      db.from("course_lessons").select("id,module_id,position").eq("course_id", courseId),
+      db.from("course_lessons").select("id,module_id,position,is_preview").eq("course_id", courseId),
       db.from("course_modules").select("id,position").eq("course_id", courseId),
       db.from("course_progress").select("lesson_id,completed").eq("course_id", courseId).eq("completed", true),
     ]);
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     const ordered = [...lessons].sort((a, b) => (moduleOrder.get(a.module_id) ?? 0) - (moduleOrder.get(b.module_id) ?? 0) || a.position - b.position);
     const targetIndex = ordered.findIndex(item => item.id === lessonId);
     const completed = new Set((courseProgress ?? []).map(item => item.lesson_id));
-    if (targetIndex < 0 || ordered.slice(0, targetIndex).some(item => !completed.has(item.id))) {
+    if (targetIndex < 0 || ordered.slice(0, targetIndex).some(item => !item.is_preview && !completed.has(item.id))) {
       url.searchParams.set("error", "lesson-locked");
       return NextResponse.redirect(url, 303);
     }
