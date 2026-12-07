@@ -94,6 +94,13 @@ export default function SparkLearningStudio({
   const video = useMemo(() => getVideoSource(content), [active?.id, content]);
   const body = typeof content.text === "string" ? content.text : typeof content.description === "string" ? content.description : "";
   const notes = typeof content.notes === "string" ? content.notes : "";
+  const transcript = typeof content.transcript === "string" ? content.transcript : "";
+  const resources = Array.isArray(content.resources) ? content.resources.filter((item): item is { title: string; url: string } =>
+    !!item && typeof item === "object" && typeof (item as { title?: unknown }).title === "string" &&
+    typeof (item as { url?: unknown }).url === "string" &&
+    ((item as { url: string }).url.startsWith("/") && !(item as { url: string }).url.startsWith("//") ||
+      /^https?:\/\//i.test((item as { url: string }).url))
+  ) as { title: string; url: string }[] : [];
   const progress = lessons.length ? Math.round((completed.size / lessons.length) * 100) : 0;
   const attachedAssignments = assignments.filter(item => (!item.lesson_id && !item.module_id) || item.lesson_id === active?.id || (!item.lesson_id && item.module_id === active?.module_id));
   const attachedQuizzes = quizzes.filter(item => (!item.lesson_id && !item.module_id) || item.lesson_id === active?.id || (!item.lesson_id && item.module_id === active?.module_id));
@@ -190,6 +197,8 @@ export default function SparkLearningStudio({
             </div>
             {body ? <div className="mt-5 whitespace-pre-wrap text-sm leading-7 text-white/70">{body}</div> : <p className="mt-5 text-sm text-white/40">No written material has been added to this lesson.</p>}
             {showNotes && <div className="mt-5 rounded-2xl border border-[#c9aa6b]/20 bg-[#c9aa6b]/5 p-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#d4b979]">Instructor notes</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-white/65">{notes || "No additional notes for this lesson."}</p></div>}
+            {transcript && <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.025] p-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#d4b979]">Lesson transcript</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-white/65">{transcript}</p></div>}
+            {resources.length > 0 && <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.025] p-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#d4b979]">Learning resources</p><div className="mt-3 space-y-2">{resources.map((resource,index) => <a key={index} href={resource.url} target={resource.url.startsWith("http") ? "_blank" : undefined} rel={resource.url.startsWith("http") ? "noreferrer" : undefined} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-white/70 hover:border-[#d8bd82]/40 hover:text-[#e3ca92]"><span>{resource.title}</span><span className="text-[10px]">Open resource ↗</span></a>)}</div></div>}
             {(attachedAssignments.length > 0 || attachedQuizzes.length > 0) && <section className="mt-8 space-y-5 border-t border-white/10 pt-6">
               <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9aa6b]">Lesson assessments</p><h3 className="mt-1 text-lg font-semibold">Apply what you have learned</h3></div>
               {attachedAssignments.map(assignment => {
