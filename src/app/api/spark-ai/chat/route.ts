@@ -96,7 +96,7 @@ export async function POST(request: Request) {
           db.from("course_lessons").select("id,course_id,module_id,title,position").in("course_id", courseIds).order("position").limit(240),
           db.from("assignments").select("id,course_id,module_id,title,max_score,status,due_at").eq("instructor_id", profile.id).in("course_id", courseIds).order("created_at", { ascending: false }).limit(100),
           db.from("quizzes").select("id,course_id,title,pass_mark,status").eq("instructor_id", profile.id).in("course_id", courseIds).order("created_at", { ascending: false }).limit(100),
-          db.from("enrollments").select("course_id,status").in("course_id", courseIds).limit(2000),
+          db.from("enrollments").select("course_id,status").in("course_id", courseIds).order("enrolled_at", { ascending: false }).limit(2000),
         ]);
         if (modulesError || lessonsError || assignmentsError || quizzesError || enrollmentsError) {
           throw new Error("INSTRUCTOR_CONTEXT_UNAVAILABLE");
@@ -107,10 +107,10 @@ export async function POST(request: Request) {
         const quizIds = quizRows.map((item: { id: string }) => item.id);
         const [{ data: submissions, error: submissionsError }, { data: attempts, error: attemptsError }] = await Promise.all([
           assignmentIds.length
-            ? db.from("assignment_submissions").select("assignment_id,score,status").in("assignment_id", assignmentIds).limit(1000)
+            ? db.from("assignment_submissions").select("assignment_id,score,status,submitted_at").in("assignment_id", assignmentIds).order("submitted_at", { ascending: false }).limit(1000)
             : Promise.resolve({ data: [], error: null }),
           quizIds.length
-            ? db.from("quiz_attempts").select("quiz_id,score,passed").in("quiz_id", quizIds).limit(1000)
+            ? db.from("quiz_attempts").select("quiz_id,score,passed,submitted_at").in("quiz_id", quizIds).order("submitted_at", { ascending: false }).limit(1000)
             : Promise.resolve({ data: [], error: null }),
         ]);
         if (submissionsError || attemptsError) throw new Error("INSTRUCTOR_CONTEXT_UNAVAILABLE");
@@ -138,7 +138,7 @@ export async function POST(request: Request) {
               submissions: courseSubmissions.length,
               awaitingReview: courseSubmissions.filter((item: { status: string }) => item.status === "submitted" || item.status === "late").length,
               graded: graded.length,
-              averageScore: graded.length ? Number((graded.reduce((sum: number, item: { score: number | null }) => sum + Number(item.score ?? 0), 0) / graded.length).toFixed(1)) : null,
+              averageScore: graded.length ? Number((graded.reduce((sum: number, item: { assignment_id: string; score: number | null }) => { const maxScore = Number(courseAssignments.find((assignment: { id: string; max_score: number }) => assignment.id === item.assignment_id)?.max_score ?? 100); return sum + Number(item.score ?? 0) / Math.max(1, maxScore) * 100; }, 0) / graded.length).toFixed(1)) : null,
               quizAttempts: courseAttempts.length,
               quizPassRate: courseAttempts.length ? Number((courseAttempts.filter((item: { passed: boolean | null }) => item.passed === true).length / courseAttempts.length * 100).toFixed(1)) : null,
             },
@@ -250,6 +250,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Spark AI chat request failed", error);
-    return NextResponse.json({ error: "Unable to process your Spark AI request." }, { status: getSparkAIErrorStatus(error) });
+    const status = error instanceof Error && error.message === "INSTRUCTOR_CONTEXT_UNAVAILABLE" ? 503 : getSparkAIErrorStatus(error);
+    return NextResponse.json({ error: status === 503 ? "Verified teaching records are temporarily unavailable. Please try again later." : "Unable to process your Spark AI request." }, { status });
   }
 }
