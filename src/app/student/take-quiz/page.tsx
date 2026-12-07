@@ -9,7 +9,7 @@ export default async function TakeQuizPage({searchParams}:{searchParams:Promise<
  if(!quiz)notFound();
  const {data:enrollment}=await db.from("enrollments").select("id").eq("student_id",profile.id).eq("course_id",quiz.course_id).in("status",["active","completed"]).maybeSingle();
  if(!enrollment)notFound();
- if((quiz.lesson_id||quiz.module_id)&&!(await canAccessLearningAssessment(db,enrollment.id,quiz.course_id,quiz.lesson_id,quiz.module_id,false)))notFound();
+ if((quiz.lesson_id||quiz.module_id)&&!(await canAccessLearningAssessment(db,enrollment.id,quiz.course_id,quiz.lesson_id,quiz.module_id,!!quiz.module_id)))notFound();
  const [{data:questions},{data:attempts}]=await Promise.all([
   db.from("quiz_questions").select("id,question_text,question_type,options,points,position").eq("quiz_id",quizId).order("position"),
   db.from("quiz_attempts").select("attempt_number,assessment_access_grant_id").eq("quiz_id",quizId).eq("student_id",profile.id).order("attempt_number",{ascending:false})
