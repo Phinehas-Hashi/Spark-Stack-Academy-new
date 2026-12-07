@@ -9,7 +9,11 @@ The audited branch contains 102 Next.js page routes and 98 API route handlers. P
 
 The existing GitHub validation workflow runs TypeScript, ESLint, a Next.js production build, Deno type-checking for the Spark Verified retention function, SQL syntax validation, payment callback/settlement integration checks and concurrent checkout guard tests.
 
-## 2. Changes made in this phase
+## 2. Portal access boundary review
+
+The five portal layouts were inspected. Founder, Student, Instructor, Admin and Institution layouts all call the server-side role guard before rendering their shell, and each is wrapped in the relevant portal maintenance gate. Student, Instructor, Admin and Institution also use the Academy service gate. This is a positive structural control, but it does not replace endpoint-by-endpoint authorization checks or cross-role negative tests for the 98 API handlers.
+
+## 3. Changes made in this phase
 
 - Added a shared application error boundary with a safe retry action and a root-level fatal error screen.
 - Added a global loading skeleton with accessible loading semantics.
@@ -20,7 +24,7 @@ The existing GitHub validation workflow runs TypeScript, ESLint, a Next.js produ
 
 These are presentation and resilience changes. Existing API routes, forms, permissions and database operations were not intentionally changed by the Founder layout adjustments.
 
-## 3. Supabase advisor findings
+## 4. Supabase advisor findings
 
 The connected production project was inspected read-only. No database schema, RLS policy, grant or extension changes were applied during this audit.
 
@@ -41,7 +45,7 @@ The connected production project was inspected read-only. No database schema, RL
 
 The Supabase health advisor returned no lints in this audit snapshot.
 
-## 4. Provider and AI readiness
+## 5. Provider and AI readiness
 
 The current `commercial_settings.payment_providers` configuration reports:
 - M-Pesa: enabled in sandbox; production processing remains disabled.
@@ -55,7 +59,7 @@ The Spark AI route was hardened to:
 
 The default model ID `alibaba/qwen3.5-flash` was present in the AI Gateway model catalogue at audit time. No paid AI generation request was made. A live request, cost observation and runtime OIDC verification are still required before enabling Spark AI for learners.
 
-## 5. Release blockers and remaining validation
+## 6. Release blockers and remaining validation
 
 1. **Vercel:** the previous deployment attempt was rate-limited for 24 hours. Do not force or repeatedly retry deployments; wait for the limit window to clear.
 2. **Xdigitex:** keep disabled until KYC, credential configuration, webhook validation, refund/settlement tests and an end-to-end sandbox payment are complete.
@@ -66,7 +70,7 @@ The default model ID `alibaba/qwen3.5-flash` was present in the AI Gateway model
 7. **Operations:** confirm backups/restore procedure, alerting, logs, rate limits, environment separation and incident response before public launch.
 8. **Privacy:** disclose third-party AI processing and learner data sent to the model provider in the Academy privacy notice before enabling Spark AI.
 
-## 6. Release decision
+## 7. Release decision
 
 **Status: Not yet production-ready.** Repository-level build and database checks have been used in CI, but the current deployment rate limit and the outstanding live-provider, AI-runtime, database-permission and cross-portal test work prevent a production-readiness sign-off.
 
