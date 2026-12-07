@@ -177,7 +177,7 @@ export async function POST(request: Request) {
         firstName,
         lastName,
         description: course ? `Spark Stack Academy: ${course.title}` : `Spark Stack Academy: ${planKey}`,
-        callbackUrl: `${baseUrl}/dashboard/student?payment=xdigitex`,
+        callbackUrl: `${baseUrl}/student/payment-return`,
         webhookUrl: `${baseUrl}/api/payments/xdigitex/webhook`,
       });
       const { error: persistError } = await db.from("payment_transactions").update({
