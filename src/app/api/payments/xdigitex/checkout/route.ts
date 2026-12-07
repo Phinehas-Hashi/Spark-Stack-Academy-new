@@ -41,14 +41,16 @@ export async function POST(request: Request) {
     try { body = await request.json() as CheckoutBody; }
     catch { return NextResponse.json({ error: "Invalid checkout request." }, { status: 400 }); }
 
-    const orderType = body.orderType;
-    const gateway = body.gateway;
+    const orderTypeValue = body.orderType;
+    const gatewayValue = body.gateway;
     const idempotencyKey = String(body.idempotencyKey || "");
-    if (!["course", "membership"].includes(String(orderType)) ||
-        !["card", "mobile"].includes(String(gateway)) ||
+    if ((orderTypeValue !== "course" && orderTypeValue !== "membership") ||
+        (gatewayValue !== "card" && gatewayValue !== "mobile") ||
         !/^[0-9a-f-]{36}$/i.test(idempotencyKey)) {
       return NextResponse.json({ error: "Choose a supported order and payment method." }, { status: 400 });
     }
+    const orderType: "course" | "membership" = orderTypeValue;
+    const gateway: XdigitexGateway = gatewayValue;
     if (gateway === "mobile" && !/^\+[1-9]\d{7,14}$/.test(String(body.phone || ""))) {
       return NextResponse.json({ error: "Enter a valid international phone number in E.164 format, including the country code." }, { status: 400 });
     }
