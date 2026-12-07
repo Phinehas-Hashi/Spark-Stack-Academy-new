@@ -66,7 +66,7 @@ export function InstitutionSparkAIWorkspace({ enabled, institutionId }: { enable
     setError("");
     const response = await fetch("/api/spark-ai/conversations", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ portal: "institution", title: "New conversation" }),
+      body: JSON.stringify({ portal: "institution", title: "New conversation", context: { institutionId } }),
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Unable to start a conversation.");
