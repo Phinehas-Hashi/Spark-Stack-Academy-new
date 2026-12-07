@@ -329,7 +329,19 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error("Spark AI chat request failed", error);
-    const status = error instanceof Error && error.message === "INSTRUCTOR_CONTEXT_UNAVAILABLE" ? 503 : getSparkAIErrorStatus(error);
-    return NextResponse.json({ error: status === 503 ? "Verified teaching records are temporarily unavailable. Please try again later." : "Unable to process your Spark AI request." }, { status });
+    const contextUnavailable = error instanceof Error && [
+      "INSTRUCTOR_CONTEXT_UNAVAILABLE",
+      "INSTITUTION_CONTEXT_UNAVAILABLE",
+      "ADMIN_CONTEXT_UNAVAILABLE",
+      "FOUNDER_CONTEXT_UNAVAILABLE",
+    ].includes(error.message);
+    const status = contextUnavailable ? 503 : getSparkAIErrorStatus(error);
+    return NextResponse.json({
+      error: contextUnavailable
+        ? "Verified portal records are temporarily unavailable. Please try again later."
+        : status === 503
+          ? "Spark AI is temporarily unavailable. Please try again later."
+          : "Unable to process your Spark AI request.",
+    }, { status });
   }
 }
