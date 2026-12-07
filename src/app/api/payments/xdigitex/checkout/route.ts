@@ -32,6 +32,11 @@ function splitName(fullName: string) {
 }
 
 export async function POST(request: Request) {
+  // Preview uses the production backend only for read/authenticated UI inspection.
+  // Never initiate a provider payment or create a pending enrolment from Preview.
+  if (process.env.VERCEL_ENV === "preview") {
+    return NextResponse.json({ error: "Payment initiation is disabled in Preview." }, { status: 403 });
+  }
   try {
     const { profile } = await requireAcademyUser(["student"]);
     const blocked = await getMaintenanceBlock(profile, "payments", "critical_write");
