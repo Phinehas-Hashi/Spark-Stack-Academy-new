@@ -48,6 +48,7 @@ export async function POST(request: Request) {
       p_profile_id: profile.id,
       p_usage_date: new Date().toISOString().slice(0, 10),
       p_daily_limit: quotaLimit,
+      p_global_limit: process.env.VERCEL_ENV === "preview" ? 10 : 100,
     });
     if (quotaError) {
       console.error("Spark AI quota check failed", quotaError.message);
