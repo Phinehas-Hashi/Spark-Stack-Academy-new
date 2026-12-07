@@ -200,7 +200,7 @@ export function InstructorSparkAIWorkspace({ enabled }: { enabled: boolean }) {
           <textarea value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={event => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }} rows={2} maxLength={4000} placeholder="Ask Spark AI about your teaching…" className="max-h-36 min-h-[48px] flex-1 resize-y bg-transparent px-2 py-2 text-xs leading-5 text-[#292820] outline-none placeholder:text-[#aaa398]" disabled={sending || !enabled}/>
           <button type="submit" disabled={sending || !enabled || !draft.trim()} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#d7b66f] text-[#211b10] transition hover:bg-[#e2c783] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send message"><Send size={16}/></button>
         </div>
-        <p className="mx-auto mt-2 max-w-4xl text-[9px] leading-4 text-[#a29c91]">Spark AI can make mistakes. Verify recommendations against your course materials and learner records. Do not share passwords or payment details.</p>
+        <p className="mx-auto mt-2 max-w-4xl text-[9px] leading-4 text-[#a29c91]">Spark AI can use aggregated records from courses you own, including modules, lessons, assessments and performance summaries. It does not receive learner names or raw submissions. Verify recommendations before acting. Do not share passwords or payment details.</p>
       </form>
     </section>
   </div>;
