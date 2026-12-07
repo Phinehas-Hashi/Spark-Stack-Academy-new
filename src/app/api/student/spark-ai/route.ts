@@ -22,9 +22,15 @@ export async function POST(request: Request) {
     if (declaredLength > 16000) return NextResponse.json({ error: "The message payload is too large." }, { status: 413 });
     const rawBody = await request.text();
     if (rawBody.length > 16000) return NextResponse.json({ error: "The message payload is too large." }, { status: 413 });
-    const body = JSON.parse(rawBody) as {
-      courseId?: unknown; lessonId?: unknown; message?: unknown; history?: unknown;
-    };
+    let body: { courseId?: unknown; lessonId?: unknown; message?: unknown; history?: unknown } | null = null;
+    try {
+      body = JSON.parse(rawBody) as { courseId?: unknown; lessonId?: unknown; message?: unknown; history?: unknown };
+    } catch {
+      return NextResponse.json({ error: "The request body must be valid JSON." }, { status: 400 });
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "The request body must be a JSON object." }, { status: 400 });
+    }
     const courseId = textField(body?.courseId);
     const lessonId = textField(body?.lessonId);
     const message = textField(body?.message);
