@@ -106,13 +106,13 @@ export function XdigitexCheckout({
       <button type="button" onClick={() => setGateway("mobile")} aria-pressed={gateway === "mobile"} className={gateway === "mobile" ? "rounded-lg border border-[#b99a5d] bg-[#f8f3e8] p-3 text-left text-xs font-bold text-[#5d4722]" : "rounded-lg border border-[#e4dfd4] bg-white p-3 text-left text-xs font-semibold text-[#69645a]"}>Mobile money</button>
     </div>
     {gateway === "mobile" && <label className="block text-xs font-semibold text-[#4c4941]">Mobile money phone number
-      <input value={phone} onChange={event => setPhone(event.target.value)} required inputMode="tel" autoComplete="tel" placeholder="+254712345678" pattern="\+[1-9][0-9]{7,14}" className="mt-2 h-11 w-full rounded-lg border border-[#e4dfd4] bg-white px-3 text-sm outline-none focus:border-[#b99a5d]" />
+      <input value={phone} onChange={event => setPhone(event.target.value)} required inputMode="tel" autoComplete="tel" placeholder="+254712345678" pattern="\\+[1-9][0-9]{7,14}" className="mt-2 h-11 w-full rounded-lg border border-[#e4dfd4] bg-white px-3 text-sm outline-none focus:border-[#b99a5d]" />
       <span className="mt-1 block text-[10px] font-normal text-[#969086]">Include the country code in international format.</span>
     </label>}
     {message && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{message}</p>}
     <button disabled={state === "starting"} className="h-11 w-full rounded-lg bg-[#dfc27f] text-xs font-bold text-[#211b10] disabled:opacity-60">
       {state === "starting" ? "Preparing secure checkout…" : "Pay KSh " + amountKes.toLocaleString("en-KE") + " · " + label}
     </button>
-    <p className="text-[10px] leading-4 text-[#969086]">Card and mobile-money payments are confirmed against the provider's authenticated status service before access is granted.</p>
+    <p className="text-[10px] leading-4 text-[#969086]">Card and mobile-money payments are confirmed against the provider&apos;s authenticated status service before access is granted.</p>
   </form>;
 }
