@@ -91,6 +91,7 @@ export async function POST(request: Request) {
 
     const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
+      cache: "no-store",
       headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
