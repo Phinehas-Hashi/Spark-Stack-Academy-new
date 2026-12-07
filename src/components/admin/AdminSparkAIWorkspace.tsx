@@ -7,10 +7,10 @@ type Conversation = { id: string; title: string; updated_at: string; context?: R
 type Message = { id?: string; role: "user" | "assistant"; content: string; created_at?: string };
 
 const starters = [
-  "Help me structure a lesson for my course",
-  "Create a weekly teaching plan",
-  "Suggest formative assessment questions for a lesson",
-  "Help me design a fair assignment rubric",
+  "Summarise the Academy operational indicators currently available to me.",
+  "Help me prioritise moderation and support queues.",
+  "Prepare a concise operational report from verified metrics.",
+  "Explain which operational figures need human follow-up.",
 ];
 
 export function AdminSparkAIWorkspace({ enabled }: { enabled: boolean }) {
