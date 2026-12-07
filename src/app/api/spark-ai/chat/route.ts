@@ -33,8 +33,10 @@ export async function POST(request: Request) {
     if (declaredLength > 12000) return NextResponse.json({ error: "Your message is too large." }, { status: 413 });
     const raw = await request.text();
     if (raw.length > 12000) return NextResponse.json({ error: "Your message is too large." }, { status: 413 });
-    let body: { conversationId?: unknown; message?: unknown };
-    try { body = JSON.parse(raw) as typeof body; } catch { return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 }); }
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); } catch { return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 }); }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return NextResponse.json({ error: "The request body must be a JSON object." }, { status: 400 });
+    const body = parsed as { conversationId?: unknown; message?: unknown };
     const conversationId = typeof body.conversationId === "string" ? body.conversationId : "";
     const message = typeof body.message === "string" ? body.message.trim() : "";
     if (!/^[0-9a-f-]{36}$/i.test(conversationId) || !message || message.length > 4000) {
