@@ -35,9 +35,10 @@ The route accepts only the documented completed/failed event names, stores the n
 
 The settlement function is deliberately limited to order types whose fulfilment was safely ported. Verification Plus and digital-product orders are not yet supported by Xdigitex and must not be offered through Xdigitex until their provider-specific routines are generalized.\n\n## Remaining implementation
 
-1. Add secure card/mobile checkout routes for the supported order types, including server-owned pricing, profile identity, idempotency and persisted provider references.
-2. Add status polling and replay/reconciliation for inbox events that arrive before transaction reference persistence.
+1. Add secure card/mobile checkout routes for remaining order types, including server-owned pricing, profile identity, idempotency and persisted provider references. Course and Premium membership checkout routes are now implemented.
+2. Add the student-facing payment-method selection UI and extend checkout coverage to the remaining order types.
 3. Generalize Verification Plus and digital-product settlement without changing historical Daraja transactions.
 4. Add idempotency, amount/currency/reference validation and automated tests for all supported paths.
 5. Run end-to-end test payments and validate fulfilment, fee/net accounting and refunds.
 6. Enable only after merchant approval and confirmed commercial terms.
+\n\n## Required server configuration\n\nSet `APP_BASE_URL` to the canonical HTTPS production origin. The checkout route uses it to construct the browser return and webhook URLs; it never trusts the incoming Host header. Keep `XDIGITEX_API_KEY` server-only.\n
