@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { SparkAILessonCompanion } from "@/components/student/SparkAILessonCompanion";
 
 type Lesson = {
   id: string;
@@ -199,6 +200,7 @@ export default function SparkLearningStudio({
             {showNotes && <div className="mt-5 rounded-2xl border border-[#c9aa6b]/20 bg-[#c9aa6b]/5 p-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#d4b979]">Instructor notes</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-white/65">{notes || "No additional notes for this lesson."}</p></div>}
             {transcript && <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.025] p-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#d4b979]">Lesson transcript</p><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-white/65">{transcript}</p></div>}
             {resources.length > 0 && <div className="mt-5 rounded-2xl border border-white/10 bg-white/[.025] p-4"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#d4b979]">Learning resources</p><div className="mt-3 space-y-2">{resources.map((resource,index) => <a key={index} href={resource.url} target={resource.url.startsWith("http") ? "_blank" : undefined} rel={resource.url.startsWith("http") ? "noreferrer" : undefined} className="flex items-center justify-between gap-3 rounded-lg border border-white/10 px-3 py-2.5 text-xs text-white/70 hover:border-[#d8bd82]/40 hover:text-[#e3ca92]"><span>{resource.title}</span><span className="text-[10px]">Open resource ↗</span></a>)}</div></div>}
+            {active && <SparkAILessonCompanion courseId={courseId} lessonId={active.id} lessonTitle={active.title} />}
             {(attachedAssignments.length > 0 || attachedQuizzes.length > 0) && <section className="mt-8 space-y-5 border-t border-white/10 pt-6">
               <div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-[#c9aa6b]">Lesson assessments</p><h3 className="mt-1 text-lg font-semibold">Apply what you have learned</h3></div>
               {attachedAssignments.map(assignment => {
