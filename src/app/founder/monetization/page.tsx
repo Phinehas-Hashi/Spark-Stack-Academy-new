@@ -92,13 +92,27 @@ export default async function FounderMonetizationPage() {
       <article className="rounded-xl border border-[#eadfc8] bg-[#fffaf0] p-4"><p className="text-[10px] font-bold uppercase tracking-wider text-[#8b6b35]">Institution transaction fee</p><p className="mt-2 text-xl font-bold">{Number(fee?.rate_percent??0)}% applied</p><p className="mt-1 text-[10px] text-[#8b806c]">Proposed {Number(fee?.proposed_rate_percent??2)}% remains disabled unless separately approved</p></article>
     </section>
 
-    <section className="overflow-hidden rounded-xl border border-[#e8e3d9] bg-white">
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-[#e8e3d9] bg-white px-5 py-4 text-sm font-bold text-[#292820] [&::-webkit-details-marker]:hidden">
+        <span>Detailed revenue stream breakdown <span className="ml-1 text-xs font-normal text-[#898377]">({streamRows.length} streams)</span></span>
+        <span className="text-xs font-semibold text-[#8b6b35] group-open:hidden">Expand</span>
+        <span className="hidden text-xs font-semibold text-[#8b6b35] group-open:inline">Collapse</span>
+      </summary>
+      <div className="mt-3"><section className="overflow-hidden rounded-xl border border-[#e8e3d9] bg-white">
       <div className="border-b border-[#eeeae2] px-5 py-4"><h2 className="text-sm font-bold">Commercial revenue streams</h2><p className="mt-1 text-[10px] text-[#898377]">Activation state and recorded successful volume by stream</p></div>
       {streamRows.length?<div className="overflow-x-auto"><table className="w-full min-w-[620px] text-left text-xs"><thead className="bg-[#faf9f6] text-[10px] uppercase tracking-wider text-[#8b857a]"><tr><th className="px-5 py-3">Revenue stream</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Payments</th><th className="px-5 py-3 text-right">Gross recorded</th></tr></thead><tbody className="divide-y divide-[#f0ede7]">{streamRows.map(stream=>{const totals=grouped.get(stream.stream_key)??{count:0,gross:0};return <tr key={stream.stream_key}><td className="px-5 py-3"><p className="font-semibold text-[#292820]">{stream.name}</p><p className="mt-1 text-[9px] text-[#9b9488]">{stream.stream_key}</p></td><td className="px-4 py-3"><span className="rounded-full bg-[#f5f1e8] px-2.5 py-1 text-[9px] font-semibold capitalize text-[#80602c]">{stream.status}{stream.enabled?" · enabled":""}</span></td><td className="px-4 py-3 text-right tabular-nums">{totals.count.toLocaleString("en-KE")}</td><td className="px-5 py-3 text-right font-semibold tabular-nums">{money(totals.gross)}</td></tr>})}</tbody></table></div>:<p className="p-5 text-xs text-[#898377]">No commercial revenue streams are configured.</p>}
-    </section>
+    </section></div>
+    </details>
 
-    <section className="grid gap-3 md:grid-cols-2">
+    <details className="group">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-xl border border-[#e8e3d9] bg-white px-5 py-4 text-sm font-bold text-[#292820] [&::-webkit-details-marker]:hidden">
+        <span>Related finance controls <span className="ml-1 text-xs font-normal text-[#898377]">({links.length} destinations)</span></span>
+        <span className="text-xs font-semibold text-[#8b6b35] group-open:hidden">Show links</span>
+        <span className="hidden text-xs font-semibold text-[#8b6b35] group-open:inline">Hide links</span>
+      </summary>
+      <div className="mt-3"><section className="grid gap-3 md:grid-cols-2">
       {links.map(item=><Link key={item.href} href={item.href} className="group rounded-xl border border-[#e9e5dc] bg-white p-4 transition hover:border-[#c9a45c] hover:shadow-sm"><div className="flex items-center justify-between gap-3"><h2 className="text-sm font-semibold text-[#292820]">{item.label}</h2><span className="text-[#b18c4e] transition group-hover:translate-x-1">→</span></div><p className="mt-2 text-xs leading-5 text-[#77736b]">{item.detail}</p></Link>)}
-    </section>
+    </section></div>
+    </details>
   </main>;
 }
