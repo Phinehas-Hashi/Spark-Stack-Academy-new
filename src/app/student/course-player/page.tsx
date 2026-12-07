@@ -34,9 +34,11 @@ export default async function CoursePlayerPage({ searchParams }: { searchParams:
   const safeInitialLesson = lessonId && unlockedIds.includes(lessonId) ? lessonId : firstUnlocked;
 
   const unlockedSet = new Set(unlockedIds);
-  const unlockedModuleIds = new Set(orderedLessons.filter(l => unlockedSet.has(l.id)).map(l => l.module_id));
-  const isAssessmentUnlocked = (item: { lesson_id: string | null; module_id: string | null }) =>
-    (!item.lesson_id && !item.module_id) || (!!item.lesson_id && unlockedSet.has(item.lesson_id)) || (!item.lesson_id && !!item.module_id && unlockedModuleIds.has(item.module_id));
+  const isAssessmentUnlocked = (item: { lesson_id: string | null; module_id: string | null }) => {
+    if (item.lesson_id) return unlockedSet.has(item.lesson_id);
+    if (item.module_id) return orderedLessons.filter(l => l.module_id === item.module_id).every(l => completedIds.has(l.id));
+    return true;
+  };
   const visibleAssignments = (assignments ?? []).filter(item => {
     if (item.lesson_id) return completedIds.has(item.lesson_id);
     if (item.module_id) return orderedLessons.filter(l => l.module_id === item.module_id).every(l => completedIds.has(l.id));
