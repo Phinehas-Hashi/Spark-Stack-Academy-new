@@ -89,19 +89,6 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
    ];
    return <FounderIntelligence section="system-health" metrics={[{label:"Database check",value:dbOk?"Passed":"Needs review"},{label:"Firebase config",value:firebaseConfigured?"Present":"Missing"},{label:"M-Pesa",value:mpesaConfigured?"Enabled":"Not enabled"},{label:"Recent payment records",value:paymentRows.length}]} insights={health} generatedAt={new Date().toISOString()}/>;
   }
-  if(key==="spark-ai"){
-   const insightList=[
-    {level:"positive" as const,title:"Learner and teaching capacity",detail:(students.count??0)+" active students and "+(instructors.count??0)+" active instructors are currently recorded."},
-    {level:submitted.length?"attention" as const:"positive" as const,title:"Catalogue readiness",detail:submitted.length?submitted.length+" courses require moderation before publication. Review curriculum and lesson completeness.":"No submitted courses are waiting for moderation.",action:"Course governance",href:"/founder/courses"},
-    {level:pendingInstitutions.length?"attention" as const:"positive" as const,title:"Institution onboarding",detail:pendingInstitutions.length?pendingInstitutions.length+" institution applications are awaiting decisions.":"No institution applications are awaiting a decision.",action:"Institution management",href:"/founder/institutions"},
-    {level:urgentTickets.length?"attention" as const:"positive" as const,title:"Learner experience risk",detail:urgentTickets.length?urgentTickets.length+" urgent support cases need attention.":"No urgent open support cases were found.",action:"Support desk",href:"/founder/reports"},
-    {level:payoutRows.length?"watch" as const:"positive" as const,title:"Instructor settlement queue",detail:payoutRows.length?payoutRows.length+" payout requests representing KSh "+pendingPayouts.toLocaleString("en-KE")+" are awaiting review.":"No instructor payout requests are awaiting review.",action:"Payout oversight",href:"/founder/wallets/wallets"},
-    {level:paymentRows.length?"watch" as const:"positive" as const,title:"Payment record coverage",detail:paymentRows.length+" recent payment records were sampled. Use reconciliation controls to investigate pending, failed or unmatched provider callbacks.",action:"Payment oversight",href:"/founder/payments"}
-   ];
-   return <FounderIntelligence section="spark-ai" metrics={metrics} insights={insightList} generatedAt={new Date().toISOString()}/>;
-  }
-  return <FounderIntelligence section="command-center" metrics={[...metrics,{label:"Urgent cases",value:urgentTickets.length},{label:"Payout value awaiting review",value:"KSh "+pendingPayouts.toLocaleString("en-KE")}]} insights={signals} generatedAt={new Date().toISOString()}/>;
- }
  if(key==="spark-ai"){
   const enabled=process.env.SPARK_AI_ENABLED==="true" && Boolean((await import("@/lib/spark-ai/server")).getSparkAIGatewayToken());
   const {FounderSparkAIWorkspace}=await import("@/components/founder/FounderSparkAIWorkspace");
