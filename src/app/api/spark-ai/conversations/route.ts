@@ -43,8 +43,10 @@ export async function POST(request: Request) {
     if (!portal) return NextResponse.json({ error: "Your account cannot access Spark AI." }, { status: 403 });
     const raw = await request.text();
     if (raw.length > 4000) return NextResponse.json({ error: "Conversation details are too large." }, { status: 413 });
-    let body: { portal?: unknown; title?: unknown; context?: unknown };
-    try { body = JSON.parse(raw) as typeof body; } catch { return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 }); }
+    let parsed: unknown;
+    try { parsed = JSON.parse(raw); } catch { return NextResponse.json({ error: "Invalid JSON request." }, { status: 400 }); }
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return NextResponse.json({ error: "The request body must be a JSON object." }, { status: 400 });
+    const body = parsed as { portal?: unknown; title?: unknown; context?: unknown };
     if (body.portal !== undefined && (!isSparkAIPortal(body.portal) || body.portal !== portal)) {
       return NextResponse.json({ error: "You cannot create a conversation in another portal." }, { status: 403 });
     }
