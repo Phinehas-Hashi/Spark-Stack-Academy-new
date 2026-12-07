@@ -68,6 +68,9 @@ export async function POST(request: Request) {
     if (provider?.enabled !== true || !provider.gateways?.includes(gateway)) {
       return NextResponse.json({ error: "This Xdigitex payment method is not enabled by the Founder." }, { status: 503 });
     }
+    if (!process.env.XDIGITEX_API_KEY || process.env.XDIGITEX_KYC_APPROVED !== "true") {
+      return NextResponse.json({ error: "Xdigitex merchant activation is not complete." }, { status: 503 });
+    }
 
     const streamKey = orderType === "course" ? "individual_course_sales" : "premium_learner_memberships";
     const { data: stream, error: streamError } = await db.from("commercial_revenue_streams")

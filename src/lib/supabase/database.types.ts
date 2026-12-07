@@ -534,6 +534,7 @@ export type Database = {
       }
       courses: {
         Row: {
+          cover_image_url: string | null
           created_at: string
           delivery_mode: string | null
           description: string
@@ -550,6 +551,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          cover_image_url?: string | null
           created_at?: string
           delivery_mode?: string | null
           description?: string
@@ -565,6 +567,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          cover_image_url?: string | null
           created_at?: string
           delivery_mode?: string | null
           description?: string
