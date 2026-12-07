@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
+import { hasInstitutionPermission } from "@/lib/institution/permissions";
 import { getSparkAIGatewayToken, getSparkAIErrorStatus, getSparkAIModel, getSparkAIPortal, getSparkAIQuotaLimits, getSparkAISystemPrompt } from "@/lib/spark-ai/server";
 
 export const runtime = "nodejs";
@@ -51,12 +52,15 @@ export async function POST(request: Request) {
     if (!conversation) return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
     const savedContext = conversation.context && typeof conversation.context === "object" ? conversation.context as Record<string, unknown> : {};
     const institutionId = typeof savedContext.institutionId === "string" ? savedContext.institutionId : "";
+    let institutionRole: string | null = null;
     if (portal === "institution" && institutionId) {
-      const [{ data: membership }, { data: owned }] = await Promise.all([
-        db.from("institution_members").select("institution_id").eq("profile_id", profile.id).eq("institution_id", institutionId).eq("status", "active").maybeSingle(),
+      const [{ data: membership, error: membershipError }, { data: owned, error: ownedError }] = await Promise.all([
+        db.from("institution_members").select("institution_id,member_role").eq("profile_id", profile.id).eq("institution_id", institutionId).eq("status", "active").maybeSingle(),
         db.from("institutions").select("id").eq("id", institutionId).eq("created_by", profile.id).maybeSingle(),
       ]);
+      if (membershipError || ownedError) throw new Error("INSTITUTION_CONTEXT_UNAVAILABLE");
       if (!membership && !owned) return NextResponse.json({ error: "Your access to this institution workspace has changed." }, { status: 403 });
+      institutionRole = membership?.member_role ?? "owner";
     }
 
     const limits = getSparkAIQuotaLimits();
@@ -150,6 +154,54 @@ export async function POST(request: Request) {
         trustedContext = "Verified instructor-owned course context: this instructor currently has no courses.";
       }
     }
+    if (portal === "institution" && institutionId && institutionRole) {
+      const checks: Promise<any>[] = [];
+      const labels: string[] = [];
+      if (hasInstitutionPermission(institutionRole, "members.read")) {
+        labels.push("members");
+        checks.push(db.from("institution_members").select("profile_id", { count: "exact", head: true }).eq("institution_id", institutionId).eq("status", "active"));
+      }
+      if (hasInstitutionPermission(institutionRole, "courses.read")) {
+        labels.push("courses");
+        checks.push(db.from("courses").select("id", { count: "exact", head: true }).eq("institution_id", institutionId));
+      }
+      if (hasInstitutionPermission(institutionRole, "enrolments.read")) {
+        labels.push("enrolments");
+        checks.push(db.from("enrollments").select("id", { count: "exact", head: true }).eq("institution_id", institutionId));
+      }
+      if (hasInstitutionPermission(institutionRole, "finance.read")) {
+        labels.push("invoices");
+        checks.push(db.from("institution_invoices").select("id", { count: "exact", head: true }).eq("institution_id", institutionId));
+      }
+      const results = await Promise.all(checks);
+      if (results.some(result => result.error)) throw new Error("INSTITUTION_CONTEXT_UNAVAILABLE");
+      const summary = Object.fromEntries(labels.map((label, index) => [label, results[index].count ?? 0]));
+      const { data: institution } = await db.from("institutions").select("name,application_status,billing_status").eq("id", institutionId).maybeSingle();
+      trustedContext = "Verified institution-scoped operational summary. Only categories permitted by the user's active institution role are included. These are live counts, not forecasts. Do not infer hidden categories or disclose member identities. " +
+        JSON.stringify({ institution: institution ?? null, role: institutionRole, permittedSummary: summary });
+    }
+
+    if (portal === "admin") {
+      const results = await Promise.all([
+        db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student").eq("account_status", "active"),
+        db.from("profiles").select("id", { count: "exact", head: true }).eq("role", "instructor"),
+        db.from("courses").select("id", { count: "exact", head: true }).in("status", ["submitted", "under_review"]),
+        db.from("support_tickets").select("id", { count: "exact", head: true }).in("status", ["open", "in_progress", "waiting"]),
+        db.from("assignment_submissions").select("id", { count: "exact", head: true }).in("status", ["submitted", "late"]),
+        db.from("payment_transactions").select("id", { count: "exact", head: true }).in("status", ["pending", "processing", "succeeded", "failed"]),
+      ]);
+      if (results.some(result => result.error)) throw new Error("ADMIN_CONTEXT_UNAVAILABLE");
+      trustedContext = "Verified Academy operational counts from current database records. These are counts only; no learner identities, support message bodies, payment credentials, transaction amounts, or private audit details are provided. " +
+        JSON.stringify({
+          activeStudents: results[0].count ?? 0,
+          instructors: results[1].count ?? 0,
+          coursesAwaitingReview: results[2].count ?? 0,
+          openSupportTickets: results[3].count ?? 0,
+          submissionsAwaitingReview: results[4].count ?? 0,
+          paymentTransactions: results[5].count ?? 0,
+        });
+    }
+
     const model = getSparkAIModel(message);
     const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
       method: "POST",
