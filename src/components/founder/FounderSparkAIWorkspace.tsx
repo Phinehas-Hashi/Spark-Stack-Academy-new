@@ -184,7 +184,7 @@ export function FounderSparkAIWorkspace({ enabled }: { enabled: boolean }) {
           <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f4efe4] text-[#9a793f]"><Sparkles size={25}/></span>
           <p className="mt-5 text-[10px] font-extrabold uppercase tracking-[.2em] text-[#9b7a3e]">Spark Stack Academy</p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#24231e]">What are you working on today?</h2>
-          <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-[#858077]">Use Spark AI to review Academy operations, understand moderation workflows and prepare operational reports. You remain responsible for grading, publication and course decisions.</p>
+          <p className="mx-auto mt-2 max-w-md text-xs leading-6 text-[#858077]">Use Spark AI for executive briefings, strategic analysis, operational risk reviews and financial oversight. It provides decision support only; approvals and platform changes remain under your control.</p>
           <div className="mt-7 grid gap-2 text-left sm:grid-cols-2">{starters.map(item => <button key={item} onClick={() => sendMessage(undefined, item)} className="rounded-xl border border-[#e9e4da] bg-[#fdfcf9] px-4 py-3 text-[11px] font-medium text-[#514d43] transition hover:border-[#c7a968] hover:bg-[#faf7ef]">{item}</button>)}</div>
         </div>}
         {messages.map((message, index) => <div key={message.id || index} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
