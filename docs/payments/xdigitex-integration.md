@@ -10,6 +10,7 @@ The feature branch contains:
 - Xdigitex registered as disabled in commercial provider settings.
 - An atomic `process_xdigitex_payment` settlement function for course, membership, assessment, certificate, certificate replacement, and institution subscription order types. It selects only `provider='xdigitex'` transactions, checks the stored amount/reference, keeps Xdigitex's provider reference out of the M-Pesa receipt field, and preserves the existing Academy fulfilment and 30/70 commission rules.
 - A webhook receiver that validates the authenticated Xdigitex status response against the local transaction and then invokes the atomic settlement function.
+- Student checkout and status routes for course purchases and Premium memberships, with a student-facing card/mobile selector and a card return-status page.
 
 The webhook itself is untrusted. Only the authenticated status response is passed to settlement. Verification Plus and digital-product fulfilment are intentionally excluded until their dedicated M-Pesa-specific routines are made provider-neutral; those order types are rejected for reconciliation rather than falsely fulfilled.
 
