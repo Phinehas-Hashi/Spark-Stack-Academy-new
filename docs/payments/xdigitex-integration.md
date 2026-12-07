@@ -8,8 +8,10 @@ The feature branch contains:
 - A server environment-variable contract for the API key; the key is never exposed to browser code.
 - A durable, service-role-only `xdigitex_webhook_inbox` table with event deduplication, retry state, and reference indexing.
 - Xdigitex registered as disabled in commercial provider settings.
+- An atomic `process_xdigitex_payment` settlement function for course, membership, assessment, certificate, certificate replacement, and institution subscription order types. It selects only `provider='xdigitex'` transactions, checks the stored amount/reference, keeps Xdigitex's provider reference out of the M-Pesa receipt field, and preserves the existing Academy fulfilment and 30/70 commission rules.
+- A webhook receiver that validates the authenticated Xdigitex status response against the local transaction and then invokes the atomic settlement function.
 
-The inbox records provider notifications only. It does not mark payments paid or trigger fulfilment. The webhook handler must query the authenticated provider status endpoint before any settlement action.
+The webhook itself is untrusted. Only the authenticated status response is passed to settlement. Verification Plus and digital-product fulfilment are intentionally excluded until their dedicated M-Pesa-specific routines are made provider-neutral; those order types are rejected for reconciliation rather than falsely fulfilled.
 
 ## Activation status
 
@@ -25,14 +27,17 @@ The documentation states that card charges in USD or other supported currencies 
 
 ## Merchant readiness
 
-The captured merchant dashboard showed KYC as `Pending Review`. Live payments must remain disabled until Xdigitex confirms merchant approval, settlement timing, fee schedule, supported currencies, and refund/reversal procedures.
+The captured merchant dashboard showed KYC as `Pending Review`. Live payments must remain disabled until Xdigitex confirms merchant approval, settlement timing, fee schedule, supported currencies, and refund/reversal procedures. No API key has been configured in Vercel.
 
-## Webhook receiver milestone\n\nThe server route at `src/app/api/payments/xdigitex/webhook/route.ts` accepts only the documented completed/failed event names, stores the notification in the durable inbox, finds the matching local Xdigitex transaction, and fetches the authenticated provider status. It checks the provider reference, completed/failed status, amount, and KES currency against the local transaction before marking the inbox row `verified`. An unmatched reference remains in `waiting_for_payment` for later replay. The route returns `verified_pending_settlement`; it deliberately does not update the payment transaction to succeeded/failed or grant access. The provider docs do not specify signed webhooks, so the route does not claim webhook authenticity.\n\n## Remaining implementation
+## Webhook and settlement behaviour
 
-1. Build provider-neutral transaction initiation and status workflows.
-2. Implement the webhook receiver and replay worker using the durable inbox.
-3. Generalize settlement dispatch without changing historical Daraja transactions or existing fulfilment guarantees.
-4. Adapt course, membership, digital product, assessment, certificate, institution subscription, and Spark Verified Plus checkout flows.
-5. Add idempotency, amount/currency/reference validation, reconciliation and automated tests.
-6. Run end-to-end test payments and validate all fulfilment paths.
-7. Enable only after merchant approval and confirmed commercial terms.
+The route accepts only the documented completed/failed event names, stores the notification in the durable inbox, finds the matching local Xdigitex transaction, and fetches the authenticated provider status. It checks the provider reference, final status, amount, and KES currency against the local transaction before calling `process_xdigitex_payment`. Settlement is atomic with order fulfilment. Duplicate deliveries return the existing terminal payment state without duplicating fulfilment. Unmatched references remain in `waiting_for_payment` for a later webhook retry. The provider docs do not specify signed webhooks, so the route does not claim webhook authenticity.
+
+The settlement function is deliberately limited to order types whose fulfilment was safely ported. Verification Plus and digital-product orders are not yet supported by Xdigitex and must not be offered through Xdigitex until their provider-specific routines are generalized.\n\n## Remaining implementation
+
+1. Add secure card/mobile checkout routes for the supported order types, including server-owned pricing, profile identity, idempotency and persisted provider references.
+2. Add status polling and replay/reconciliation for inbox events that arrive before transaction reference persistence.
+3. Generalize Verification Plus and digital-product settlement without changing historical Daraja transactions.
+4. Add idempotency, amount/currency/reference validation and automated tests for all supported paths.
+5. Run end-to-end test payments and validate fulfilment, fee/net accounting and refunds.
+6. Enable only after merchant approval and confirmed commercial terms.
