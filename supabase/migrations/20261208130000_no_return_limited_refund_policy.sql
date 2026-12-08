@@ -108,3 +108,28 @@ $function$;
 
 revoke all on function private.request_payment_refund(uuid, uuid, numeric, text, text, text) from public, anon, authenticated;
 grant execute on function private.request_payment_refund(uuid, uuid, numeric, text, text, text) to service_role;
+
+-- Expose the revised six-argument RPC through the public API schema.
+drop function if exists public.request_payment_refund(uuid, uuid, numeric, text);
+
+create or replace function public.request_payment_refund(
+  p_payment_transaction_id uuid,
+  p_payer_id uuid,
+  p_amount_kes numeric,
+  p_reason text,
+  p_exception_type text,
+  p_policy_version text
+)
+returns jsonb
+language sql
+security invoker
+set search_path to 'pg_catalog', 'public', 'private'
+as $function$
+  select private.request_payment_refund(
+    p_payment_transaction_id, p_payer_id, p_amount_kes,
+    p_reason, p_exception_type, p_policy_version
+  );
+$function$;
+
+revoke all on function public.request_payment_refund(uuid, uuid, numeric, text, text, text) from public, anon, authenticated;
+grant execute on function public.request_payment_refund(uuid, uuid, numeric, text, text, text) to service_role;
