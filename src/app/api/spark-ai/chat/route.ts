@@ -261,8 +261,8 @@ export async function POST(request: Request) {
         if (typeof code === "string") gatewayCode = code.slice(0, 100);
         if (typeof messageText === "string") {
           gatewayMessage = messageText
-            .replace(/Bearer\\s+[^\\s"']+/gi, "Bearer [redacted]")
-            .replace(/(?:api[_-]?key|token)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[redacted]")
+            .replace(/Bearer\s+[^\s"']+/gi, "Bearer [redacted]")
+            .replace(/(?:api[_-]?key|token)\s*[:=]\s*[^\s,;]+/gi, "[credential]=[redacted]")
             .slice(0, 300);
         }
       } catch {
