@@ -51,7 +51,7 @@ The four original XDigi migrations are already recorded in the connected product
 3. `20261207120000_xdigitex_atomic_settlement.sql`
 4. `20261207130000_xdigitex_checkout_guards.sql`
 
-The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfillment.sql`, Phase 3 migration `20261208100000_xdigitex_financial_reconciliation.sql`, and Phase 4 migration `20261208110000_manual_refund_evidence_and_fee_controls.sql` are committed only on the feature branch. None has been applied to production. They must be reviewed and applied in the agreed release sequence after all phases and GitHub workflow checks are complete.
+The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfillment.sql`, Phase 3 migration `20261208100000_xdigitex_financial_reconciliation.sql`, Phase 4 migrations `20261208110000_manual_refund_evidence_and_fee_controls.sql`, `20261208120000_private_refund_evidence_storage.sql`, and `20261208121000_enforce_refund_evidence_and_fee_approval.sql` are committed only on the feature branch. None has been applied to production. They must be reviewed and applied in the agreed release sequence after all phases and GitHub workflow checks are complete.
 
 ## Deliberate exclusions and remaining work
 
@@ -88,3 +88,14 @@ Never expose or print the API key. Do not change the existing M-Pesa Daraja conf
 - After approval, staff execute the refund manually through the confirmed provider channel. Only after the transfer is verified may staff complete the existing audited refund workflow with the real provider refund reference. Never mark a refund paid based only on customer proof or an internal note.
 - The additive migration `20261208110000_manual_refund_evidence_and_fee_controls.sql` adds proof metadata and explicit fee accounting fields. It does not create a public upload endpoint, expose proof files, or enable automated refunds. The secure upload/review UI and server-side fee-setting workflow remain part of the remaining Phase 4 implementation and must be tested before release.
 - Reversals and chargebacks remain a separate reviewed process; they are not automatically converted into customer refunds.
+
+
+### Phase 4: implemented manual refund evidence workflow
+
+- Student refund submission now requires payment proof (JPG, PNG, or PDF, maximum 5 MB) and stores it in the private `payment-refund-evidence` bucket. The object path is private; the browser does not receive a public storage URL.
+- Founder refund review creates a short-lived signed URL only after founder authorization. The signed link expires after 60 seconds.
+- The Founder records the actual non-refundable provider charge and a note identifying its evidence source. A verified zero fee is allowed; an estimated or undocumented percentage is not.
+- The system calculates `net refund = gross requested amount - verified transaction fee`, stores the values separately, and records the reviewer and an append-only refund event/audit entry.
+- Approval is blocked in both the Founder API and a database trigger unless proof metadata and a verified fee decision exist and the net amount matches the calculation.
+- The existing audited manual completion workflow continues to require the actual provider refund reference. Its refund transaction and ledger entries use the net amount paid to the customer, leaving the verified non-refundable charge unreversed.
+- Automated XDigi refund execution remains unavailable. No automated provider refund API is called.
