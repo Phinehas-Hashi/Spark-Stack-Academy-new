@@ -45,10 +45,10 @@ function ClaimCard({claim,onReviewed}:{claim:Claim;onReviewed:()=>void}){
   {claim.customer_note&&<p className="mt-2 text-xs text-[#77736b]">Customer note: {claim.customer_note}</p>}
   <div className="mt-4 space-y-3 border-t border-[#eeeae2] pt-3">
    <p className="text-xs font-bold text-[#292820]">Verify against XDigi transaction history</p>
-   <label className="block text-[10px] font-semibold text-[#625d53]">Amount shown in XDigi history (KES)
+   <label className="block text-[10px] font-semibold text-[#625d53]">Gross amount paid shown in XDigi history (KES)
     <input type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-[#e2ddd2] px-3 text-xs"/>
    </label>
-   <label className="flex items-start gap-2 text-[10px] leading-5 text-[#625d53]"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="mt-1"/>I opened XDigi transaction history and confirmed this exact transaction ID is completed, the currency is KES, and the received amount matches this Academy order.</label>
+   <label className="flex items-start gap-2 text-[10px] leading-5 text-[#625d53]"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="mt-1"/>I opened XDigi transaction history and confirmed this exact transaction ID is completed, the currency is KES, and the gross amount paid matches this Academy order. Do not compare the net wallet credit after provider fees.</label>
    <label className="block text-[10px] font-semibold text-[#625d53]">Review note / evidence source
     <textarea value={note} onChange={e=>setNote(e.target.value)} rows={2} maxLength={500} className="mt-1.5 w-full rounded-lg border border-[#e2ddd2] p-3 text-xs"/>
    </label>
@@ -74,7 +74,7 @@ export function XdigitexPaylinkReconciliationDesk(){
  }
  useEffect(()=>{void load();},[]);
  return <section className="space-y-4 rounded-xl border border-[#d8c9a8] bg-[#fbfaf7] p-5">
-  <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Founder finance operations</p><h2 className="mt-1 text-lg font-semibold text-[#25241f]">XDigi Pay Link reconciliation</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-[#77736b]">Compare each submitted transaction ID and receipt with the XDigi merchant transaction history. Approval triggers the existing atomic Academy fulfilment routine.</p></div><button type="button" onClick={load} className="rounded-lg border border-[#d8c9a8] px-3 py-2 text-xs font-bold text-[#765b2f]">Refresh queue</button></div>
+  <div className="flex flex-wrap items-center justify-between gap-3"><div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Founder finance operations</p><h2 className="mt-1 text-lg font-semibold text-[#25241f]">XDigi Pay Link reconciliation</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-[#77736b]">Compare each submitted transaction ID and receipt with XDigi merchant transaction history. Verify the gross amount paid, not the net wallet credit after processing fees. Approval triggers the existing atomic Academy fulfilment routine.</p></div><button type="button" onClick={load} className="rounded-lg border border-[#d8c9a8] px-3 py-2 text-xs font-bold text-[#765b2f]">Refresh queue</button></div>
   {error&&<p role="alert" className="text-xs text-red-700">{error}</p>}
   {loading?<p className="text-xs text-[#898377]">Loading payment claims…</p>:claims.length===0?<p className="rounded-lg bg-white p-4 text-xs text-[#898377]">No payment claims are awaiting Founder review.</p>:<div className="space-y-3">{claims.map(claim=><ClaimCard key={claim.id} claim={claim} onReviewed={load}/>)}</div>}
  </section>;
