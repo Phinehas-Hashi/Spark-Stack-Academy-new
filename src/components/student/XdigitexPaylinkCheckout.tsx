@@ -1,0 +1,118 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type State = "idle" | "creating" | "awaiting_payment" | "submitting" | "submitted" | "needs_information" | "approved" | "rejected";
+
+export function XdigitexPaylinkCheckout({
+  endpoint, payload, amountKes, label, successHref,
+}: {
+  endpoint: string;
+  payload: Record<string, unknown>;
+  amountKes: number;
+  label: string;
+  successHref: string;
+}) {
+  const [state,setState]=useState<State>("idle");
+  const [paymentId,setPaymentId]=useState("");
+  const [paymentUrl,setPaymentUrl]=useState("");
+  const [amount,setAmount]=useState(amountKes);
+  const [transactionId,setTransactionId]=useState("");
+  const [receipt,setReceipt]=useState<File|null>(null);
+  const [note,setNote]=useState("");
+  const [message,setMessage]=useState("");
+
+  useEffect(()=>{
+    const saved=window.sessionStorage.getItem("xdigitex-paylink-payment-id");
+    if(saved){setPaymentId(saved);setState("awaiting_payment");}
+  },[]);
+
+  async function start(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();setState("creating");setMessage("");
+    try{
+      const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,idempotencyKey:crypto.randomUUID()})});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"Could not prepare the Academy payment.");
+      if(!result.paymentId||!result.paymentUrl)throw new Error("The central payment link was not returned.");
+      setPaymentId(result.paymentId);setPaymentUrl(result.paymentUrl);
+      setAmount(Number(result.amountKes)||amountKes);
+      window.sessionStorage.setItem("xdigitex-paylink-payment-id",result.paymentId);
+      setState("awaiting_payment");
+      setMessage(result.message||"Open XDigi checkout in a new tab, complete payment, then submit your transaction ID and receipt here.");
+    }catch(error){setState("idle");setMessage(error instanceof Error?error.message:"Could not prepare checkout.");}
+  }
+
+  async function refresh(){
+    if(!paymentId)return;
+    try{
+      const response=await fetch("/api/payments/xdigitex/claim?paymentId="+encodeURIComponent(paymentId),{cache:"no-store"});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"Payment status could not be checked.");
+      if(result.payment?.status==="succeeded"||result.claim?.status==="approved"){
+        setState("approved");setMessage("Payment verified. Your Academy service is now available.");
+      }else if(result.claim?.status==="needs_information"){
+        setState("needs_information");setMessage(result.claim.review_note||"The Founder needs additional information.");
+      }else if(result.claim?.status==="rejected"){
+        setState("rejected");setMessage(result.claim.review_note||"This payment claim was rejected. Contact Academy support.");
+      }else if(result.claim?.status==="submitted"){
+        setState("submitted");setMessage("Your proof is awaiting Founder verification against XDigi transaction history.");
+      }else{
+        setState("awaiting_payment");setMessage("Payment is still awaiting proof submission.");
+      }
+    }catch(error){setMessage(error instanceof Error?error.message:"Payment status could not be checked.");}
+  }
+
+  async function submitProof(event:React.FormEvent<HTMLFormElement>){
+    event.preventDefault();
+    if(!paymentId||!receipt)return;
+    setState("submitting");setMessage("");
+    try{
+      const form=new FormData();
+      form.set("paymentId",paymentId);form.set("transactionId",transactionId.trim());
+      form.set("receipt",receipt);form.set("note",note);
+      const response=await fetch("/api/payments/xdigitex/claim",{method:"POST",body:form});
+      const result=await response.json();
+      if(!response.ok)throw new Error(result.error||"Payment proof could not be submitted.");
+      setState("submitted");setMessage(result.message||"Proof submitted for verification.");
+    }catch(error){setState("awaiting_payment");setMessage(error instanceof Error?error.message:"Payment proof could not be submitted.");}
+  }
+
+  if(state==="approved")return <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
+    <p className="text-sm font-bold text-emerald-900">Payment verified</p><p className="mt-1 text-xs text-emerald-800">{message}</p>
+    <a href={successHref} className="mt-3 inline-flex rounded-lg bg-[#1b1b18] px-4 py-2.5 text-xs font-bold text-white">Continue</a>
+  </div>;
+
+  if(state==="idle"||state==="creating")return <form onSubmit={start} className="mt-5 space-y-3">
+    <p className="text-xs leading-5 text-[#77736b]">Pay securely through XDigi. The payment method is selected on the XDigi checkout page.</p>
+    {message&&<p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{message}</p>}
+    <button disabled={state==="creating"} className="h-11 w-full rounded-lg bg-[#dfc27f] text-xs font-bold text-[#211b10] disabled:opacity-60">
+      {state==="creating"?"Preparing payment…":"Continue to XDigi · KSh "+amountKes.toLocaleString("en-KE")+" · "+label}
+    </button>
+    <p className="text-[10px] leading-4 text-[#969086]">Your order remains locked until the transaction is verified.</p>
+  </form>;
+
+  return <section className="mt-4 space-y-3 rounded-xl border border-[#e9e4da] bg-[#faf8f3] p-4">
+    <div><p className="text-sm font-bold text-[#28251e]">XDigi payment · KSh {amount.toLocaleString("en-KE")}</p>
+      <p className="mt-1 text-xs leading-5 text-[#77736b]">Enter this exact amount on XDigi checkout. Choose your preferred payment method there. After paying, return to this page and submit the transaction ID and emailed receipt.</p></div>
+    {paymentUrl&&<a href={paymentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-lg bg-[#1b1b18] px-4 py-3 text-xs font-bold text-white">Open secure XDigi checkout</a>}
+    <p className="break-all text-[10px] text-[#898377]">Academy order: {paymentId}</p>
+    {(state==="awaiting_payment"||state==="needs_information"||state==="rejected")&&<form onSubmit={submitProof} className="space-y-3 border-t border-[#e5dfd3] pt-3">
+      <label className="block text-xs font-semibold text-[#4c4941]">XDigi transaction ID
+        <input value={transactionId} onChange={e=>setTransactionId(e.target.value)} required minLength={4} maxLength={100} pattern="[A-Za-z0-9_-]{4,100}" className="mt-1.5 h-11 w-full rounded-lg border border-[#e4dfd4] bg-white px-3 text-sm" placeholder="Enter transaction ID from XDigi receipt"/>
+      </label>
+      <label className="block text-xs font-semibold text-[#4c4941]">XDigi emailed receipt
+        <input type="file" required accept="image/jpeg,image/png,application/pdf" onChange={e=>setReceipt(e.target.files?.[0]||null)} className="mt-1.5 block w-full text-xs"/>
+        <span className="mt-1 block text-[10px] font-normal text-[#898377]">JPG, PNG or PDF · maximum 5 MB</span>
+      </label>
+      <label className="block text-xs font-semibold text-[#4c4941]">Additional note (optional)
+        <textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={500} rows={2} className="mt-1.5 w-full rounded-lg border border-[#e4dfd4] bg-white p-3 text-xs" placeholder="Any detail that helps us locate the transaction"/>
+      </label>
+      <button disabled={state==="submitting"} className="w-full rounded-lg bg-[#dfc27f] px-4 py-3 text-xs font-bold text-[#211b10] disabled:opacity-50">{state==="submitting"?"Submitting proof…":"Submit payment proof"}</button>
+    </form>}
+    {(state==="submitted"||state==="rejected")&&<p className="text-xs text-[#77736b]">{message}</p>}
+    {state==="submitted"&&<p className="text-xs font-semibold text-[#725a30]">Awaiting Founder verification. Do not make another payment for this order.</p>}
+    {state==="needs_information"&&<p className="text-xs text-amber-800">{message}</p>}
+    {message&&state!=="submitted"&&state!=="needs_information"&&<p role="status" className="text-xs text-[#77736b]">{message}</p>}
+    <button type="button" onClick={refresh} className="rounded-lg border border-[#d8c9a8] px-4 py-2.5 text-xs font-bold text-[#765b2f]">Refresh payment status</button>
+  </section>;
+}
