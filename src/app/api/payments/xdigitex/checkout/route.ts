@@ -81,11 +81,12 @@ export async function POST(request: Request) {
     }
 
     const { data: prior, error: priorError } = await db.from("payment_transactions")
-      .select("id,status,provider,provider_checkout_id,provider_payload,amount_kes")
+      .select("id,status,provider,provider_checkout_id,provider_payload,amount_kes,metadata")
       .eq("idempotency_key", idempotencyKey).eq("payer_id", profile.id).maybeSingle();
     if (priorError) return NextResponse.json({ error: "Could not verify this checkout attempt." }, { status: 503 });
     if (prior) {
-      if (prior.provider === "xdigitex" && !prior.provider_checkout_id && ["initiated","pending"].includes(prior.status)) {
+      if (prior.provider === "xdigitex" && !prior.provider_checkout_id && ["initiated","pending"].includes(prior.status) &&
+          (prior.metadata as {payment_method?:string}|null)?.payment_method === "xdigitex_central_paylink") {
         return NextResponse.json({ status: prior.status, paymentId: prior.id, amountKes: Number(prior.amount_kes), paymentUrl: getXdigitexCentralPaylink(), reused: true });
       }
       if (prior.provider === "xdigitex" && prior.provider_checkout_id) {
@@ -96,14 +97,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "This checkout attempt has already been used. Start a new attempt." }, { status: 409 });
     }
 
-    let openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id,amount_kes")
+    let openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id,amount_kes,metadata")
       .eq("payer_id", profile.id).eq("provider", "xdigitex").eq("order_type", orderType)
       .in("status", ["initiated", "pending"]);
     if (course) openQuery = openQuery.eq("course_id", course.id);
     const { data: openAttempts, error: openError } = await openQuery.order("created_at", { ascending: false }).limit(2);
     if (openError) return NextResponse.json({ error: "An earlier payment attempt could not be checked." }, { status: 503 });
     if (openAttempts?.length) {
-      if (openAttempts.length === 1 && !openAttempts[0].provider_checkout_id) {
+      if (openAttempts.length === 1 && !openAttempts[0].provider_checkout_id &&
+          (openAttempts[0].metadata as {payment_method?:string}|null)?.payment_method === "xdigitex_central_paylink") {
         return NextResponse.json({ status: "pending", paymentId: openAttempts[0].id, amountKes: Number(openAttempts[0].amount_kes), paymentUrl: getXdigitexCentralPaylink(), reused: true });
       }
       return NextResponse.json({ error: "An unresolved payment attempt requires reconciliation before another can be started." }, { status: 409 });
