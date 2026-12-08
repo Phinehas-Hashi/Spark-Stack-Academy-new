@@ -51,7 +51,7 @@ The four original XDigi migrations are already recorded in the connected product
 3. `20261207120000_xdigitex_atomic_settlement.sql`
 4. `20261207130000_xdigitex_checkout_guards.sql`
 
-The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfillment.sql`, Phase 3 migration `20261208100000_xdigitex_financial_reconciliation.sql`, Phase 4 migrations `20261208110000_manual_refund_evidence_and_fee_controls.sql`, `20261208120000_private_refund_evidence_storage.sql`, and `20261208121000_enforce_refund_evidence_and_fee_approval.sql` are committed only on the feature branch. None has been applied to production. They must be reviewed and applied in the agreed release sequence after all phases and GitHub workflow checks are complete.
+The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfillment.sql`, Phase 3 migration `20261208100000_xdigitex_financial_reconciliation.sql`, Phase 4 migrations `20261208110000_manual_refund_evidence_and_fee_controls.sql`, `20261208120000_private_refund_evidence_storage.sql`, and `20261208121000_enforce_refund_evidence_and_fee_approval.sql`, and `20261208122000_reserve_gross_refund_amounts.sql` are committed only on the feature branch. None has been applied to production. They must be reviewed and applied in the agreed release sequence after all phases and GitHub workflow checks are complete.
 
 ## Deliberate exclusions and remaining work
 
@@ -96,6 +96,6 @@ Never expose or print the API key. Do not change the existing M-Pesa Daraja conf
 - Founder refund review creates a short-lived signed URL only after founder authorization. The signed link expires after 60 seconds.
 - The Founder records the actual non-refundable provider charge and a note identifying its evidence source. A verified zero fee is allowed; an estimated or undocumented percentage is not.
 - The system calculates `net refund = gross requested amount - verified transaction fee`, stores the values separately, and records the reviewer and an append-only refund event/audit entry.
-- Approval is blocked in both the Founder API and a database trigger unless proof metadata and a verified fee decision exist and the net amount matches the calculation.
+- Approval is blocked in both the Founder API and a database trigger unless proof metadata and a verified fee decision exist and the net amount matches the calculation. The request function reserves the gross amount across pending and completed requests, preventing a customer from opening a second request to reclaim the retained provider fee.
 - The existing audited manual completion workflow continues to require the actual provider refund reference. Its refund transaction and ledger entries use the net amount paid to the customer, leaving the verified non-refundable charge unreversed.
 - Automated XDigi refund execution remains unavailable. No automated provider refund API is called.
