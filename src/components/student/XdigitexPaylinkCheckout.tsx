@@ -40,7 +40,6 @@ export function XdigitexPaylinkCheckout({
           setState("approved");
           window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
           window.sessionStorage.removeItem("xdigitex-paylink-return-href");
-        window.sessionStorage.removeItem("xdigitex-paylink-scope");
           window.sessionStorage.removeItem("xdigitex-paylink-scope");
         }
         else if(result.claim?.status==="submitted")setState("submitted");
@@ -70,6 +69,7 @@ export function XdigitexPaylinkCheckout({
         if(nextState==="approved"||nextState==="rejected"){
           window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
           window.sessionStorage.removeItem("xdigitex-paylink-return-href");
+          window.sessionStorage.removeItem("xdigitex-paylink-scope");
         }
         return;
       }
@@ -89,12 +89,14 @@ export function XdigitexPaylinkCheckout({
         setState("approved");setMessage("Payment verified. Your Academy service is now available.");
         window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
         window.sessionStorage.removeItem("xdigitex-paylink-return-href");
+        window.sessionStorage.removeItem("xdigitex-paylink-scope");
       }else if(result.claim?.status==="needs_information"){
         setState("needs_information");setMessage(result.claim.review_note||"The Founder needs additional information.");
       }else if(result.claim?.status==="rejected"){
         setState("rejected");setMessage(result.claim.review_note||"This payment claim was rejected. Contact Academy support.");
         window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
         window.sessionStorage.removeItem("xdigitex-paylink-return-href");
+        window.sessionStorage.removeItem("xdigitex-paylink-scope");
       }else if(result.claim?.status==="submitted"){
         setState("submitted");setMessage("Your proof is awaiting Founder verification against XDigi transaction history.");
       }else{
