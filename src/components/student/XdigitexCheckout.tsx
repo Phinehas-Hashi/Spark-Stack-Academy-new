@@ -48,6 +48,7 @@ export function XdigitexCheckout({
       setReference(result.reference);
       sessionStorage.setItem("xdigitex:last-reference", result.reference);
       sessionStorage.setItem("xdigitex:last-order-type", orderType);
+      sessionStorage.setItem("xdigitex:last-return-href", orderType === "course" && courseId ? "/student/course-player?courseId=" + courseId : "/student");
       if (gateway === "card") {
         if (typeof result.redirectUrl !== "string" || !result.redirectUrl.startsWith("https://")) {
           throw new Error("The secure card checkout URL is invalid.");
