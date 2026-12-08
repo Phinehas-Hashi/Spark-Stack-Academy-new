@@ -80,6 +80,13 @@ begin
     raise exception 'Refund request RPC grants are not restricted to service_role';
   end if;
 
+  if not exists (
+    select 1 from pg_indexes
+    where schemaname='public' and indexname='xdigitex_webhook_inbox_recovery_queue_idx'
+  ) then
+    raise exception 'XDigi webhook recovery queue index is missing';
+  end if;
+
   if to_regprocedure('private.record_xdigitex_statement_line(text,text,numeric,numeric,numeric,jsonb)') is null
      or to_regprocedure('public.record_xdigitex_statement_line(text,text,numeric,numeric,numeric,jsonb)') is null then
     raise exception 'XDigi statement reconciliation RPC is missing';
