@@ -246,7 +246,38 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(45000),
     });
     if (!response.ok || !response.body) {
-      console.error("Spark AI Gateway request failed", { status: response.status, model, portal });
+      const upstreamBody = await response.text().catch(() => "");
+      let gatewayCode: string | null = null;
+      let gatewayMessage: string | null = null;
+      try {
+        const parsedError = JSON.parse(upstreamBody) as {
+          error?: { code?: unknown; type?: unknown; message?: unknown };
+          code?: unknown;
+          message?: unknown;
+        };
+        const upstreamError = parsedError.error;
+        const code = upstreamError?.code ?? upstreamError?.type ?? parsedError.code;
+        const messageText = upstreamError?.message ?? parsedError.message;
+        if (typeof code === "string") gatewayCode = code.slice(0, 100);
+        if (typeof messageText === "string") {
+          gatewayMessage = messageText
+            .replace(/Bearer\\s+[^\\s"']+/gi, "Bearer [redacted]")
+            .replace(/(?:api[_-]?key|token)\\s*[:=]\\s*[^\\s,;]+/gi, "$1=[redacted]")
+            .slice(0, 300);
+        }
+      } catch {
+        // Do not log raw upstream response bodies; they may contain sensitive provider details.
+      }
+      console.error("Spark AI Gateway request failed", {
+        status: response.status,
+        model,
+        portal,
+        gatewayCode,
+        gatewayMessage,
+        gatewayRequestId: response.headers.get("x-request-id") || response.headers.get("x-vercel-ai-gateway-request-id"),
+        oidcTokenPresent: Boolean(process.env.VERCEL_OIDC_TOKEN),
+        apiKeyPresent: Boolean(process.env.AI_GATEWAY_API_KEY),
+      });
       if (response.status === 401 || response.status === 403 || response.status === 402) {
         return NextResponse.json({ error: "Spark AI is temporarily unavailable. Please contact Academy support." }, { status: 503 });
       }
