@@ -119,7 +119,7 @@ export function XdigitexPaylinkCheckout({
   return <section className="mt-4 space-y-3 rounded-xl border border-[#e9e4da] bg-[#faf8f3] p-4">
     <div><p className="text-sm font-bold text-[#28251e]">XDigi payment · KSh {amount.toLocaleString("en-KE")}</p>
       <p className="mt-1 text-xs leading-5 text-[#77736b]">Enter this exact amount on XDigi checkout. Choose your preferred payment method there. Pay once for this order. After paying, return to the Academy using the XDigi redirect or your browser back button, then submit the transaction ID and emailed receipt. If you are unsure whether payment completed, check your XDigi transaction history before paying again.</p></div>
-    {paymentUrl&&<a href={paymentUrl} target="_self" className="inline-flex rounded-lg bg-[#1b1b18] px-4 py-3 text-xs font-bold text-white">Open secure XDigi checkout</a>}
+    {paymentUrl&&state==="awaiting_payment"&&<a href={paymentUrl} target="_self" className="inline-flex rounded-lg bg-[#1b1b18] px-4 py-3 text-xs font-bold text-white">Open secure XDigi checkout</a>}
     <p className="break-all text-[10px] text-[#898377]">Academy order: {paymentId}</p>
     <p className="text-[10px] leading-4 text-amber-800">Do not make multiple payments for the same Academy order. A duplicate payment requires manual support and reconciliation.</p>
     {state==="submitting"&&<p className="text-xs font-semibold text-[#725a30]">Submitting your receipt securely…</p>}
