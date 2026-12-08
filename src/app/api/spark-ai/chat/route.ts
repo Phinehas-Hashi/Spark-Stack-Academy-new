@@ -228,7 +228,7 @@ export async function POST(request: Request) {
     }
 
     const vercelToken = getSparkAIGatewayToken() || request.headers.get("x-vercel-oidc-token");
-    let providerResult;
+    let providerResult: Awaited<ReturnType<typeof requestSparkAICompletion>>;
     try {
       providerResult = await requestSparkAICompletion({
         message,
