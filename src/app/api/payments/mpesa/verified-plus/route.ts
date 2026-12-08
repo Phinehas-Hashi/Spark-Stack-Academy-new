@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { XDIGITEX_CENTRAL_PAYLINK_ONLY } from "@/lib/payments/xdigitex-paylink";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { persistMpesaStkAcceptance } from "@/lib/payments/submit-stk-checkout";
@@ -10,6 +11,10 @@ export const runtime = "nodejs";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export async function POST(request: Request) {
+  if (XDIGITEX_CENTRAL_PAYLINK_ONLY) {
+    return NextResponse.json({ error: "Academy payments now use the central XDigi Pay Link. Return to the purchase page to continue checkout." }, { status: 410 });
+  }
+
   if (!isSparkVerifiedEnabled()) return NextResponse.json({ error: "Spark Verified is not enabled." }, { status: 404 });
   let profile;
   try { ({ profile } = await requireAcademyUser(["instructor", "student", "institution_owner"])); }

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { XDIGITEX_CENTRAL_PAYLINK_ONLY } from "@/lib/payments/xdigitex-paylink";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
@@ -8,6 +9,10 @@ import { initiateMpesaStk, normalizeKenyanPhone } from "@/lib/payments/mpesa";
 export const runtime = "nodejs";
 
 export async function POST(request: Request) {
+  if (XDIGITEX_CENTRAL_PAYLINK_ONLY) {
+    return NextResponse.json({ error: "Academy payments now use the central XDigi Pay Link. Return to the purchase page to continue checkout." }, { status: 410 });
+  }
+
   try {
     const { profile } = await requireAcademyUser(["institution_owner", "institution_staff"]);
     const blocked = await getMaintenanceBlock(profile, "payments", "critical_write");
