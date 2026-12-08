@@ -170,6 +170,13 @@ export async function POST(request: Request) {
         if (pendingPayment?.provider === "xdigitex" && !pendingPayment.provider_checkout_id &&
             ["initiated","pending"].includes(pendingPayment.status) &&
             (pendingPayment.metadata as {payment_method?:string}|null)?.payment_method === "xdigitex_central_paylink") {
+          const { data: claim, error: claimReadError } = await db.from("xdigitex_paylink_claims")
+            .select("status").eq("payment_transaction_id",pendingPayment.id).maybeSingle();
+          if (claimReadError || !claim) return NextResponse.json({ error: "The payment reconciliation record could not be checked." }, { status: 503 });
+          if (claim.status !== "awaiting_payment") return NextResponse.json({
+            status: pendingPayment.status, paymentId: pendingPayment.id, amountKes: Number(pendingPayment.amount_kes),
+            claimStatus: claim.status, message: "This Verified Plus order already has a payment proof claim. Do not pay again; check its status in your Academy payment history.",
+          });
           return NextResponse.json({ status: pendingPayment.status, paymentId: pendingPayment.id,
             amountKes: Number(pendingPayment.amount_kes), paymentUrl: getXdigitexCentralPaylink(), reused: true });
         }
