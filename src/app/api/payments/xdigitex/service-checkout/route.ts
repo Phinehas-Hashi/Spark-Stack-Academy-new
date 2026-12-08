@@ -3,6 +3,7 @@ import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { initiateXdigitexPayment, type XdigitexGateway } from "@/lib/payments/xdigitex";
+import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -146,6 +147,7 @@ export async function POST(request: Request) {
       metadata = { ...metadata, digital_product_id: product.id, digital_product_slug: product.slug, digital_product_title: product.title, digital_product_price_kes: amountKes };
       openFilter = { digital_product_id: product.id };
     } else {
+      if (!isSparkVerifiedEnabled()) return NextResponse.json({ error: "Spark Verified is not enabled." }, { status: 404 });
       if (!["student", "instructor", "institution_owner"].includes(profile.role)) return NextResponse.json({ error: "This account is not eligible for Verified Plus." }, { status: 403 });
       const planKey = body.planKey;
       if (planKey !== "monthly" && planKey !== "annual") return NextResponse.json({ error: "Select a valid Verified Plus plan." }, { status: 400 });
@@ -220,7 +222,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "The provider accepted the request but its reference could not be saved. This attempt is held for reconciliation; do not retry." }, { status: 503 });
       }
       return NextResponse.json({
-        status: "pending", reference: result.reference,
+        status: "pending", reference: result.reference, amountKes: amount,
         ...(gateway === "card" ? { redirectUrl: result.redirect_url } : {}),
         message: gateway === "card" ? "Continue to secure Xdigitex checkout. Access is granted only after authenticated confirmation." : "Complete the mobile-money prompt. Access is granted only after authenticated confirmation.",
       });
