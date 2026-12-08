@@ -41,7 +41,7 @@ begin
     and attempts >= 8
     and claimed_at < now() - interval '10 minutes';
 
-  if p_batch_size < 1 or p_batch_size > 40 then
+  if p_batch_size is null or p_batch_size < 1 or p_batch_size > 40 then
     raise exception 'Recovery batch size must be between 1 and 40';
   end if;
 
