@@ -121,6 +121,7 @@ export function XdigitexPaylinkCheckout({
       <p className="mt-1 text-xs leading-5 text-[#77736b]">Enter this exact amount on XDigi checkout. Choose your preferred payment method there. After paying, return to this page and submit the transaction ID and emailed receipt.</p></div>
     {paymentUrl&&<a href={paymentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-lg bg-[#1b1b18] px-4 py-3 text-xs font-bold text-white">Open secure XDigi checkout</a>}
     <p className="break-all text-[10px] text-[#898377]">Academy order: {paymentId}</p>
+    {state==="submitting"&&<p className="text-xs font-semibold text-[#725a30]">Submitting your receipt securely…</p>}
     {(state==="awaiting_payment"||state==="needs_information")&&<form onSubmit={submitProof} className="space-y-3 border-t border-[#e5dfd3] pt-3">
       <label className="block text-xs font-semibold text-[#4c4941]">XDigi transaction ID
         <input value={transactionId} onChange={e=>setTransactionId(e.target.value)} required minLength={4} maxLength={100} pattern="[A-Za-z0-9_-]{4,100}" className="mt-1.5 h-11 w-full rounded-lg border border-[#e4dfd4] bg-white px-3 text-sm" placeholder="Enter transaction ID from XDigi receipt"/>
