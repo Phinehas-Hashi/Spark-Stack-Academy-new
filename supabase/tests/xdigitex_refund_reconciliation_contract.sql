@@ -9,8 +9,8 @@ declare
   v_recovery_constraint text;
   v_approval_def text;
 begin
-  if to_regprocedure('private.request_payment_refund(uuid,uuid,numeric,text)') is null
-     or to_regprocedure('public.request_payment_refund(uuid,uuid,numeric,text)') is null
+  if to_regprocedure('private.request_payment_refund(uuid,uuid,numeric,text,text,text)') is null
+     or to_regprocedure('public.request_payment_refund(uuid,uuid,numeric,text,text,text)') is null
      or to_regprocedure('private.review_payment_refund(uuid,uuid,text,text)') is null
      or to_regprocedure('private.complete_payment_refund(uuid,uuid,text)') is null then
     raise exception 'Manual refund lifecycle functions are incomplete';
@@ -20,6 +20,22 @@ begin
      or to_regclass('public.payment_refund_events') is null
      or to_regclass('public.xdigitex_settlement_reconciliations') is null then
     raise exception 'Refund or XDigi reconciliation tables are missing';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='payment_refund_requests'
+      and column_name='exception_type'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='payment_refund_requests'
+      and column_name='refund_policy_version'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='payment_refund_requests'
+      and column_name='policy_acknowledged_at'
+  ) then
+    raise exception 'Limited-refund exception and policy acknowledgement fields are missing';
   end if;
 
   if not exists (
@@ -72,20 +88,22 @@ begin
   end if;
 
   v_request_def := pg_get_functiondef(
-    'private.request_payment_refund(uuid,uuid,numeric,text)'::regprocedure
+    'private.request_payment_refund(uuid,uuid,numeric,text,text,text)'::regprocedure
   );
-  if position('requested_amount_kes' in v_request_def)=0
+  if position('p_exception_type' in v_request_def)=0
+     or position('p_policy_version' in v_request_def)=0
+     or position('requested_amount_kes' in v_request_def)=0
      or position('v_reserved_gross' in v_request_def)=0
      or position('greatest(v_reserved_gross' in v_request_def)=0 then
     raise exception 'Refund request does not reserve gross amount across repeat claims';
   end if;
 
   if not has_function_privilege('service_role',
-       'public.request_payment_refund(uuid,uuid,numeric,text)', 'EXECUTE')
+       'public.request_payment_refund(uuid,uuid,numeric,text,text,text)', 'EXECUTE')
      or has_function_privilege('anon',
-       'public.request_payment_refund(uuid,uuid,numeric,text)', 'EXECUTE')
+       'public.request_payment_refund(uuid,uuid,numeric,text,text,text)', 'EXECUTE')
      or has_function_privilege('authenticated',
-       'public.request_payment_refund(uuid,uuid,numeric,text)', 'EXECUTE') then
+       'public.request_payment_refund(uuid,uuid,numeric,text,text,text)', 'EXECUTE') then
     raise exception 'Refund request RPC grants are not restricted to service_role';
   end if;
 
