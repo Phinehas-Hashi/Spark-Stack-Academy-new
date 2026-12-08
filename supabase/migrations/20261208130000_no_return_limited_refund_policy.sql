@@ -26,8 +26,8 @@ comment on column public.payment_refund_requests.refund_policy_version is
 comment on column public.payment_refund_requests.policy_acknowledged_at is
   'Server timestamp recording customer acknowledgement of the refund policy.';
 
--- Remove the earlier service-role RPC signature so all new requests must carry
--- an allowed exception category and an explicit policy version.
+-- Remove both earlier RPC signatures before replacing the private implementation.
+drop function if exists public.request_payment_refund(uuid, uuid, numeric, text);
 drop function if exists private.request_payment_refund(uuid, uuid, numeric, text);
 
 create or replace function private.request_payment_refund(
@@ -48,13 +48,13 @@ declare
   v_reserved_gross numeric(12,2);
   v_id uuid;
 begin
-  if p_exception_type not in (
+  if p_exception_type is null or p_exception_type not in (
     'duplicate_payment','non_delivery','academy_error',
     'academy_cancellation','legal_requirement'
   ) then
     raise exception 'Refund requests are considered only for listed exceptional circumstances';
   end if;
-  if p_policy_version <> '2026-12-08-v1' then
+  if p_policy_version is null or p_policy_version <> '2026-12-08-v1' then
     raise exception 'The refund policy version is not current; reload the form and try again';
   end if;
 
