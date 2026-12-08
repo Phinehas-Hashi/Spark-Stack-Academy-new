@@ -2,28 +2,16 @@ import { NextResponse } from "next/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import { initiateXdigitexPayment, type XdigitexGateway } from "@/lib/payments/xdigitex";
 import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
-import { replayWaitingXdigitexWebhooks } from "@/lib/payments/xdigitex-webhook-replay";
+import { getXdigitexCentralPaylink } from "@/lib/payments/xdigitex-paylink";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 type ServiceOrder = "assessment" | "certificate" | "certificate_replacement" | "subscription" | "digital_product" | "verification_plus";
-type Body = { orderType?: ServiceOrder; itemId?: string; gateway?: XdigitexGateway; phone?: string; planKey?: "monthly" | "annual"; institutionId?: string; idempotencyKey?: string };
+type Body = { orderType?: ServiceOrder; itemId?: string; planKey?: "monthly" | "annual"; institutionId?: string; idempotencyKey?: string };
 const UUID = /^[0-9a-f-]{36}$/i;
 
-function appBaseUrl() {
-  const raw = process.env.APP_BASE_URL;
-  if (!raw) throw new Error("APP_BASE_URL_MISSING");
-  const url = new URL(raw);
-  if (url.protocol !== "https:") throw new Error("APP_BASE_URL_MUST_USE_HTTPS");
-  return url.origin;
-}
-function splitName(fullName: string) {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  return { firstName: (parts[0] || "Spark").slice(0, 80), lastName: (parts.slice(1).join(" ") || "Student").slice(0, 80) };
-}
 function validAmount(value: unknown) {
   const amount = Number(value);
   return Number.isSafeInteger(amount) && amount >= 1 ? amount : null;
@@ -41,12 +29,10 @@ export async function POST(request: Request) {
     let body: Body;
     try { body = await request.json() as Body; } catch { return NextResponse.json({ error: "Invalid checkout request." }, { status: 400 }); }
     const orderType = body.orderType;
-    const gateway = body.gateway;
     const key = String(body.idempotencyKey || "");
     const itemId = String(body.itemId || "");
-    if (!orderType || !["assessment", "certificate", "certificate_replacement", "subscription", "digital_product", "verification_plus"].includes(orderType) ||
-        (gateway !== "card" && gateway !== "mobile") || !UUID.test(key)) {
-      return NextResponse.json({ error: "Choose a supported Academy service and payment method." }, { status: 400 });
+    if (!orderType || !["assessment", "certificate", "certificate_replacement", "subscription", "digital_product", "verification_plus"].includes(orderType) || !UUID.test(key)) {
+      return NextResponse.json({ error: "Choose a supported Academy service." }, { status: 400 });
     }
     if (orderType !== "verification_plus" && !UUID.test(itemId)) {
       return NextResponse.json({ error: "A valid order reference is required." }, { status: 400 });
@@ -58,23 +44,27 @@ export async function POST(request: Request) {
     const db = createSupabaseAdminClient();
     const [{ data: settings, error: settingsError }, { data: prior, error: priorError }] = await Promise.all([
       db.from("commercial_settings").select("value").eq("setting_key", "payment_providers").maybeSingle(),
-      db.from("payment_transactions").select("id,status,provider,provider_checkout_id,provider_payload").eq("payer_id", profile.id).eq("idempotency_key", key).maybeSingle(),
+      db.from("payment_transactions").select("id,status,provider,provider_checkout_id,provider_payload,amount_kes").eq("payer_id", profile.id).eq("idempotency_key", key).maybeSingle(),
     ]);
     if (settingsError || priorError) return NextResponse.json({ error: "Payment configuration could not be checked." }, { status: 503 });
     const provider = (settings?.value as { xdigitex?: { enabled?: boolean; gateways?: string[] } } | null)?.xdigitex;
-    if (provider?.enabled !== true || !provider.gateways?.includes(gateway)) return NextResponse.json({ error: "This Xdigitex payment method is not enabled by the Founder." }, { status: 503 });
-    if (!process.env.XDIGITEX_API_KEY || process.env.XDIGITEX_KYC_APPROVED !== "true") return NextResponse.json({ error: "Xdigitex merchant activation is not complete." }, { status: 503 });
+    if (provider?.enabled !== true || !Array.isArray(provider.gateways) || provider.gateways.length === 0) return NextResponse.json({ error: "This Xdigitex payment method is not enabled by the Founder." }, { status: 503 });
+    if (process.env.XDIGITEX_KYC_APPROVED !== "true") return NextResponse.json({ error: "Xdigitex merchant activation is not complete." }, { status: 503 });
     if (prior) {
+      if (prior.provider === "xdigitex" && !prior.provider_checkout_id && ["initiated","pending"].includes(prior.status)) {
+        return NextResponse.json({ status: prior.status, paymentId: prior.id, amountKes: Number(prior.amount_kes), paymentUrl: getXdigitexCentralPaylink(), reused: true });
+      }
       if (prior.provider === "xdigitex" && prior.provider_checkout_id) {
         const payload = prior.provider_payload as { redirect_url?: string } | null;
-        return NextResponse.json({ status: prior.status, reference: prior.provider_checkout_id, ...(typeof payload?.redirect_url === "string" ? { redirectUrl: payload.redirect_url } : {}), reused: true });
+        return NextResponse.json({ status: prior.status, reference: prior.provider_checkout_id,
+          ...(typeof payload?.redirect_url === "string" ? { redirectUrl: payload.redirect_url } : {}), reused: true });
       }
       return NextResponse.json({ error: "This checkout key has already been used." }, { status: 409 });
     }
 
     let amountKes = 0;
     let streamKey = "";
-    let metadata: Record<string, unknown> = { gateway };
+    let metadata: Record<string, unknown> = { payment_method: "xdigitex_central_paylink" };
     let courseId: string | null = null;
     let institutionId: string | null = null;
     let orderTitle = "";
@@ -206,30 +196,25 @@ export async function POST(request: Request) {
       }
     }
 
-    try {
-      const baseUrl = appBaseUrl();
-      const { firstName, lastName } = splitName(profile.full_name || "");
-      const result = await initiateXdigitexPayment({
-        amount, currency: "KES", gateway, email: profile.email,
-        ...(gateway === "mobile" ? { phone: body.phone } : {}),
-        firstName, lastName, description: ("Spark Stack Academy: " + orderTitle).slice(0, 180),
-        callbackUrl: baseUrl + "/payment-return",
-        webhookUrl: baseUrl + "/api/payments/xdigitex/webhook",
-      });
-      const { error: persistError } = await db.from("payment_transactions").update({
-        provider_checkout_id: result.reference, status: "pending", provider_payload: result, updated_at: new Date().toISOString(),
-      }).eq("id", payment.id);
-      if (persistError) {
-        await db.from("payment_transactions").update({ failure_code: "XDIGITEX_REFERENCE_SAVE_FAILED" }).eq("id", payment.id);
-        return NextResponse.json({ error: "The provider accepted the request but its reference could not be saved. This attempt is held for reconciliation; do not retry." }, { status: 503 });
-      }
-      await replayWaitingXdigitexWebhooks(db, result.reference);
-      return NextResponse.json({
-        status: "pending", reference: result.reference, amountKes: amount,
-        ...(gateway === "card" ? { redirectUrl: result.redirect_url } : {}),
-        message: gateway === "card" ? "Continue to secure Xdigitex checkout. Access is granted only after authenticated confirmation." : "Complete the mobile-money prompt. Access is granted only after authenticated confirmation.",
-      });
-    } catch (error) {
+    const paymentUrl = getXdigitexCentralPaylink();
+    const { error: claimError } = await db.from("xdigitex_paylink_claims").insert({
+      payment_transaction_id: payment.id, payer_id: profile.id, status: "awaiting_payment",
+    });
+    if (claimError) {
+      await db.from("payment_transactions").update({ status: "failed", failure_code: "XDIGITEX_PAYLINK_CLAIM_CREATE_FAILED" }).eq("id", payment.id);
+      return NextResponse.json({ error: "The payment record was created but its reconciliation record could not be prepared. Contact support before paying." }, { status: 503 });
+    }
+    const { error: persistError } = await db.from("payment_transactions").update({
+      status: "pending",
+      provider_payload: { checkout_mode: "central_paylink", payment_url: paymentUrl },
+      updated_at: new Date().toISOString(),
+    }).eq("id", payment.id);
+    if (persistError) return NextResponse.json({ error: "The payment record is awaiting reconciliation. Contact support before paying." }, { status: 503 });
+    return NextResponse.json({
+      status: "pending", paymentId: payment.id, amountKes: amount, paymentUrl,
+      message: "Open the central XDigi checkout, enter the exact Academy amount, choose your payment method, then return here to submit the transaction ID and emailed receipt. Access remains locked until verification.",
+    });
+  } catch (error) {
       const code = error instanceof Error ? error.message.slice(0, 120) : "XDIGITEX_SUBMISSION_UNKNOWN";
       await db.from("payment_transactions").update({ failure_code: code, updated_at: new Date().toISOString() }).eq("id", payment.id);
       return NextResponse.json({ error: "The provider request could not be safely confirmed. This attempt is held for reconciliation; do not start another payment yet." }, { status: 503 });
