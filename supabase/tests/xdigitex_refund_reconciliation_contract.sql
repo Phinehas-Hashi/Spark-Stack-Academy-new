@@ -66,8 +66,12 @@ begin
   v_approval_def := pg_get_functiondef('private.enforce_refund_evidence_before_approval()'::regprocedure);
   if position('old.status <> ''approved''' in v_approval_def)=0
      or position('fee_verified_by' in v_approval_def)=0
-     or position('proof_storage_path' in v_approval_def)=0 then
-    raise exception 'Refund approval guard does not protect every transition into approved';
+     or position('proof_storage_path' in v_approval_def)=0
+     or position('exception_type' in v_approval_def)=0
+     or position('refund_policy_version' in v_approval_def)=0
+     or position('policy_acknowledged_at' in v_approval_def)=0
+     or position('2026-12-08-v1' in v_approval_def)=0 then
+    raise exception 'Refund approval guard does not enforce evidence, verified fees and the acknowledged limited-refund policy';
   end if;
 
   if not exists (
