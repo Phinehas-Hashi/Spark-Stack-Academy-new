@@ -27,7 +27,9 @@ export async function POST(request: Request) {
     if (process.env.SPARK_AI_ENABLED !== "true") {
       return NextResponse.json({ error: "Spark AI is being prepared and is not enabled yet." }, { status: 503 });
     }
-    const token = getSparkAIGatewayToken();
+    // Vercel Functions receive the short-lived OIDC token on this trusted platform header.
+    // Local and non-Vercel environments can continue using the server-only API key fallback.
+    const token = getSparkAIGatewayToken() || request.headers.get("x-vercel-oidc-token");
     if (!token) return NextResponse.json({ error: "Spark AI is not configured. The Academy team must connect its AI Gateway." }, { status: 503 });
 
     const declaredLength = Number(request.headers.get("content-length") || 0);
