@@ -91,7 +91,8 @@ export default async function FounderSectionPage({params}:{params:Promise<{secti
   }
  }
  if(key==="spark-ai"){
-  // Gateway authentication is resolved per chat request (Vercel OIDC header), not in this page render.\n  const enabled=process.env.SPARK_AI_ENABLED==="true";
+  // Gateway authentication is resolved per chat request (Vercel OIDC header), not in this page render.
+  const enabled=process.env.SPARK_AI_ENABLED==="true";
   const {FounderSparkAIWorkspace}=await import("@/components/founder/FounderSparkAIWorkspace");
   return <FounderSparkAIWorkspace enabled={enabled}/>;
  }
