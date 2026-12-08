@@ -38,7 +38,7 @@ export function StudentRefundRequest({ paymentId, maxAmount }: { paymentId:strin
    description={`Purchases are final by default. This form is only for the limited exceptions in the Refund Policy. Maximum available: KSh ${maxAmount.toLocaleString("en-KE")}.`} variant="drawer">
    <div className="space-y-4">
     <div className="rounded-lg border border-[#eee5d5] bg-[#fbf8f1] p-3 text-[11px] leading-5 text-[#776c57]">
-      **No-Return, Limited-Refund Policy:** correctly delivered purchases are final. Change of mind, non-use, course dissatisfaction, incomplete learning, or unused membership time do not qualify. Only verified exceptional cases or rights required by law are considered.
+      <strong>No-Return, Limited-Refund Policy:</strong> correctly delivered purchases are final. Change of mind, non-use, course dissatisfaction, incomplete learning, or unused membership time do not qualify. Only verified exceptional cases or rights required by law are considered.
       <a href="/refund-policy" target="_blank" rel="noreferrer" className="ml-1 font-bold underline">Read full policy</a>
     </div>
     <label className="block text-xs font-semibold text-[#55534c]">Exceptional circumstance
