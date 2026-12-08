@@ -87,6 +87,13 @@ export async function POST(request: Request) {
     if (prior) {
       if (prior.provider === "xdigitex" && !prior.provider_checkout_id && ["initiated","pending"].includes(prior.status) &&
           (prior.metadata as {payment_method?:string}|null)?.payment_method === "xdigitex_central_paylink") {
+        const { data: claim, error: claimReadError } = await db.from("xdigitex_paylink_claims")
+          .select("status").eq("payment_transaction_id",prior.id).maybeSingle();
+        if (claimReadError || !claim) return NextResponse.json({ error: "The payment reconciliation record could not be checked." }, { status: 503 });
+        if (claim.status !== "awaiting_payment") return NextResponse.json({
+          status: prior.status, paymentId: prior.id, amountKes: Number(prior.amount_kes),
+          claimStatus: claim.status, message: "This order already has a payment proof claim. Do not pay again; check its status in your Academy payment history.",
+        });
         return NextResponse.json({ status: prior.status, paymentId: prior.id, amountKes: Number(prior.amount_kes), paymentUrl: getXdigitexCentralPaylink(), reused: true });
       }
       if (prior.provider === "xdigitex" && prior.provider_checkout_id) {
@@ -106,6 +113,13 @@ export async function POST(request: Request) {
     if (openAttempts?.length) {
       if (openAttempts.length === 1 && !openAttempts[0].provider_checkout_id &&
           (openAttempts[0].metadata as {payment_method?:string}|null)?.payment_method === "xdigitex_central_paylink") {
+        const { data: claim, error: claimReadError } = await db.from("xdigitex_paylink_claims")
+          .select("status").eq("payment_transaction_id",openAttempts[0].id).maybeSingle();
+        if (claimReadError || !claim) return NextResponse.json({ error: "The payment reconciliation record could not be checked." }, { status: 503 });
+        if (claim.status !== "awaiting_payment") return NextResponse.json({
+          status: "pending", paymentId: openAttempts[0].id, amountKes: Number(openAttempts[0].amount_kes),
+          claimStatus: claim.status, message: "This order already has a payment proof claim. Do not pay again; check its status in your Academy payment history.",
+        });
         return NextResponse.json({ status: "pending", paymentId: openAttempts[0].id, amountKes: Number(openAttempts[0].amount_kes), paymentUrl: getXdigitexCentralPaylink(), reused: true });
       }
       return NextResponse.json({ error: "An unresolved payment attempt requires reconciliation before another can be started." }, { status: 409 });
