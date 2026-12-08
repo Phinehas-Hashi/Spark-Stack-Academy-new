@@ -8,7 +8,7 @@ export async function GET() {
     await requireAcademyUser(["founder"]);
     const db = createSupabaseAdminClient();
     const { data, error } = await db.from("payment_refund_requests")
-      .select("id,payment_transaction_id,payer_id,amount_kes,requested_amount_kes,transaction_fee_deduction_kes,fee_verified_by,fee_verified_at,fee_note,proof_storage_path,proof_original_filename,proof_mime_type,proof_size_bytes,proof_uploaded_at,reason,status,reviewer_id,reviewed_at,reviewer_note,provider_reference,created_at,paid_at")
+      .select("id,payment_transaction_id,payer_id,amount_kes,requested_amount_kes,transaction_fee_deduction_kes,fee_verified_by,fee_verified_at,fee_note,proof_storage_path,proof_original_filename,proof_mime_type,proof_size_bytes,proof_uploaded_at,reason,exception_type,refund_policy_version,policy_acknowledged_at,status,reviewer_id,reviewed_at,reviewer_note,provider_reference,created_at,paid_at")
       .order("created_at", { ascending: false }).limit(200);
     if (error) throw error;
     const paymentIds = [...new Set((data || []).map(x => x.payment_transaction_id))];
@@ -82,11 +82,11 @@ export async function PATCH(request: Request) {
     }
     if (action === "approve") {
       const { data: refund, error: readError } = await db.from("payment_refund_requests")
-        .select("requested_amount_kes,transaction_fee_deduction_kes,fee_verified_by,proof_storage_path")
+        .select("requested_amount_kes,transaction_fee_deduction_kes,fee_verified_by,proof_storage_path,exception_type,refund_policy_version,policy_acknowledged_at")
         .eq("id", id).maybeSingle();
       if (readError || !refund) throw new Error("Refund request not found.");
-      if (!refund.proof_storage_path || !refund.fee_verified_by || refund.requested_amount_kes == null) {
-        return NextResponse.json({ error: "Payment proof and a verified transaction-fee decision are required before approval." }, { status: 409 });
+      if (!refund.proof_storage_path || !refund.fee_verified_by || refund.requested_amount_kes == null || !refund.exception_type || refund.refund_policy_version !== "2026-12-08-v1" || !refund.policy_acknowledged_at) {
+        return NextResponse.json({ error: "An eligible exception category, current policy acknowledgement, payment proof and verified transaction-fee decision are required before approval." }, { status: 409 });
       }
     }
     const { data, error } = await db.rpc("review_payment_refund", {
