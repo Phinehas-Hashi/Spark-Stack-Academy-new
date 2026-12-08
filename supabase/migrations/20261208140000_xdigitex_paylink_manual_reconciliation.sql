@@ -77,9 +77,14 @@ declare
   v_settlement jsonb;
   v_reference text;
   v_payload jsonb;
+  v_actor_role text;
 begin
-  if p_action not in ('approve','reject','needs_information') then
+  if p_action is null or p_action not in ('approve','reject','needs_information') then
     raise exception 'Invalid Pay Link review action';
+  end if;
+  select role::text into v_actor_role from public.profiles where id=p_actor_id and account_status='active';
+  if v_actor_role is distinct from 'founder' then
+    raise exception 'Founder authorization is required for Pay Link reconciliation';
   end if;
   if length(trim(coalesce(p_note,''))) < 8 then
     raise exception 'A review note of at least 8 characters is required';
@@ -115,7 +120,7 @@ begin
   if v_reference is null or v_claim.receipt_storage_path is null then
     raise exception 'Transaction ID and receipt evidence are required';
   end if;
-  if p_verified_provider_status <> 'completed'
+  if p_verified_provider_status is distinct from 'completed'
      or upper(coalesce(p_verified_currency,'')) <> 'KES'
      or p_verified_amount_kes is null
      or round(p_verified_amount_kes,2) <> round(v_payment.amount_kes,2) then
