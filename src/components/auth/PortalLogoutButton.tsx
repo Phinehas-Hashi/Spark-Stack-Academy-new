@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 import { signOut } from "firebase/auth";
 import { LogOut, LoaderCircle } from "lucide-react";
 import { getFirebaseClient } from "@/lib/firebase/client";
+import { AcademyOverlay } from "@/components/ui/academy-overlay";
 
 export function PortalLogoutButton() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState("");
 
   async function logout() {
     if (busy) return;
@@ -48,7 +50,7 @@ export function PortalLogoutButton() {
       }, 2600);
     } catch (error) {
       setBusy(false);
-      window.alert(error instanceof Error ? error.message : "Sign-out failed. Please try again.");
+      setErrorMessage(error instanceof Error ? error.message : "Sign-out failed. Please try again.");
     }
   }
 
@@ -59,6 +61,10 @@ export function PortalLogoutButton() {
         {busy ? <LoaderCircle size={16} className="animate-spin" /> : <LogOut size={16} />}
         <span>{busy ? "Securing sign-out…" : "Sign out"}</span>
       </button>
+      <AcademyOverlay open={Boolean(errorMessage)} onClose={() => setErrorMessage("")} title="Sign-out could not be completed" description="Your current session remains active. Retry sign-out or close this message." size="sm">
+        <p className="text-xs leading-6 text-[#625d53]">{errorMessage}</p>
+        <div className="mt-5 flex justify-end"><button type="button" onClick={() => setErrorMessage("")} className="rounded-lg bg-[#292a25] px-4 py-2.5 text-xs font-bold text-white">Close</button></div>
+      </AcademyOverlay>
       {closing && (
         <div className="ssa-closing-ceremony" role="status" aria-live="polite">
           <div className="ssa-closing-glow" />
