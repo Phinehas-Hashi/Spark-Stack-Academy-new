@@ -65,7 +65,7 @@ export async function POST(request: Request) {
     }
     const { data: claim, error: claimError } = await db.from("xdigitex_paylink_claims")
       .select("id,status,receipt_storage_path").eq("payment_transaction_id",paymentId).eq("payer_id",profile.id).maybeSingle();
-    if (claimError || !claim || !["awaiting_payment","needs_information","submitted"].includes(claim.status)) {
+    if (claimError || !claim || !["awaiting_payment","needs_information"].includes(claim.status)) {
       return NextResponse.json({ error: "This payment claim cannot accept another submission." }, { status: 409 });
     }
 
@@ -87,7 +87,7 @@ export async function POST(request: Request) {
       reviewed_at:null,
       review_note:"",
       updated_at:new Date().toISOString(),
-    }).eq("id",claim.id).in("status",["awaiting_payment","needs_information","submitted"])
+    }).eq("id",claim.id).in("status",["awaiting_payment","needs_information"])
       .select("id,status").maybeSingle();
     if (updateError || !updated) {
       await db.storage.from("xdigitex-payment-receipts").remove([path]);
