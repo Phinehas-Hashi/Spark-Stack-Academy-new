@@ -121,7 +121,7 @@ export async function POST(request: Request) {
       openFilter = { replacement_request_id: replacement.id };
     } else if (orderType === "subscription") {
       if (!["institution_owner", "institution_staff"].includes(profile.role)) return NextResponse.json({ error: "Institution billing access is required." }, { status: 403 });
-      const { data: invoice, error } = await db.from("institution_invoices").select("id,institution_id,invoice_number,status,total_kes,period_start,period_end").eq("id", itemId).maybeSingle();
+      const { data: invoice, error } = await db.from("institution_invoices").select("id,institution_id,invoice_number,status,total_kes,currency,period_start,period_end").eq("id", itemId).maybeSingle();
       if (error || !invoice) return NextResponse.json({ error: "Institution invoice not found." }, { status: 404 });
       const [{ data: member }, { data: paidRows }, { data: line }] = await Promise.all([
         db.from("institution_members").select("institution_id,member_role").eq("profile_id", profile.id).eq("institution_id", invoice.institution_id).eq("status", "active").in("member_role", ["owner", "admin"]).maybeSingle(),
@@ -129,7 +129,7 @@ export async function POST(request: Request) {
         db.from("institution_invoice_items").select("price_key,price_amount_snapshot_kes").eq("invoice_id", invoice.id).in("price_key", ["institution_monthly_subscription", "institution_annual_subscription"]).limit(1).maybeSingle(),
       ]);
       if (!member) return NextResponse.json({ error: "You do not have billing authority for this invoice." }, { status: 403 });
-      if (!["issued", "overdue", "partially_paid"].includes(invoice.status) || !line?.price_key) return NextResponse.json({ error: "This invoice is not payable or has no subscription line." }, { status: 409 });
+      if (!["issued", "overdue", "partially_paid"].includes(invoice.status) || invoice.currency !== "KES" || !line?.price_key) return NextResponse.json({ error: "This invoice is not payable or has no subscription line." }, { status: 409 });
       const paid = (paidRows || []).reduce((sum, row) => sum + Number(row.amount_kes), 0);
       amountKes = Math.round((Number(invoice.total_kes) - paid) * 100) / 100;
       if (!Number.isFinite(amountKes) || amountKes <= 0) return NextResponse.json({ error: "This invoice has no outstanding balance." }, { status: 409 });
@@ -140,6 +140,7 @@ export async function POST(request: Request) {
       if (profile.role !== "student") return NextResponse.json({ error: "Student access is required for digital product purchases." }, { status: 403 });
       const { data: product, error } = await db.from("digital_products").select("id,title,slug,price_kes,currency,status").eq("id", itemId).eq("status", "published").maybeSingle();
       if (error || !product) return NextResponse.json({ error: "This digital product is not available for purchase." }, { status: 404 });
+      if (product.currency !== "KES") return NextResponse.json({ error: "XDigi checkout currently supports KSh-priced digital products only." }, { status: 409 });
       const { data: purchase } = await db.from("digital_product_purchases").select("id,status").eq("student_id", profile.id).eq("product_id", product.id).maybeSingle();
       if (purchase?.status === "granted") return NextResponse.json({ error: "You already own this resource." }, { status: 409 });
       if (purchase) return NextResponse.json({ error: "An existing purchase record requires support review before another payment." }, { status: 409 });
