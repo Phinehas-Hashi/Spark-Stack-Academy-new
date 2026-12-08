@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
+import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,6 +39,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const { profile } = await requireAcademyUser(["student","instructor","institution_owner","institution_staff"]);
+    const maintenance = await getMaintenanceBlock(profile, "payments", "critical_write");
+    if (maintenance) return NextResponse.json({ error: maintenance.message, maintenance }, { status: 503, headers: { "Retry-After": "60" } });
     const blocked = request.headers.get("content-length");
     if (blocked && Number(blocked) > MAX_FILE_SIZE + 100_000) {
       return NextResponse.json({ error: "Receipt file exceeds the 5 MB limit." }, { status: 413 });
