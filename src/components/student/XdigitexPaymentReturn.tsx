@@ -38,6 +38,7 @@ export function XdigitexPaymentReturn() {
         setStatus("succeeded");setMessage("Founder verification is complete. Your Academy order has been fulfilled.");
         window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
         window.sessionStorage.removeItem("xdigitex-paylink-return-href");
+        window.sessionStorage.removeItem("xdigitex-paylink-scope");
       }else if(result.claim?.status==="submitted"){
         setStatus("pending");setMessage("Your transaction ID and receipt are awaiting Founder verification against XDigi transaction history.");
       }else if(result.claim?.status==="needs_information"){
