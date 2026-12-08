@@ -65,7 +65,6 @@ export async function POST(request: Request) {
     let metadata: Record<string, unknown> = { payment_method: "xdigitex_central_paylink" };
     let courseId: string | null = null;
     let institutionId: string | null = null;
-    let orderTitle = "";
     let subscriptionInsert: Record<string, unknown> | null = null;
     let openFilter: Record<string, unknown> = {};
 
@@ -79,7 +78,7 @@ export async function POST(request: Request) {
       ]);
       if (!enrollment) return NextResponse.json({ error: "An active course enrolment is required." }, { status: 403 });
       if (!price || price.status !== "approved") return NextResponse.json({ error: "The Founder has not approved a price for this assessment." }, { status: 409 });
-      amountKes = Number(price.amount_kes); streamKey = "assessments_examinations"; orderTitle = quiz.title;
+      amountKes = Number(price.amount_kes); streamKey = "assessments_examinations";
       metadata = { ...metadata, quiz_id: quiz.id, price_key: quiz.pricing_key, price_amount_kes: amountKes, price_approved_at: price.approved_at };
       openFilter = { quiz_id: quiz.id };
     } else if (orderType === "certificate") {
@@ -92,7 +91,7 @@ export async function POST(request: Request) {
       if (!enrollment) return NextResponse.json({ error: "A completed course is required before certificate purchase." }, { status: 403 });
       if (certificate) return NextResponse.json({ error: "A certificate has already been issued for this course." }, { status: 409 });
       if (!price || price.status !== "approved") return NextResponse.json({ error: "The Founder has not approved a certificate price." }, { status: 409 });
-      amountKes = Number(price.amount_kes); streamKey = "certificates_verification"; courseId = enrollment.course_id; orderTitle = "Course completion certificate";
+      amountKes = Number(price.amount_kes); streamKey = "certificates_verification"; courseId = enrollment.course_id;
       metadata = { ...metadata, enrollment_id: enrollment.id, price_key: "certificate_completion", price_amount_kes: amountKes, price_approved_at: price.approved_at };
       openFilter = { enrollment_id: enrollment.id };
     } else if (orderType === "certificate_replacement") {
@@ -105,7 +104,7 @@ export async function POST(request: Request) {
       const { data: certificate } = await db.from("certificates").select("course_id").eq("id", replacement.certificate_id).eq("student_id", profile.id).eq("status", "active").maybeSingle();
       if (!certificate) return NextResponse.json({ error: "The original certificate is no longer active." }, { status: 409 });
       if (!price || price.status !== "approved") return NextResponse.json({ error: "The Founder has not approved a replacement price." }, { status: 409 });
-      amountKes = Number(price.amount_kes); streamKey = "certificates_verification"; courseId = certificate.course_id; orderTitle = "Certificate replacement";
+      amountKes = Number(price.amount_kes); streamKey = "certificates_verification"; courseId = certificate.course_id;
       metadata = { ...metadata, replacement_request_id: replacement.id, price_key: "certificate_replacement", price_amount_kes: amountKes, price_approved_at: price.approved_at };
       openFilter = { replacement_request_id: replacement.id };
     } else if (orderType === "subscription") {
@@ -122,7 +121,7 @@ export async function POST(request: Request) {
       const paid = (paidRows || []).reduce((sum, row) => sum + Number(row.amount_kes), 0);
       amountKes = Math.round((Number(invoice.total_kes) - paid) * 100) / 100;
       if (!Number.isFinite(amountKes) || amountKes <= 0) return NextResponse.json({ error: "This invoice has no outstanding balance." }, { status: 409 });
-      streamKey = "institution_subscriptions"; institutionId = invoice.institution_id; orderTitle = "Institution subscription invoice " + invoice.invoice_number;
+      streamKey = "institution_subscriptions"; institutionId = invoice.institution_id;
       metadata = { ...metadata, invoice_id: invoice.id, invoice_number: invoice.invoice_number, institution_id: invoice.institution_id, price_key: line.price_key, price_amount_snapshot_kes: line.price_amount_snapshot_kes };
       openFilter = { invoice_id: invoice.id };
     } else if (orderType === "digital_product") {
@@ -133,7 +132,7 @@ export async function POST(request: Request) {
       const { data: purchase } = await db.from("digital_product_purchases").select("id,status").eq("student_id", profile.id).eq("product_id", product.id).maybeSingle();
       if (purchase?.status === "granted") return NextResponse.json({ error: "You already own this resource." }, { status: 409 });
       if (purchase) return NextResponse.json({ error: "An existing purchase record requires support review before another payment." }, { status: 409 });
-      amountKes = Number(product.price_kes); streamKey = "digital_learning_marketplace"; orderTitle = product.title;
+      amountKes = Number(product.price_kes); streamKey = "digital_learning_marketplace";
       metadata = { ...metadata, digital_product_id: product.id, digital_product_slug: product.slug, digital_product_title: product.title, digital_product_price_kes: amountKes };
       openFilter = { digital_product_id: product.id };
     } else {
@@ -169,7 +168,7 @@ export async function POST(request: Request) {
         }
         return NextResponse.json({ error: "A Verified Plus checkout is already pending for this identity. Reconcile it before starting another payment." }, { status: 409 });
       }
-      amountKes = Number(plan.amount_kes); streamKey = "spark_verified_plus"; orderTitle = "Spark Verified Plus " + planKey;
+      amountKes = Number(plan.amount_kes); streamKey = "spark_verified_plus";
       institutionId = subjectInstitutionId;
       metadata = { ...metadata, plan_key: planKey, subject_type: subjectType, subject_profile_id: subjectType === "profile" ? profile.id : null, subject_institution_id: subjectInstitutionId, plan_amount_kes: amountKes, billing_interval: plan.billing_interval };
       subscriptionInsert = { subject_type: subjectType, subject_profile_id: subjectType === "profile" ? profile.id : null, subject_institution_id: subjectInstitutionId, plan_key: planKey, status: "pending", amount_kes: amountKes, currency: "KES", benefits_snapshot: plan.benefits ?? [] };
