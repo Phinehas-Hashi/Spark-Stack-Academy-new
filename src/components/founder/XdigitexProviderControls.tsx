@@ -41,7 +41,7 @@ export function XdigitexProviderControls({ enabled: initialEnabled, gateways: in
   return (
     <section className="rounded-xl border border-[#d8c9a8] bg-[#fbfaf7] p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Founder control centre</p><h2 className="mt-2 text-lg font-semibold text-[#25241f]">Xdigitex payment controls</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-[#77736b]">Control the provider and its card/mobile checkout methods. Every change is recorded in the audit log.</p></div>
+        <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Founder control centre</p><h2 className="mt-2 text-lg font-semibold text-[#25241f]">Xdigitex payment controls</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-[#77736b]">Control the Academy-side XDigi provider gate. Customers choose their available payment method on the central hosted Pay Link; every provider setting change is audit-logged.</p></div>
         <span className={enabled ? "rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-bold text-emerald-800" : "rounded-full bg-[#eeeae2] px-3 py-1.5 text-[10px] font-bold text-[#716b60]"}>{enabled ? "Provider enabled" : "Provider disabled"}</span>
       </div>
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
