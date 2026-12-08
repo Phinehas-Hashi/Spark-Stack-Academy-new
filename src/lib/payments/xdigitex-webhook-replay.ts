@@ -20,6 +20,7 @@ async function settleVerifiedEvent(db: AdminDb, reference: string, event: Webhoo
   if (!payment) return { status: "waiting_for_payment" };
 
   const verified = await getXdigitexPaymentStatus(reference);
+  if (verified.status === "pending" || verified.status === "processing") return { status: "pending" };
   const amount = numericAmount(verified.amount);
   const eventMatches = (event === "payment.completed" && verified.status === "completed") ||
     (event === "payment.failed" && verified.status === "failed");
