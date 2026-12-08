@@ -8,3 +8,7 @@ export function getXdigitexCentralPaylink() {
   }
   return url.toString();
 }
+
+// Central Pay Link is the default collection route for Academy-owned purchases.
+// Set XDIGITEX_CENTRAL_PAYLINK_ONLY=false only for an explicitly approved legacy fallback.
+export const XDIGITEX_CENTRAL_PAYLINK_ONLY = process.env.XDIGITEX_CENTRAL_PAYLINK_ONLY !== "false";
