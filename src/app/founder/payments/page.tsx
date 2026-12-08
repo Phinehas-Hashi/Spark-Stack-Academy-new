@@ -12,7 +12,7 @@ export default async function FounderPaymentsPage() {
   const db=createSupabaseAdminClient();
   const [{data:payments,error},{data:settings}]=await Promise.all([
     db.from("payment_transactions").select("id,payer_id,provider,order_type,amount_original,currency,status,provider_receipt,created_at,paid_at,metadata")
-      .order("created_at",{ascending:false}).limit(250),
+      .gte("created_at","2026-12-08T20:32:00.70172Z").order("created_at",{ascending:false}).limit(250),
     db.from("commercial_settings").select("value").eq("setting_key","payment_providers").maybeSingle(),
   ]);
   const payerIds=[...new Set((payments??[]).map(p=>p.payer_id))];
