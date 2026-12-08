@@ -41,14 +41,15 @@ export async function POST(request: Request) {
     const db = createSupabaseAdminClient();
     const [{ data: settings, error: settingsError }, { data: prior, error: priorError }] = await Promise.all([
       db.from("commercial_settings").select("value").eq("setting_key", "payment_providers").maybeSingle(),
-      db.from("payment_transactions").select("id,status,provider,provider_checkout_id,provider_payload,amount_kes").eq("payer_id", profile.id).eq("idempotency_key", key).maybeSingle(),
+      db.from("payment_transactions").select("id,status,provider,provider_checkout_id,provider_payload,amount_kes,metadata").eq("payer_id", profile.id).eq("idempotency_key", key).maybeSingle(),
     ]);
     if (settingsError || priorError) return NextResponse.json({ error: "Payment configuration could not be checked." }, { status: 503 });
     const provider = (settings?.value as { xdigitex?: { enabled?: boolean; gateways?: string[] } } | null)?.xdigitex;
     if (provider?.enabled !== true || !Array.isArray(provider.gateways) || provider.gateways.length === 0) return NextResponse.json({ error: "This Xdigitex payment method is not enabled by the Founder." }, { status: 503 });
     if (process.env.XDIGITEX_KYC_APPROVED !== "true") return NextResponse.json({ error: "Xdigitex merchant activation is not complete." }, { status: 503 });
     if (prior) {
-      if (prior.provider === "xdigitex" && !prior.provider_checkout_id && ["initiated","pending"].includes(prior.status)) {
+      if (prior.provider === "xdigitex" && !prior.provider_checkout_id && ["initiated","pending"].includes(prior.status) &&
+          (prior.metadata as {payment_method?:string}|null)?.payment_method === "xdigitex_central_paylink") {
         return NextResponse.json({ status: prior.status, paymentId: prior.id, amountKes: Number(prior.amount_kes), paymentUrl: getXdigitexCentralPaylink(), reused: true });
       }
       if (prior.provider === "xdigitex" && prior.provider_checkout_id) {
@@ -169,13 +170,14 @@ export async function POST(request: Request) {
     if (!amount) return NextResponse.json({ error: "This order does not have a valid whole-number KSh price." }, { status: 409 });
     if (orderType === "subscription" && Math.round(amountKes * 100) !== amountKes * 100) return NextResponse.json({ error: "Institution invoice balance must be settled in whole KSh amounts." }, { status: 409 });
 
-    const openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id")
+    const openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id,metadata")
       .eq("payer_id", profile.id).eq("provider", "xdigitex").eq("order_type", orderType)
       .in("status", ["initiated", "pending"]).contains("metadata", openFilter);
     const { data: openAttempts, error: openError } = await openQuery.order("created_at", { ascending: false }).limit(2);
     if (openError) return NextResponse.json({ error: "An earlier payment attempt could not be checked. Do not start another payment." }, { status: 503 });
     if (openAttempts?.length) {
-      if (openAttempts.length === 1 && !openAttempts[0].provider_checkout_id) {
+      if (openAttempts.length === 1 && !openAttempts[0].provider_checkout_id &&
+          (openAttempts[0].metadata as {payment_method?:string}|null)?.payment_method === "xdigitex_central_paylink") {
         const paymentUrl = getXdigitexCentralPaylink();
         return NextResponse.json({ status: "pending", paymentId: openAttempts[0].id, paymentUrl, amountKes: amount, reused: true });
       }
