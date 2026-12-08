@@ -18,6 +18,9 @@ function ClaimCard({claim,onReviewed}:{claim:Claim;onReviewed:()=>void}){
  const [error,setError]=useState("");
  async function review(action:"approve"|"reject"|"needs_information"){
   if(action==="approve"&&!confirmed){setError("Confirm that you checked the transaction in XDigi history.");return;}
+  if(action==="approve"&&(!Number.isFinite(Number(amount))||Math.abs(Number(amount)-Number(claim.payment?.amount_kes??0))>0.001)){
+   setError(`The verified gross amount must match this Academy order: KES ${Number(claim.payment?.amount_kes??0).toFixed(2)}. Do not approve a different amount.`);return;
+  }
   setBusy(true);setError("");
   try{
    const response=await fetch("/api/founder/payments/xdigitex-paylink",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({
@@ -47,6 +50,7 @@ function ClaimCard({claim,onReviewed}:{claim:Claim;onReviewed:()=>void}){
    <p className="text-xs font-bold text-[#292820]">Verify against XDigi transaction history</p>
    <label className="block text-[10px] font-semibold text-[#625d53]">Gross amount paid shown in XDigi history (KES)
     <input type="number" min="0.01" step="0.01" value={amount} onChange={e=>setAmount(e.target.value)} className="mt-1.5 h-10 w-full rounded-lg border border-[#e2ddd2] px-3 text-xs"/>
+    <span className="mt-1 block font-normal text-[#898377]">Academy order amount: KES {Number(claim.payment?.amount_kes??0).toFixed(2)}. The gross XDigi payment must match exactly.</span>
    </label>
    <label className="flex items-start gap-2 text-[10px] leading-5 text-[#625d53]"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="mt-1"/>I opened XDigi transaction history and confirmed this exact transaction ID is completed, the currency is KES, and the gross amount paid matches this Academy order. Do not compare the net wallet credit after provider fees.</label>
    <label className="block text-[10px] font-semibold text-[#625d53]">Review note / evidence source
