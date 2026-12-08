@@ -155,8 +155,20 @@ export async function POST(request: Request) {
       if (!basic || basic.status !== "verified" || basic.internally_assigned || !basic.expires_at || Date.parse(basic.expires_at) <= Date.now()) return NextResponse.json({ error: "Verified Plus requires active Basic Verified approval." }, { status: 409 });
       const { data: plan } = await db.from("verification_plus_plans").select("plan_key,amount_kes,currency,billing_interval,enabled,benefits").eq("plan_key", planKey).maybeSingle();
       if (!plan || !plan.enabled || plan.currency !== "KES") return NextResponse.json({ error: "This Verified Plus plan is not currently available." }, { status: 503 });
-      const { data: existingPending } = await db.from("verification_plus_subscriptions").select("id").match(subjectFilter).eq("status", "pending").maybeSingle();
-      if (existingPending) return NextResponse.json({ error: "A Verified Plus checkout is already pending for this identity." }, { status: 409 });
+      const { data: existingPending } = await db.from("verification_plus_subscriptions")
+        .select("id,payment_transaction_id").match(subjectFilter).eq("status", "pending").maybeSingle();
+      if (existingPending) {
+        const { data: pendingPayment } = await db.from("payment_transactions")
+          .select("id,status,provider,provider_checkout_id,metadata,amount_kes")
+          .eq("id", existingPending.payment_transaction_id).maybeSingle();
+        if (pendingPayment?.provider === "xdigitex" && !pendingPayment.provider_checkout_id &&
+            ["initiated","pending"].includes(pendingPayment.status) &&
+            (pendingPayment.metadata as {payment_method?:string}|null)?.payment_method === "xdigitex_central_paylink") {
+          return NextResponse.json({ status: pendingPayment.status, paymentId: pendingPayment.id,
+            amountKes: Number(pendingPayment.amount_kes), paymentUrl: getXdigitexCentralPaylink(), reused: true });
+        }
+        return NextResponse.json({ error: "A Verified Plus checkout is already pending for this identity. Reconcile it before starting another payment." }, { status: 409 });
+      }
       amountKes = Number(plan.amount_kes); streamKey = "spark_verified_plus"; orderTitle = "Spark Verified Plus " + planKey;
       institutionId = subjectInstitutionId;
       metadata = { ...metadata, plan_key: planKey, subject_type: subjectType, subject_profile_id: subjectType === "profile" ? profile.id : null, subject_institution_id: subjectInstitutionId, plan_amount_kes: amountKes, billing_interval: plan.billing_interval };
@@ -207,6 +219,9 @@ export async function POST(request: Request) {
     });
     if (claimError) {
       await db.from("payment_transactions").update({ status: "failed", failure_code: "XDIGITEX_PAYLINK_CLAIM_CREATE_FAILED" }).eq("id", payment.id);
+      if (orderType === "verification_plus") {
+        await db.from("verification_plus_subscriptions").update({ status: "failed", updated_at: new Date().toISOString() }).eq("payment_transaction_id", payment.id);
+      }
       return NextResponse.json({ error: "The payment record was created but its reconciliation record could not be prepared. Contact support before paying." }, { status: 503 });
     }
     const { error: persistError } = await db.from("payment_transactions").update({
