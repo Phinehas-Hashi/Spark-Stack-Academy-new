@@ -97,7 +97,7 @@ export async function POST(request: Request) {
     }
 
     let openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id,amount_kes")
-      .eq("payer_id", profile.id).eq("order_type", orderType)
+      .eq("payer_id", profile.id).eq("provider", "xdigitex").eq("order_type", orderType)
       .in("status", ["initiated", "pending"]);
     if (course) openQuery = openQuery.eq("course_id", course.id);
     const { data: openAttempts, error: openError } = await openQuery.order("created_at", { ascending: false }).limit(2);
