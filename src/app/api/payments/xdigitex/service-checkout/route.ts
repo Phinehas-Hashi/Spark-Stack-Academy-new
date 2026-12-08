@@ -4,6 +4,7 @@ import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { initiateXdigitexPayment, type XdigitexGateway } from "@/lib/payments/xdigitex";
 import { isSparkVerifiedEnabled } from "@/lib/verification/feature-flag";
+import { replayWaitingXdigitexWebhooks } from "@/lib/payments/xdigitex-webhook-replay";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -222,6 +223,7 @@ export async function POST(request: Request) {
         await db.from("payment_transactions").update({ failure_code: "XDIGITEX_REFERENCE_SAVE_FAILED" }).eq("id", payment.id);
         return NextResponse.json({ error: "The provider accepted the request but its reference could not be saved. This attempt is held for reconciliation; do not retry." }, { status: 503 });
       }
+      await replayWaitingXdigitexWebhooks(db, result.reference);
       return NextResponse.json({
         status: "pending", reference: result.reference, amountKes: amount,
         ...(gateway === "card" ? { redirectUrl: result.redirect_url } : {}),
