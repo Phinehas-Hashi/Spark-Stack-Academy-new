@@ -209,3 +209,27 @@ grant execute on function private.review_xdigitex_paylink_claim(uuid,uuid,text,t
 
 comment on table public.xdigitex_paylink_claims is
   'Customer evidence and Founder reconciliation for payments collected through the reusable central XDigi Pay Link. Receipts alone never grant access.';
+
+create or replace function public.review_xdigitex_paylink_claim(
+  p_claim_id uuid,
+  p_actor_id uuid,
+  p_action text,
+  p_note text,
+  p_verified_amount_kes numeric default null,
+  p_verified_currency text default null,
+  p_verified_provider_status text default null
+) returns jsonb
+language sql
+security invoker
+set search_path = pg_catalog, private
+as $wrapper$
+  select private.review_xdigitex_paylink_claim(
+    p_claim_id,p_actor_id,p_action,p_note,
+    p_verified_amount_kes,p_verified_currency,p_verified_provider_status
+  );
+$wrapper$;
+
+revoke all on function public.review_xdigitex_paylink_claim(uuid,uuid,text,text,numeric,text,text)
+  from public, anon, authenticated;
+grant execute on function public.review_xdigitex_paylink_claim(uuid,uuid,text,text,numeric,text,text)
+  to service_role;
