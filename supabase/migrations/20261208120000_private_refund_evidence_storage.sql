@@ -13,6 +13,6 @@ on conflict (id) do update set
   file_size_limit = 5242880,
   allowed_mime_types = array['image/jpeg','image/png','application/pdf']::text[];
 
--- Do not grant anon/authenticated direct object access. Server routes use service_role
--- only after verifying the student or founder session and the refund record.
-revoke all on storage.objects from anon, authenticated;
+-- Do not add anon/authenticated object policies for this bucket. Its private
+-- objects are accessed only through service-role routes after application checks.
+-- Existing grants and policies for other storage buckets remain untouched.
