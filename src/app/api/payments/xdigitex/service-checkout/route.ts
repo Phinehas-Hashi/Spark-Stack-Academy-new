@@ -72,7 +72,6 @@ export async function POST(request: Request) {
 
     let amountKes = 0;
     let streamKey = "";
-    let description = "Spark Stack Academy paid service";
     let metadata: Record<string, unknown> = { gateway };
     let courseId: string | null = null;
     let institutionId: string | null = null;
@@ -180,7 +179,7 @@ export async function POST(request: Request) {
     if (orderType === "subscription" && Math.round(amountKes * 100) !== amountKes * 100) return NextResponse.json({ error: "Institution invoice balance must be settled in whole KSh amounts." }, { status: 409 });
 
     let openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id")
-      .eq("payer_id", profile.id).eq("provider", "xdigitex").eq("order_type", orderType)
+      .eq("payer_id", profile.id).eq("order_type", orderType)
       .in("status", ["initiated", "pending"]).contains("metadata", openFilter);
     const { data: openAttempts, error: openError } = await openQuery.order("created_at", { ascending: false }).limit(2);
     if (openError) return NextResponse.json({ error: "An earlier payment attempt could not be checked. Do not start another payment." }, { status: 503 });
