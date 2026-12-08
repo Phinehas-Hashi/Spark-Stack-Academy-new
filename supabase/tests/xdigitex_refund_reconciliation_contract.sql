@@ -6,6 +6,7 @@ do $$
 declare
   v_request_def text;
   v_fee_constraint text;
+  v_recovery_constraint text;
 begin
   if to_regprocedure('private.request_payment_refund(uuid,uuid,numeric,text)') is null
      or to_regprocedure('public.request_payment_refund(uuid,uuid,numeric,text)') is null
@@ -83,8 +84,51 @@ begin
   if not exists (
     select 1 from pg_indexes
     where schemaname='public' and indexname='xdigitex_webhook_inbox_recovery_queue_idx'
+  ) or not exists (
+    select 1 from pg_indexes
+    where schemaname='public' and indexname='xdigitex_webhook_inbox_due_recovery_idx'
   ) then
-    raise exception 'XDigi webhook recovery queue index is missing';
+    raise exception 'XDigi webhook recovery queue indexes are missing';
+  end if;
+
+  if to_regprocedure('private.claim_xdigitex_recovery_events(integer)') is null
+     or to_regprocedure('public.claim_xdigitex_recovery_events(integer)') is null then
+    raise exception 'XDigi recovery claim RPC is missing';
+  end if;
+
+  if not has_function_privilege('service_role',
+       'public.claim_xdigitex_recovery_events(integer)', 'EXECUTE')
+     or has_function_privilege('anon',
+       'public.claim_xdigitex_recovery_events(integer)', 'EXECUTE')
+     or has_function_privilege('authenticated',
+       'public.claim_xdigitex_recovery_events(integer)', 'EXECUTE') then
+    raise exception 'XDigi recovery claim RPC grants are not restricted to service_role';
+  end if;
+
+  if not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='xdigitex_webhook_inbox'
+      and column_name='claim_token'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='xdigitex_webhook_inbox'
+      and column_name='next_retry_at'
+  ) or not exists (
+    select 1 from information_schema.columns
+    where table_schema='public' and table_name='xdigitex_webhook_inbox'
+      and column_name='dead_lettered_at'
+  ) then
+    raise exception 'XDigi recovery claim and retry lifecycle columns are missing';
+  end if;
+
+  select pg_get_constraintdef(oid) into v_recovery_constraint
+  from pg_constraint
+  where conrelid='public.xdigitex_webhook_inbox'::regclass
+    and conname='xdigitex_webhook_inbox_processing_status_check';
+  if v_recovery_constraint is null
+     or position('dead_lettered' in v_recovery_constraint)=0
+     or position('processing' in v_recovery_constraint)=0 then
+    raise exception 'XDigi recovery processing/dead-letter states are missing';
   end if;
 
   if to_regprocedure('private.record_xdigitex_statement_line(text,text,numeric,numeric,numeric,jsonb)') is null
