@@ -24,7 +24,8 @@ export function XdigitexPaylinkCheckout({
 
   useEffect(()=>{
     const saved=window.sessionStorage.getItem("xdigitex-paylink-payment-id");
-    if(!saved)return;
+    const savedHref=window.sessionStorage.getItem("xdigitex-paylink-return-href");
+    if(!saved||savedHref!==successHref)return;
     setPaymentId(saved);
     setPaymentUrl("https://pay.xdigitex.space/pay/QFYr3S8sbV");
     void (async()=>{
@@ -33,14 +34,18 @@ export function XdigitexPaylinkCheckout({
         const result=await response.json();
         if(!response.ok)return;
         setAmount(Number(result.payment?.amountKes)||amountKes);
-        if(result.payment?.status==="succeeded"||result.claim?.status==="approved")setState("approved");
+        if(result.payment?.status==="succeeded"||result.claim?.status==="approved"){
+          setState("approved");
+          window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
+          window.sessionStorage.removeItem("xdigitex-paylink-return-href");
+        }
         else if(result.claim?.status==="submitted")setState("submitted");
         else if(result.claim?.status==="needs_information")setState("needs_information");
         else if(result.claim?.status==="rejected")setState("rejected");
         else setState("awaiting_payment");
       }catch{setState("awaiting_payment");}
     })();
-  },[amountKes]);
+  },[amountKes,successHref]);
 
   async function start(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setState("creating");setMessage("");
@@ -66,10 +71,14 @@ export function XdigitexPaylinkCheckout({
       if(!response.ok)throw new Error(result.error||"Payment status could not be checked.");
       if(result.payment?.status==="succeeded"||result.claim?.status==="approved"){
         setState("approved");setMessage("Payment verified. Your Academy service is now available.");
+        window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
+        window.sessionStorage.removeItem("xdigitex-paylink-return-href");
       }else if(result.claim?.status==="needs_information"){
         setState("needs_information");setMessage(result.claim.review_note||"The Founder needs additional information.");
       }else if(result.claim?.status==="rejected"){
         setState("rejected");setMessage(result.claim.review_note||"This payment claim was rejected. Contact Academy support.");
+        window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
+        window.sessionStorage.removeItem("xdigitex-paylink-return-href");
       }else if(result.claim?.status==="submitted"){
         setState("submitted");setMessage("Your proof is awaiting Founder verification against XDigi transaction history.");
       }else{
