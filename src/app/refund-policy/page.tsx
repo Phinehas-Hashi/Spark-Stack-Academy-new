@@ -22,7 +22,7 @@ export default function RefundPolicyPage() {
       <p className="mt-3 text-sm text-[#77736b]">Policy version: 2026-12-08-v1 · Effective date: 8 December 2026</p>
       <section className="mt-8 space-y-3">
         <h2 className="text-lg font-bold">1. No-return default</h2>
-        <p className="text-sm leading-7 text-[#68635b]">All purchases made through Spark Stack Academy are final and non-returnable once successfully completed and correctly delivered. We do not provide refunds for change of mind, non-use, a decision not to continue, dissatisfaction with correctly described content or services, incomplete courses, missed sessions, unused membership time, or a customer's failure to use an active benefit.</p>
+        <p className="text-sm leading-7 text-[#68635b]">All purchases made through Spark Stack Academy are final and non-returnable once successfully completed and correctly delivered. We do not provide refunds for change of mind, non-use, a decision not to continue, dissatisfaction with correctly described content or services, incomplete courses, missed sessions, unused membership time, or a customer&apos;s failure to use an active benefit.</p>
       </section>
       <section className="mt-7 space-y-3">
         <h2 className="text-lg font-bold">2. Limited exceptional review</h2>
