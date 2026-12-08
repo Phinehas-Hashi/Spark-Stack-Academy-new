@@ -12,7 +12,7 @@ type Claim = {
 
 function ClaimCard({claim,onReviewed}:{claim:Claim;onReviewed:()=>void}){
  const [amount,setAmount]=useState(String(claim.payment?.amount_kes??""));
- const [note,setNote]=useState("Verified in XDigi transaction history; transaction ID, completed status, currency and amount match.");
+ const [note,setNote]=useState("");
  const [confirmed,setConfirmed]=useState(false);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState("");
@@ -50,7 +50,7 @@ function ClaimCard({claim,onReviewed}:{claim:Claim;onReviewed:()=>void}){
    </label>
    <label className="flex items-start gap-2 text-[10px] leading-5 text-[#625d53]"><input type="checkbox" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)} className="mt-1"/>I opened XDigi transaction history and confirmed this exact transaction ID is completed, the currency is KES, and the gross amount paid matches this Academy order. Do not compare the net wallet credit after provider fees.</label>
    <label className="block text-[10px] font-semibold text-[#625d53]">Review note / evidence source
-    <textarea value={note} onChange={e=>setNote(e.target.value)} rows={2} maxLength={500} className="mt-1.5 w-full rounded-lg border border-[#e2ddd2] p-3 text-xs"/>
+    <textarea value={note} onChange={e=>setNote(e.target.value)} rows={2} maxLength={500} placeholder="Record the XDigi history check or reason for this decision" className="mt-1.5 w-full rounded-lg border border-[#e2ddd2] p-3 text-xs"/>
    </label>
    {error&&<p role="alert" className="text-xs text-red-700">{error}</p>}
    <div className="flex flex-wrap gap-2">
