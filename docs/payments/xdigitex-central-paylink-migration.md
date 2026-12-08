@@ -27,7 +27,9 @@ The customer returns to the Academy and submits the XDigi transaction ID and rec
 
 ## Implementation boundaries
 
-- Replace per-order direct XDigi initiation in both standard and service checkout with the central hosted link, after a pending Academy payment record is created.
+- Route Academy-owned standard and service checkout through the central hosted link, after a pending Academy payment record is created.
+- Hide/replace customer-facing Academy M-Pesa STK flows and block new direct Daraja STK initiation by default with `XDIGITEX_CENTRAL_PAYLINK_ONLY`; retain callback/status handlers for historical in-flight M-Pesa transactions.
+- Preserve the institution-owned course direct-merchant settlement flow as a separate destination: those proceeds belong to the institution rather than the Academy wallet. This remains an explicit business-model exception unless the Founder changes it.
 - Preserve existing M-Pesa/Daraja code and all existing product-specific settlement routines.
 - Preserve historical direct-XDigi transactions and their current webhook/status handling until reconciled.
 - Do not change production provider settings, deploy, apply migrations to production, or initiate real customer charges as part of this branch.
