@@ -8,9 +8,13 @@ export function XdigitexServiceCheckout({orderType,itemId,amountKes,label,succes
  orderType:ServiceOrder;itemId?:string;amountKes:number;label:string;
  successHref:string;planKey?:"monthly"|"annual";institutionId?:string;
 }) {
+ const payload={orderType,...(itemId?{itemId}:{}),...(planKey?{planKey}:{}),...(institutionId?{institutionId}:{})};
  return <XdigitexPaylinkCheckout
+  key={JSON.stringify(payload)}
   endpoint="/api/payments/xdigitex/service-checkout"
-  payload={{orderType,...(itemId?{itemId}:{}),...(planKey?{planKey}:{}),...(institutionId?{institutionId}:{})}}
-  amountKes={amountKes} label={label} successHref={successHref}
+  payload={payload}
+  amountKes={amountKes}
+  label={label}
+  successHref={successHref}
  />;
 }
