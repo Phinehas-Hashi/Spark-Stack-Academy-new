@@ -16,7 +16,7 @@ alter table public.xdigitex_webhook_inbox
 
 create index if not exists xdigitex_webhook_inbox_due_recovery_idx
   on public.xdigitex_webhook_inbox(next_retry_at, received_at)
-  where processing_status in ('waiting_for_payment','pending_verification','verified','failed');
+  where processing_status in ('waiting_for_payment','pending_verification','verified','failed','processing');
 
 create or replace function private.claim_xdigitex_recovery_events(p_batch_size integer default 40)
 returns table (
@@ -32,6 +32,15 @@ security definer
 set search_path = pg_catalog, public, private
 as $$
 begin
+  update public.xdigitex_webhook_inbox
+  set processing_status='dead_lettered',
+      dead_lettered_at=coalesce(dead_lettered_at,now()),
+      claim_token=null,
+      last_error=coalesce(last_error,'Maximum automatic recovery attempts reached.')
+  where processing_status='processing'
+    and attempts >= 8
+    and claimed_at < now() - interval '10 minutes';
+
   if p_batch_size < 1 or p_batch_size > 40 then
     raise exception 'Recovery batch size must be between 1 and 40';
   end if;
@@ -40,7 +49,7 @@ begin
   with candidates as (
     select inbox.id
     from public.xdigitex_webhook_inbox as inbox
-    where inbox.processing_status in ('waiting_for_payment','pending_verification','verified','failed')
+    where inbox.processing_status in ('waiting_for_payment','pending_verification','verified','failed','processing')
       and inbox.next_retry_at <= now()
       and inbox.attempts < 8
       and (inbox.claimed_at is null or inbox.claimed_at < now() - interval '10 minutes')
