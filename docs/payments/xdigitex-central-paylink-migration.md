@@ -34,7 +34,7 @@ The customer returns to the Academy and submits the XDigi transaction ID and rec
 - Keep automated refunds disabled and the existing Founder-reviewed manual refund policy unchanged.
 - Do not automate the undocumented dashboard form POST route.
 
-## Provider contract gate
+## Implemented branch components\n\nThe feature branch now includes an additive reconciliation migration, a private receipt bucket, a customer claim/status API, a Founder-only reconciliation API and desk, and central Pay Link checkout UI for standard and service purchases. The checkout creates a pending Academy payment row and a matching claim before showing the hosted Pay Link. The customer submits the XDigi transaction ID and emailed receipt. The Founder checks the exact transaction in XDigi merchant transaction history, confirms completed status, KES currency and exact amount, and approves through an atomic database function that invokes the existing order-specific fulfilment function.\n\nThe customer receipt and transaction ID are not sufficient on their own to approve payment. The Founder attestation is captured in the audit log. The uploaded receipt is private and available only to authorized server-side review. Duplicate transaction IDs are prevented across Pay Link claims and checked against historical provider references.\n\n## Provider contract gate
 
 The current XDigi API documentation snapshot documents:
 - Base URL: `https://pay.xdigitex.space/api`
