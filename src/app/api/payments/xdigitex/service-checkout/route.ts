@@ -220,11 +220,6 @@ export async function POST(request: Request) {
       message: "Open the central XDigi checkout, enter the exact Academy amount, choose your payment method, then return here to submit the transaction ID and emailed receipt. Access remains locked until verification.",
     });
   } catch (error) {
-      const code = error instanceof Error ? error.message.slice(0, 120) : "XDIGITEX_SUBMISSION_UNKNOWN";
-      await db.from("payment_transactions").update({ failure_code: code, updated_at: new Date().toISOString() }).eq("id", payment.id);
-      return NextResponse.json({ error: "The provider request could not be safely confirmed. This attempt is held for reconciliation; do not start another payment yet." }, { status: 503 });
-    }
-  } catch (error) {
     const message = error instanceof Error ? error.message : "";
     const status = message === "UNAUTHENTICATED" ? 401 : message === "FORBIDDEN" ? 403 : 401;
     return NextResponse.json({ error: status === 403 ? "This account cannot use this Academy checkout." : "Your session could not be verified. Sign in again." }, { status });
