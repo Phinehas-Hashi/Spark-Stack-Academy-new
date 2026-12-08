@@ -62,7 +62,7 @@ The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfi
 - The service-role-only `record_xdigitex_statement_line` RPC records an actual statement line (gross, fee, net, statement reference) and marks it matched or variance. It rejects arithmetic inconsistency where gross minus fee does not equal net. Statement ingestion remains manual until XDigi provides a documented statement API/export format.
 - The provider's fee schedule and settlement timing must be confirmed from the merchant dashboard/statements before fee accounting is finalized.
 - The webhook provider documentation supplied to the project does not document a signature. The server therefore re-queries the authenticated status endpoint and validates the reference, amount, currency, and terminal status.
-- Automated workflow, integration, and live-payment tests are intentionally deferred until all implementation phases are complete.
+- Automated workflow, integration, and live-payment tests are intentionally deferred until all implementation phases are complete. Phase 4 adds the non-executed SQL contract scaffold `supabase/tests/xdigitex_refund_reconciliation_contract.sql` for the refund proof/fee guards, private bucket, gross refund reservation, RPC permissions, and statement reconciliation functions.
 - The KSh 1 live test must use a controlled server-priced test transaction; it must not alter normal course, membership, or product prices.
 
 ## Merchant readiness and activation
