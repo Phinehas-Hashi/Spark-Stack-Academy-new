@@ -2,8 +2,7 @@ import { NextResponse } from "next/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
-import { initiateXdigitexPayment, type XdigitexGateway } from "@/lib/payments/xdigitex";
-import { replayWaitingXdigitexWebhooks } from "@/lib/payments/xdigitex-webhook-replay";
+import { getXdigitexCentralPaylink } from "@/lib/payments/xdigitex-paylink";
 
 export const runtime = "nodejs";
 
@@ -11,26 +10,8 @@ type CheckoutBody = {
   orderType?: "course" | "membership";
   courseId?: string;
   planKey?: "premium_monthly" | "premium_annual";
-  gateway?: XdigitexGateway;
-  phone?: string;
   idempotencyKey?: string;
 };
-
-function appBaseUrl() {
-  const raw = process.env.APP_BASE_URL;
-  if (!raw) throw new Error("APP_BASE_URL_MISSING");
-  const url = new URL(raw);
-  if (url.protocol !== "https:") throw new Error("APP_BASE_URL_MUST_USE_HTTPS");
-  return url.origin;
-}
-
-function splitName(fullName: string) {
-  const parts = fullName.trim().split(/\s+/).filter(Boolean);
-  return {
-    firstName: (parts[0] || "Spark").slice(0, 80),
-    lastName: (parts.slice(1).join(" ") || "Student").slice(0, 80),
-  };
-}
 
 export async function POST(request: Request) {
   // Preview uses the production backend only for read/authenticated UI inspection.
@@ -48,7 +29,6 @@ export async function POST(request: Request) {
     catch { return NextResponse.json({ error: "Invalid checkout request." }, { status: 400 }); }
 
     const orderTypeValue = body.orderType;
-    const gatewayValue = body.gateway;
     const idempotencyKey = String(body.idempotencyKey || "");
     if ((orderTypeValue !== "course" && orderTypeValue !== "membership") ||
         (gatewayValue !== "card" && gatewayValue !== "mobile") ||
@@ -66,10 +46,10 @@ export async function POST(request: Request) {
       .select("value").eq("setting_key", "payment_providers").maybeSingle();
     if (settingsError) return NextResponse.json({ error: "Payment configuration could not be checked." }, { status: 503 });
     const provider = (settings?.value as { xdigitex?: { enabled?: boolean; gateways?: string[] } } | null)?.xdigitex;
-    if (provider?.enabled !== true || !provider.gateways?.includes(gateway)) {
+    if (provider?.enabled !== true || !Array.isArray(provider.gateways) || provider.gateways.length === 0) {
       return NextResponse.json({ error: "This Xdigitex payment method is not enabled by the Founder." }, { status: 503 });
     }
-    if (!process.env.XDIGITEX_API_KEY || process.env.XDIGITEX_KYC_APPROVED !== "true") {
+    if (process.env.XDIGITEX_KYC_APPROVED !== "true") {
       return NextResponse.json({ error: "Xdigitex merchant activation is not complete." }, { status: 503 });
     }
 
@@ -106,31 +86,30 @@ export async function POST(request: Request) {
     }
 
     const { data: prior, error: priorError } = await db.from("payment_transactions")
-      .select("id,status,provider,provider_checkout_id,provider_payload")
+      .select("id,status,provider,provider_checkout_id,provider_payload,amount_kes")
       .eq("idempotency_key", idempotencyKey).eq("payer_id", profile.id).maybeSingle();
     if (priorError) return NextResponse.json({ error: "Could not verify this checkout attempt." }, { status: 503 });
     if (prior) {
+      if (prior.provider === "xdigitex" && !prior.provider_checkout_id && ["initiated","pending"].includes(prior.status)) {
+        return NextResponse.json({ status: prior.status, paymentId: prior.id, amountKes: Number(prior.amount_kes), paymentUrl: getXdigitexCentralPaylink(), reused: true });
+      }
       if (prior.provider === "xdigitex" && prior.provider_checkout_id) {
         const priorPayload = prior.provider_payload as { redirect_url?: string } | null;
-        return NextResponse.json({
-          status: prior.status,
-          reference: prior.provider_checkout_id,
-          ...(typeof priorPayload?.redirect_url === "string" ? { redirectUrl: priorPayload.redirect_url } : {}),
-          reused: true,
-        });
+        return NextResponse.json({ status: prior.status, reference: prior.provider_checkout_id,
+          ...(typeof priorPayload?.redirect_url === "string" ? { redirectUrl: priorPayload.redirect_url } : {}), reused: true });
       }
       return NextResponse.json({ error: "This checkout attempt has already been used. Start a new attempt." }, { status: 409 });
     }
 
-    let openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id")
+    let openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id,amount_kes")
       .eq("payer_id", profile.id).eq("order_type", orderType)
       .in("status", ["initiated", "pending"]);
     if (course) openQuery = openQuery.eq("course_id", course.id);
     const { data: openAttempts, error: openError } = await openQuery.order("created_at", { ascending: false }).limit(2);
     if (openError) return NextResponse.json({ error: "An earlier payment attempt could not be checked." }, { status: 503 });
     if (openAttempts?.length) {
-      if (openAttempts.length === 1 && openAttempts[0].provider_checkout_id) {
-        return NextResponse.json({ error: "A payment for this order is already awaiting confirmation.", reference: openAttempts[0].provider_checkout_id }, { status: 409 });
+      if (openAttempts.length === 1 && !openAttempts[0].provider_checkout_id) {
+        return NextResponse.json({ status: "pending", paymentId: openAttempts[0].id, amountKes: Number(openAttempts[0].amount_kes), paymentUrl: getXdigitexCentralPaylink(), reused: true });
       }
       return NextResponse.json({ error: "An unresolved payment attempt requires reconciliation before another can be started." }, { status: 409 });
     }
@@ -157,8 +136,8 @@ export async function POST(request: Request) {
     }
 
     const metadata = course
-      ? { course_title: course.title, gateway }
-      : { plan_key: planKey, gateway };
+      ? { course_title: course.title, payment_method: "xdigitex_central_paylink" }
+      : { plan_key: planKey, payment_method: "xdigitex_central_paylink" };
     const { data: payment, error: paymentError } = await db.from("payment_transactions").insert({
       payer_id: profile.id,
       ...(enrollmentId ? { enrollment_id: enrollmentId } : {}),
@@ -176,45 +155,30 @@ export async function POST(request: Request) {
     }).select("id").single();
     if (paymentError || !payment) return NextResponse.json({ error: "Could not create a payment attempt." }, { status: 409 });
 
-    try {
-      const baseUrl = appBaseUrl();
-      const { firstName, lastName } = splitName(profile.full_name || "");
-      const providerResponse = await initiateXdigitexPayment({
-        amount: amountKes,
-        currency: "KES",
-        gateway,
-        email: profile.email,
-        ...(gateway === "mobile" ? { phone: body.phone } : {}),
-        firstName,
-        lastName,
-        description: course ? `Spark Stack Academy: ${course.title}` : `Spark Stack Academy: ${planKey}`,
-        callbackUrl: `${baseUrl}/payment-return`,
-        webhookUrl: `${baseUrl}/api/payments/xdigitex/webhook`,
-      });
-      const { error: persistError } = await db.from("payment_transactions").update({
-        provider_checkout_id: providerResponse.reference,
-        status: "pending",
-        provider_payload: providerResponse,
-        updated_at: new Date().toISOString(),
-      }).eq("id", payment.id);
-      if (persistError) {
-        await db.from("payment_transactions").update({
-          failure_code: "XDIGITEX_REFERENCE_SAVE_FAILED",
-          updated_at: new Date().toISOString(),
-        }).eq("id", payment.id);
-        return NextResponse.json({ error: "The provider accepted the payment request but its reference could not be saved. This attempt is held for reconciliation; do not retry." }, { status: 503 });
-      }
-
-      await replayWaitingXdigitexWebhooks(db, providerResponse.reference);
-      return NextResponse.json({
-        status: "pending",
-        reference: providerResponse.reference,
-        ...(gateway === "card" ? { redirectUrl: providerResponse.redirect_url } : {}),
-        message: gateway === "card"
-          ? "Continue to the secure Xdigitex card checkout. Access is granted only after authenticated payment confirmation."
-          : "The mobile-money payment request has been submitted. Complete the prompt on your phone; access is granted only after authenticated payment confirmation.",
-      });
-    } catch (error) {
+    const paymentUrl = getXdigitexCentralPaylink();
+    const { error: claimError } = await db.from("xdigitex_paylink_claims").insert({
+      payment_transaction_id: payment.id,
+      payer_id: profile.id,
+      status: "awaiting_payment",
+    });
+    if (claimError) {
+      await db.from("payment_transactions").update({ status: "failed", failure_code: "XDIGITEX_PAYLINK_CLAIM_CREATE_FAILED" }).eq("id", payment.id);
+      return NextResponse.json({ error: "The payment record was created but its reconciliation record could not be prepared. Contact support before paying." }, { status: 503 });
+    }
+    const { error: persistError } = await db.from("payment_transactions").update({
+      status: "pending",
+      provider_payload: { checkout_mode: "central_paylink", payment_url: paymentUrl },
+      updated_at: new Date().toISOString(),
+    }).eq("id", payment.id);
+    if (persistError) return NextResponse.json({ error: "The payment record is awaiting reconciliation. Contact support before paying." }, { status: 503 });
+    return NextResponse.json({
+      status: "pending",
+      paymentId: payment.id,
+      amountKes,
+      paymentUrl,
+      message: "Open the central XDigi checkout, enter the exact Academy amount, choose your payment method, then return here to submit the transaction ID and emailed receipt. Access remains locked until verification.",
+    });
+  } catch (error) {
       const code = error instanceof Error ? error.message.slice(0, 120) : "XDIGITEX_SUBMISSION_UNKNOWN";
       await db.from("payment_transactions").update({
         failure_code: code,
