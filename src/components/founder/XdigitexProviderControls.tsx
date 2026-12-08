@@ -41,17 +41,14 @@ export function XdigitexProviderControls({ enabled: initialEnabled, gateways: in
   return (
     <section className="rounded-xl border border-[#d8c9a8] bg-[#fbfaf7] p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Founder control centre</p><h2 className="mt-2 text-lg font-semibold text-[#25241f]">Xdigitex payment controls</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-[#77736b]">Control the Academy-side XDigi provider gate. Customers choose their available payment method on the central hosted Pay Link; every provider setting change is audit-logged.</p></div>
+        <div><p className="text-[10px] font-extrabold uppercase tracking-[.18em] text-[#9a7940]">Founder control centre</p><h2 className="mt-2 text-lg font-semibold text-[#25241f]">Xdigitex payment controls</h2><p className="mt-1 max-w-2xl text-xs leading-5 text-[#77736b]">Control whether the Academy offers XDigi checkout. Customers choose their available payment method on the central hosted Pay Link; every provider setting change is audit-logged.</p></div>
         <span className={enabled ? "rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-bold text-emerald-800" : "rounded-full bg-[#eeeae2] px-3 py-1.5 text-[10px] font-bold text-[#716b60]"}>{enabled ? "Provider enabled" : "Provider disabled"}</span>
       </div>
-      <div className="mt-5 grid gap-3 sm:grid-cols-2">
-        {(["card", "mobile"] as const).map(gateway => {
-          const active = gateways.includes(gateway);
-          return <div key={gateway} className="flex items-center justify-between rounded-lg border border-[#e8e3d9] bg-white p-4">
-            <div><p className="text-xs font-semibold capitalize text-[#292820]">{gateway === "card" ? "Card checkout" : "Mobile checkout"}</p><p className="mt-1 text-[10px] text-[#898377]">{active ? "Method selected" : "Method not selected"}</p></div>
-            <button type="button" disabled={busy} onClick={() => save({ gateway, gatewayEnabled: !active })} className="rounded-md border border-[#d8c9a8] px-3 py-2 text-[10px] font-bold text-[#765b2f] disabled:opacity-50">{active ? "Disable" : "Enable"}</button>
-          </div>;
-        })}
+      <div className="mt-5 rounded-lg border border-[#e8e3d9] bg-white p-4">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-[#898377]">Central customer checkout</p>
+        <p className="mt-1 text-xs font-semibold text-[#292820]">One reusable open-amount XDigi Pay Link</p>
+        <a href="https://pay.xdigitex.space/pay/QFYr3S8sbV" target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex break-all text-[10px] font-bold text-[#80602c] underline">Open XDigi Pay Link</a>
+        <p className="mt-2 text-[10px] leading-5 text-[#898377]">Customers select the payment method on XDigi checkout. The available methods are managed in the XDigi merchant dashboard, not by the Academy gateway toggles.</p>
       </div>
       <div className="mt-4 grid gap-2 sm:grid-cols-2">
         <div className="rounded-lg bg-white p-3"><p className="text-[9px] font-bold uppercase tracking-wider text-[#898377]">API credential</p><p className="mt-1 text-xs font-semibold">{credentialsReady ? "Configured" : "Missing"}</p></div>
