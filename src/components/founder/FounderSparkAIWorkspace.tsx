@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Bot, Plus, Send, Trash2, Sparkles, MessageSquare, RefreshCw } from "lucide-react";
+import { AcademyConfirmDialog } from "@/components/ui/academy-overlay";
 
 type Conversation = { id: string; title: string; updated_at: string; context?: Record<string, string> };
 type Message = { id?: string; role: "user" | "assistant"; content: string; created_at?: string };
@@ -21,6 +22,7 @@ export function FounderSparkAIWorkspace({ enabled }: { enabled: boolean }) {
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [deleteTarget, setDeleteTarget] = useState<Conversation | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const loadConversations = useCallback(async () => {
@@ -84,7 +86,7 @@ export function FounderSparkAIWorkspace({ enabled }: { enabled: boolean }) {
   }
 
   async function deleteConversation(id: string) {
-    if (!window.confirm("Delete this conversation and its saved messages?")) return;
+    setDeleteTarget(null);
     const response = await fetch("/api/spark-ai/conversations/" + id, { method: "DELETE" });
     const data = await response.json();
     if (!response.ok) { setError(data.error || "Unable to delete conversation."); return; }
@@ -164,7 +166,7 @@ export function FounderSparkAIWorkspace({ enabled }: { enabled: boolean }) {
               <span className="flex items-center gap-2 text-[11px] font-semibold text-[#35332d]"><MessageSquare size={13} className="shrink-0 text-[#a08043]"/><span className="truncate">{item.title}</span></span>
               <span className="mt-1 block pl-5 text-[9px] text-[#999388]">{new Date(item.updated_at).toLocaleDateString()}</span>
             </button>
-            <button onClick={() => deleteConversation(item.id)} aria-label="Delete conversation" className="mr-2 rounded-lg p-2 text-[#aaa398] opacity-100 hover:bg-white hover:text-red-600 lg:opacity-0 lg:group-hover:opacity-100"><Trash2 size={13}/></button>
+            <button onClick={() => setDeleteTarget(item)} aria-label="Delete conversation" className="mr-2 rounded-lg p-2 text-[#aaa398] opacity-100 hover:bg-white hover:text-red-600 lg:opacity-0 lg:group-hover:opacity-100"><Trash2 size={13}/></button>
           </div>
         ) : <p className="px-3 py-5 text-xs leading-5 text-[#8c877e]">Your saved conversations will appear here.</p>}
       </div>
@@ -204,5 +206,14 @@ export function FounderSparkAIWorkspace({ enabled }: { enabled: boolean }) {
         <p className="mx-auto mt-2 max-w-4xl text-center text-[9px] text-[#9b958a]"><a href="/privacy" className="underline underline-offset-2 hover:text-[#806735]">Privacy & AI data use</a></p>
       </form>
     </section>
+    <AcademyConfirmDialog
+      open={Boolean(deleteTarget)}
+      onClose={() => setDeleteTarget(null)}
+      onConfirm={() => { if (deleteTarget) void deleteConversation(deleteTarget.id); }}
+      title="Delete saved conversation?"
+      description="This permanently deletes the selected conversation and its saved messages. This action cannot be undone."
+      confirmLabel="Delete conversation"
+      tone="danger"
+    />
   </div>;
 }
