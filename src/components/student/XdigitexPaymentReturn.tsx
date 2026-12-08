@@ -74,7 +74,8 @@ export function XdigitexPaymentReturn() {
     const paylinkHref=sessionStorage.getItem("xdigitex-paylink-return-href")||"";
     const stored=sessionStorage.getItem("xdigitex:last-reference")||"";
     const savedHref=sessionStorage.getItem("xdigitex:last-return-href")||"";
-    if(paylinkHref.startsWith("/")&&!paylinkHref.startsWith("//"))setReturnHref(paylinkHref);
+    if(queryPaylinkId)setReturnHref("/student/payments");
+    else if(paylinkHref.startsWith("/")&&!paylinkHref.startsWith("//"))setReturnHref(paylinkHref);
     else if(savedHref.startsWith("/")&&!savedHref.startsWith("//"))setReturnHref(savedHref);
     if(paylinkId){setPaylinkPaymentId(paylinkId);void refreshPaylink(paylinkId);return;}
     if(!stored){setStatus("missing");setMessage("No recent XDigi payment order was found in this browser session. Return to the Academy checkout page to submit proof.");return;}
