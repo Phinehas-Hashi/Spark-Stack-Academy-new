@@ -3,6 +3,7 @@ import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { initiateXdigitexPayment, type XdigitexGateway } from "@/lib/payments/xdigitex";
+import { replayWaitingXdigitexWebhooks } from "@/lib/payments/xdigitex-webhook-replay";
 
 export const runtime = "nodejs";
 
@@ -204,6 +205,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "The provider accepted the payment request but its reference could not be saved. This attempt is held for reconciliation; do not retry." }, { status: 503 });
       }
 
+      await replayWaitingXdigitexWebhooks(db, providerResponse.reference);
       return NextResponse.json({
         status: "pending",
         reference: providerResponse.reference,
