@@ -3,6 +3,7 @@ import {useCallback,useEffect,useMemo,useState} from "react";
 import Link from "next/link";
 import {Activity,ArrowUpRight,CheckCircle2,ChevronRight,Clock3,Database,History,LockKeyhole,RefreshCw,Save,ShieldCheck,Camera,AlertTriangle} from "lucide-react";
 import {FOUNDER_CONFIG_SECTIONS,FOUNDER_CONFIG_DEFAULTS,type FounderConfigSection} from "@/lib/founder/configuration";
+import {AcademyConfirmDialog,AcademyOverlay} from "@/components/ui/academy-overlay";
 type Config=Record<string,Record<string,string|number|boolean>>;
 type HistoryRow={id:string;config_key:string;reason:string;change_type:string;created_at:string;changed_by:string|null};
 type Snapshot={id:string;label:string;created_at:string;created_by:string|null};
@@ -25,6 +26,9 @@ export function FounderSettingsCentre(){
  const [message,setMessage]=useState("");
  const [error,setError]=useState("");
  const [busyId,setBusyId]=useState("");
+ const [confirmDialog,setConfirmDialog]=useState<{title:string;description:string;confirmLabel:string;tone:"danger"|"neutral";run:()=>void|Promise<void>}|null>(null);
+ const [restoreTarget,setRestoreTarget]=useState<Snapshot|null>(null);
+ const [restoreReason,setRestoreReason]=useState("");
  const load=useCallback(async()=>{
   setLoading(true);setError("");
   try{
@@ -43,10 +47,8 @@ export function FounderSettingsCentre(){
   if(!activeSection)return;
   setConfiguration(current=>({...current,[activeSection.key]:{...(current[activeSection.key]??{}),[key]:next}}));
  }
- async function saveSection(){
+ async function commitSectionSave(){
   if(!activeSection)return;
-  if(reason.trim().length<10){setError("Enter a reason of at least 10 characters before saving.");return;}
-  if(activeSection.sensitive&&!window.confirm("Submit this sensitive change to the separate Founder approval queue? It will not apply until approved."))return;
   setSaving(true);setError("");setMessage("");
   try{
    const response=await fetch("/api/founder/settings",{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({section:activeSection.key,value,reason})});
@@ -55,6 +57,15 @@ export function FounderSettingsCentre(){
    if(data.pendingApproval)setActive("approvals");
   }catch(e){setError(e instanceof Error?e.message:"Could not save configuration.");}
   finally{setSaving(false);}
+ }
+ async function saveSection(){
+  if(!activeSection)return;
+  if(reason.trim().length<10){setError("Enter a reason of at least 10 characters before saving.");return;}
+  if(activeSection.sensitive){
+   setConfirmDialog({title:"Submit sensitive configuration change?",description:"This change will enter the separate Founder approval queue. It will not take effect until it is approved.",confirmLabel:"Submit for approval",tone:"neutral",run:async()=>{setConfirmDialog(null);await commitSectionSave();}});
+   return;
+  }
+  await commitSectionSave();
  }
  async function action(body:Record<string,unknown>,successMessage?:string){
   setBusyId(String(body.requestId??body.snapshotId??body.action??"action"));setError("");setMessage("");
@@ -67,19 +78,22 @@ export function FounderSettingsCentre(){
  }
  async function decide(item:RequestRow,decision:"approved"|"rejected"){
   const actionLabel=decision==="approved"?"approve and apply":"reject";
-  if(!window.confirm("Are you sure you want to "+actionLabel+" this Founder configuration request?"))return;
-  await action({action:"decision",requestId:item.id,decision});
+  setConfirmDialog({title:decision==="approved"?"Approve configuration request?":"Reject configuration request?",description:"You are about to "+actionLabel+" this Founder configuration request. The decision will be recorded in the governance history.",confirmLabel:decision==="approved"?"Approve & apply":"Reject request",tone:decision==="rejected"?"danger":"neutral",run:async()=>{setConfirmDialog(null);await action({action:"decision",requestId:item.id,decision});}});
  }
  async function createSnapshot(){
   if(snapshotLabel.trim().length<3){setError("Enter a snapshot name of at least 3 characters.");return;}
   await action({action:"snapshot",label:snapshotLabel.trim()},"Configuration snapshot created.");
   setSnapshotLabel("");
  }
- async function restore(snapshot:Snapshot){
-  const restoreReason=window.prompt("Why are you restoring “"+snapshot.label+"”? Enter at least 10 characters.");
-  if(!restoreReason)return;
-  await action({action:"restore_snapshot",snapshotId:snapshot.id,reason:restoreReason});
-  setActive("approvals");
+ function restore(snapshot:Snapshot){
+  setRestoreTarget(snapshot);setRestoreReason("");setError("");
+ }
+ async function confirmRestore(){
+  if(!restoreTarget)return;
+  if(restoreReason.trim().length<10){setError("Enter a restore reason of at least 10 characters.");return;}
+  const snapshot=restoreTarget;setRestoreTarget(null);
+  await action({action:"restore_snapshot",snapshotId:snapshot.id,reason:restoreReason.trim()});
+  setRestoreReason("");setActive("approvals");
  }
  const envRows=[["Supabase database",environment.supabase],["Firebase authentication",environment.firebase],["Email delivery provider",environment.email],["SMS provider",environment.sms],["M-Pesa credentials",environment.mpesa]] as const;
  return <main className="space-y-6">
@@ -118,5 +132,10 @@ export function FounderSettingsCentre(){
   </div>
   <section className="grid gap-3 sm:grid-cols-3"><div className="rounded-xl border border-[#e9e5dc] bg-white p-4"><div className="flex items-center gap-2 text-[#8a6b37]"><LockKeyhole size={15}/><span className="text-[10px] font-bold uppercase tracking-wider">Restricted access</span></div><p className="mt-2 text-xs text-[#746e63]">Only the Founder role can read or change these configuration records.</p></div><div className="rounded-xl border border-[#e9e5dc] bg-white p-4"><div className="flex items-center gap-2 text-[#8a6b37]"><Clock3 size={15}/><span className="text-[10px] font-bold uppercase tracking-wider">Approval checkpoints</span></div><p className="mt-2 text-xs text-[#746e63]">Security, finance, privacy, integrations and advanced changes require a separate approval action.</p></div><div className="rounded-xl border border-[#e9e5dc] bg-white p-4"><div className="flex items-center gap-2 text-[#8a6b37]"><History size={15}/><span className="text-[10px] font-bold uppercase tracking-wider">Recoverable history</span></div><p className="mt-2 text-xs text-[#746e63]">Previous values are preserved. Snapshot restores enter the approval queue.</p></div></section>
   <p className="text-[10px] leading-5 text-[#938c7f]">Important: this first configuration layer stores and governs policy values. A setting only changes runtime behaviour where the relevant authentication, notification, portal or infrastructure module has been explicitly connected to it. Provider secrets are not stored here. Pricing and institution fees remain governed by the separate Founder Commercial Pricing Catalogue.</p>
+  <AcademyConfirmDialog open={Boolean(confirmDialog)} onClose={()=>setConfirmDialog(null)} onConfirm={()=>{void confirmDialog?.run();}} title={confirmDialog?.title??"Confirm action"} description={confirmDialog?.description??""} confirmLabel={confirmDialog?.confirmLabel??"Confirm"} tone={confirmDialog?.tone??"neutral"} busy={saving||Boolean(busyId)}/>
+  <AcademyOverlay open={Boolean(restoreTarget)} onClose={()=>setRestoreTarget(null)} title="Request configuration restore" description={restoreTarget?("Restore request for “"+restoreTarget.label+"”. It will enter the Founder approval queue and will not apply immediately."):""} size="sm">
+   <label className="block text-xs font-semibold text-[#3b382f]">Reason for restore<textarea value={restoreReason} onChange={e=>setRestoreReason(e.target.value)} maxLength={500} rows={3} placeholder="Explain why this configuration snapshot should be restored (minimum 10 characters)." className="mt-2 w-full resize-y rounded-lg border border-[#e6e1d7] bg-white p-3 text-xs outline-none focus:border-[#b79a60]"/></label>
+   <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end"><button type="button" onClick={()=>setRestoreTarget(null)} className="rounded-lg border border-[#e5dfd3] bg-white px-4 py-2.5 text-xs font-semibold text-[#625d53]">Cancel</button><button type="button" disabled={restoreReason.trim().length<10||Boolean(busyId)} onClick={()=>void confirmRestore()} className="rounded-lg bg-[#292a25] px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40">Request restore</button></div>
+  </AcademyOverlay>
  </main>;
 }
