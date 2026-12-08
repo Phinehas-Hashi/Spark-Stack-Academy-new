@@ -54,17 +54,20 @@ export async function PATCH(request: Request) {
         return NextResponse.json({ error: "Enter the verified provider fee and a note identifying its evidence source. The fee must be less than the gross request." }, { status: 400 });
       }
       const net = Math.round((gross - fee + Number.EPSILON) * 100) / 100;
-      const { error: updateError } = await db.from("payment_refund_requests").update({
+      const { data: updated, error: updateError } = await db.from("payment_refund_requests").update({
         requested_amount_kes: gross, transaction_fee_deduction_kes: fee, amount_kes: net,
         fee_verified_by: profile.id, fee_verified_at: new Date().toISOString(), fee_note: note,
-      }).eq("id", id).eq("status", "requested");
+      }).eq("id", id).eq("status", "requested").select("id").maybeSingle();
       if (updateError) throw updateError;
-      await db.from("payment_refund_events").insert({
+      if (!updated) throw new Error("Refund request changed during review. Refresh the finance desk and try again.");
+      const { error: eventError } = await db.from("payment_refund_events").insert({
         refund_request_id: id, actor_profile_id: profile.id, event_type: "fee_adjusted",
         previous_status: "requested", new_status: "requested",
         note: `Gross KES ${gross.toFixed(2)} less verified provider fee KES ${fee.toFixed(2)} = net KES ${net.toFixed(2)}. ${note}`,
       });
-      await db.from("audit_logs").insert({ actor_profile_id: profile.id, action: "payment_refund_fee_verified", resource_type: "payment_refund_requests", resource_id: id, metadata: { gross_kes: gross, transaction_fee_deduction_kes: fee, net_refund_kes: net, fee_source_note: note } });
+      if (eventError) throw eventError;
+      const { error: auditError } = await db.from("audit_logs").insert({ actor_profile_id: profile.id, action: "payment_refund_fee_verified", resource_type: "payment_refund_requests", resource_id: id, metadata: { gross_kes: gross, transaction_fee_deduction_kes: fee, net_refund_kes: net, fee_source_note: note } });
+      if (auditError) throw auditError;
       return NextResponse.json({ success: true, requestedAmountKes: gross, transactionFeeDeductionKes: fee, netRefundKes: net });
     }
     if (action === "paid") {
