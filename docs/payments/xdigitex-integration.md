@@ -103,10 +103,11 @@ Never expose or print the API key. Do not change the existing M-Pesa Daraja conf
 
 ### Phase 4: webhook and settlement recovery
 
-- Added `POST /api/cron/xdigitex-recovery`, protected by the `CRON_SECRET` bearer token and disabled on Preview deployments.
+- Added `POST /api/cron/xdigitex-recovery`, protected by a minimum-32-character `CRON_SECRET` bearer token and disabled on Preview deployments.
 - The worker obtains a bounded batch through a service-role-only database claim RPC. Claims use row locks with `SKIP LOCKED` and unique claim tokens, preventing overlapping workers from settling the same event concurrently. It retries local payment lookup, authenticated provider status verification, amount/currency/reference checks, and the existing atomic settlement RPC.
 - Provider webhook JSON is never treated as payment proof. The worker queries the authenticated XDigi status endpoint before settlement.
 - Repeated settlement calls remain safe through the existing provider-specific atomic/idempotent settlement functions. Transient failures use exponential backoff (starting at one minute and capped at six hours), with a maximum of eight claims. Stale claims can be reclaimed after ten minutes if a worker exits unexpectedly. Exhausted events enter `dead_lettered` for manual reconciliation; mismatched provider data is permanently rejected.
 - Add `CRON_SECRET` to the Production environment before enabling a scheduler. Configure a scheduler to POST to `/api/cron/xdigitex-recovery` with `Authorization: Bearer <CRON_SECRET>`. Start with a conservative interval (for example every 5 minutes) and monitor response summaries and server logs. Do not invoke this endpoint from a browser.
 - Added `20261208123000_xdigitex_recovery_queue_index.sql` and `20261208124000_xdigitex_recovery_claims_and_backoff.sql` for due-event indexing, exclusive claims, retry scheduling, stale-claim recovery, and dead-letter handling. Both migrations are branch-only and not applied.
+- Added the Founder-only `/founder/xdigitex-recovery` exception desk. Founders can inspect rejected/dead-lettered events without exposing raw webhook payloads, and may requeue only dead-lettered events after entering a review note. Provider mismatches remain read-only and cannot be blindly retried.
 - Recovery has not been run against live transactions. Workflow tests and scheduler activation remain deferred until the agreed final test/release stage.
