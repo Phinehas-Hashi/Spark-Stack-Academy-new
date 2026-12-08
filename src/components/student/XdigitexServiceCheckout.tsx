@@ -90,7 +90,7 @@ export function XdigitexServiceCheckout({
       <button type="button" onClick={() => setGateway("mobile")} aria-pressed={gateway === "mobile"} className={gateway === "mobile" ? "rounded-lg border border-[#b99a5d] bg-[#f8f3e8] p-2 text-[10px] font-bold text-[#5d4722]" : "rounded-lg border border-[#e4dfd4] bg-white p-2 text-[10px] font-semibold text-[#69645a]"}>Mobile money</button>
     </div>
     {gateway === "mobile" && <label className="block text-[10px] font-semibold text-[#4c4941]">Phone number
-      <input value={phone} onChange={event => setPhone(event.target.value)} required inputMode="tel" placeholder="+254712345678" pattern="\\+[1-9][0-9]{7,14}" className="mt-1.5 h-10 w-full rounded-lg border border-[#e4dfd4] bg-white px-3 text-xs" />
+      <input value={phone} onChange={event => setPhone(event.target.value)} required inputMode="tel" placeholder="+254712345678" pattern="\+[1-9][0-9]{7,14}" className="mt-1.5 h-10 w-full rounded-lg border border-[#e4dfd4] bg-white px-3 text-xs" />
     </label>}
     {message && state === "idle" && <p role="alert" className="text-[10px] text-amber-800">{message}</p>}
     {state === "failed" && <p role="alert" className="text-[10px] text-amber-800">{message}</p>}
