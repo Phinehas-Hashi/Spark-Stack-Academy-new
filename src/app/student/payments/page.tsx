@@ -10,7 +10,7 @@ export default async function PaymentsPage() {
   const {db,profile}=await getStudentData();
   const {data,error}=await db.from("payment_transactions")
     .select("id,course_id,order_type,metadata,amount_original,currency,status,provider_receipt,provider,provider_checkout_id,created_at,paid_at,amount_kes,refunded_amount_kes")
-    .eq("payer_id",profile.id).order("created_at",{ascending:false});
+    .eq("payer_id",profile.id).gte("created_at","2026-12-08T20:32:00.70172Z").order("created_at",{ascending:false});
   const {data:paylinkClaims}=await db.from("xdigitex_paylink_claims")
     .select("payment_transaction_id,status").eq("payer_id",profile.id);
   const paylinkClaimMap=new Map((paylinkClaims??[]).map(claim=>[claim.payment_transaction_id,claim.status]));
