@@ -76,3 +76,15 @@ Keep the provider disabled for general checkout until the release gates are sati
 - Successful automated checks and a controlled low-value live payment with verified fulfilment.
 
 Never expose or print the API key. Do not change the existing M-Pesa Daraja configuration as part of XDigi activation.
+
+### Phase 4: manual refund policy and evidence controls
+
+- Automated XDigi refunds are **unavailable**. No refund endpoint is called or assumed.
+- A customer must submit a refund request with proof of the original payment (for example, a provider receipt or transaction confirmation). Proof must be stored as a private storage object; public proof URLs are not permitted.
+- Staff verify the original successful transaction, the payer, the amount received, the reason, and the evidence before approving any refund.
+- The gross amount requested, actual verified non-refundable transaction charge, and net amount approved for disbursement are recorded separately. The existing `amount_kes` field remains the net amount used by the refund ledger; `requested_amount_kes` records the gross request and `transaction_fee_deduction_kes` records the actual fee deduction.
+- The fee must come from the actual provider transaction/settlement record or another verifiable provider source. Do not estimate, invent, or apply a percentage that has not been confirmed. If the charge cannot be verified, leave the fee deduction at zero and send the request for manual review rather than withholding an assumed amount.
+- The customer must be shown the gross request, verified fee deduction, and net refund amount before approval. Staff record the fee source/explanation and reviewer identity.
+- After approval, staff execute the refund manually through the confirmed provider channel. Only after the transfer is verified may staff complete the existing audited refund workflow with the real provider refund reference. Never mark a refund paid based only on customer proof or an internal note.
+- The additive migration `20261208110000_manual_refund_evidence_and_fee_controls.sql` adds proof metadata and explicit fee accounting fields. It does not create a public upload endpoint, expose proof files, or enable automated refunds. The secure upload/review UI and server-side fee-setting workflow remain part of the remaining Phase 4 implementation and must be tested before release.
+- Reversals and chargebacks remain a separate reviewed process; they are not automatically converted into customer refunds.
