@@ -182,7 +182,7 @@ export async function POST(request: Request) {
     if (!amount) return NextResponse.json({ error: "This order does not have a valid whole-number KSh price." }, { status: 409 });
     if (orderType === "subscription" && Math.round(amountKes * 100) !== amountKes * 100) return NextResponse.json({ error: "Institution invoice balance must be settled in whole KSh amounts." }, { status: 409 });
 
-    let openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id")
+    const openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id")
       .eq("payer_id", profile.id).eq("order_type", orderType)
       .in("status", ["initiated", "pending"]).contains("metadata", openFilter);
     const { data: openAttempts, error: openError } = await openQuery.order("created_at", { ascending: false }).limit(2);
