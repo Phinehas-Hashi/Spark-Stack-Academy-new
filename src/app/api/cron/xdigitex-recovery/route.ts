@@ -12,14 +12,16 @@ type InboxEvent = {
   provider_reference: string;
   event_type: "payment.completed" | "payment.failed";
   attempts: number;
+  claim_token: string;
 };
+
+const MAX_ATTEMPTS = 8;
 
 function authorized(request: Request) {
   const secret = process.env.CRON_SECRET;
   const supplied = request.headers.get("authorization") || "";
   if (!secret || !supplied.startsWith("Bearer ")) return false;
-  const token = supplied.slice(7);
-  const left = Buffer.from(token);
+  const left = Buffer.from(supplied.slice(7));
   const right = Buffer.from(secret);
   return left.length === right.length && timingSafeEqual(left, right);
 }
@@ -30,11 +32,12 @@ function amount(value: unknown): number | null {
   return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
 }
 
-/**
- * Recovers durable webhook deliveries which were waiting for the local checkout
- * reference, failed during provider verification, or failed during settlement.
- * The webhook payload is never used as proof of payment; authenticated status is.
- */
+function retryAt(attempts: number) {
+  // Exponential retry: 1, 2, 4, 8... minutes, capped at six hours.
+  const minutes = Math.min(360, 2 ** Math.max(0, attempts - 1));
+  return new Date(Date.now() + minutes * 60_000).toISOString();
+}
+
 export async function POST(request: Request) {
   if (!authorized(request)) return NextResponse.json({ error: "Unauthorized." }, { status: 401 });
   if (process.env.VERCEL_ENV === "preview") {
@@ -42,15 +45,24 @@ export async function POST(request: Request) {
   }
 
   const db = createSupabaseAdminClient();
-  const { data: events, error } = await db.from("xdigitex_webhook_inbox")
-    .select("id,event_key,provider_reference,event_type,attempts")
-    .in("processing_status", ["waiting_for_payment", "pending_verification", "verified", "failed"])
-    .order("received_at", { ascending: true })
-    .limit(40);
-  if (error) return NextResponse.json({ error: "Recovery queue could not be loaded." }, { status: 503 });
+  const { data: events, error } = await db.rpc("claim_xdigitex_recovery_events", { p_batch_size: 40 });
+  if (error) {
+    console.error("XDigi recovery claim failed", { code: error.code ?? null });
+    return NextResponse.json({ error: "Recovery queue could not be claimed." }, { status: 503 });
+  }
 
   const results: Array<{ eventKey: string; status: string }> = [];
   for (const event of (events || []) as InboxEvent[]) {
+    const owned = () => db.from("xdigitex_webhook_inbox")
+      .update
+      .bind(db.from("xdigitex_webhook_inbox"));
+    const save = async (values: Record<string, unknown>) => {
+      const { error: updateError } = await db.from("xdigitex_webhook_inbox")
+        .update(values)
+        .eq("id", event.id)
+        .eq("claim_token", event.claim_token);
+      if (updateError) throw new Error("inbox_state_update_failed");
+    };
     try {
       const { data: payment, error: paymentError } = await db.from("payment_transactions")
         .select("id,status,amount_kes,currency,order_type")
@@ -58,24 +70,33 @@ export async function POST(request: Request) {
         .eq("provider_checkout_id", event.provider_reference)
         .maybeSingle();
       if (paymentError) throw new Error("payment_lookup_failed");
+
       if (!payment) {
-        await db.from("xdigitex_webhook_inbox").update({
-          processing_status: "waiting_for_payment",
-          attempts: event.attempts + 1,
-          last_error: "Local payment reference is not available yet.",
-        }).eq("id", event.id);
-        results.push({ eventKey: event.event_key, status: "waiting_for_payment" });
+        if (event.attempts >= MAX_ATTEMPTS) {
+          await save({ processing_status: "dead_lettered", dead_lettered_at: new Date().toISOString(),
+            last_error: "Local payment reference remained unavailable after maximum retries.",
+            claim_token: null, claimed_at: null });
+          results.push({ eventKey: event.event_key, status: "dead_lettered" });
+        } else {
+          await save({ processing_status: "waiting_for_payment", next_retry_at: retryAt(event.attempts),
+            last_error: "Local payment reference is not available yet.", claim_token: null, claimed_at: null });
+          results.push({ eventKey: event.event_key, status: "waiting_for_payment" });
+        }
         continue;
       }
 
       const verified = await getXdigitexPaymentStatus(event.provider_reference);
       if (verified.status === "pending" || verified.status === "processing") {
-        await db.from("xdigitex_webhook_inbox").update({
-          processing_status: "pending_verification",
-          attempts: event.attempts + 1,
-          last_error: "Provider still reports payment as pending.",
-        }).eq("id", event.id);
-        results.push({ eventKey: event.event_key, status: "pending" });
+        if (event.attempts >= MAX_ATTEMPTS) {
+          await save({ processing_status: "dead_lettered", dead_lettered_at: new Date().toISOString(),
+            last_error: "Provider payment remained pending after maximum retries.",
+            claim_token: null, claimed_at: null });
+          results.push({ eventKey: event.event_key, status: "dead_lettered" });
+        } else {
+          await save({ processing_status: "pending_verification", next_retry_at: retryAt(event.attempts),
+            last_error: "Provider still reports payment as pending.", claim_token: null, claimed_at: null });
+          results.push({ eventKey: event.event_key, status: "pending" });
+        }
         continue;
       }
 
@@ -90,21 +111,14 @@ export async function POST(request: Request) {
         providerAmount !== null &&
         Math.round(providerAmount * 100) === Math.round(Number(payment.amount_kes) * 100);
       if (!matches) {
-        await db.from("xdigitex_webhook_inbox").update({
-          processing_status: "rejected",
-          attempts: event.attempts + 1,
+        await save({ processing_status: "rejected",
           last_error: "Authenticated provider event, reference, amount, or currency mismatch.",
-        }).eq("id", event.id);
+          claim_token: null, claimed_at: null });
         results.push({ eventKey: event.event_key, status: "rejected" });
         continue;
       }
 
-      await db.from("xdigitex_webhook_inbox").update({
-        processing_status: "verified",
-        attempts: event.attempts + 1,
-        verified_at: new Date().toISOString(),
-        last_error: null,
-      }).eq("id", event.id);
+      await save({ processing_status: "verified", verified_at: new Date().toISOString(), last_error: null });
 
       const args = {
         p_checkout_request_id: event.provider_reference,
@@ -129,28 +143,45 @@ export async function POST(request: Request) {
       if (settlementError) throw new Error("atomic_settlement_failed");
 
       const status = typeof settlement?.status === "string" ? settlement.status : "unknown";
-      const terminal = ["succeeded", "duplicate", "failed", "cancelled", "ignored"].includes(status);
-      await db.from("xdigitex_webhook_inbox").update({
-        processing_status: terminal ? "processed" : "failed",
-        attempts: event.attempts + 2,
-        last_error: terminal ? null : String(settlement?.reason || status).slice(0, 240),
-        processed_at: terminal ? new Date().toISOString() : null,
-      }).eq("id", event.id);
-      results.push({ eventKey: event.event_key, status: terminal ? status : "reconciliation_required" });
+      const successfulTerminal = ["succeeded", "duplicate", "failed", "cancelled", "ignored"].includes(status);
+      if (successfulTerminal) {
+        await save({ processing_status: "processed", processed_at: new Date().toISOString(),
+          last_error: null, claim_token: null, claimed_at: null });
+        results.push({ eventKey: event.event_key, status });
+      } else if (status === "rejected") {
+        await save({ processing_status: "rejected",
+          last_error: String(settlement?.reason || "Settlement rejected.").slice(0, 240),
+          claim_token: null, claimed_at: null });
+        results.push({ eventKey: event.event_key, status: "rejected" });
+      } else {
+        throw new Error("settlement_requires_reconciliation");
+      }
     } catch (cause) {
       const reason = cause instanceof Error ? cause.message : "recovery_failed";
-      await db.from("xdigitex_webhook_inbox").update({
-        processing_status: "failed",
-        attempts: event.attempts + 1,
-        last_error: reason.slice(0, 240),
-      }).eq("id", event.id);
-      results.push({ eventKey: event.event_key, status: "retryable_failure" });
+      const exhausted = event.attempts >= MAX_ATTEMPTS;
+      try {
+        await save({
+          processing_status: exhausted ? "dead_lettered" : "failed",
+          next_retry_at: exhausted ? new Date().toISOString() : retryAt(event.attempts),
+          dead_lettered_at: exhausted ? new Date().toISOString() : null,
+          last_error: reason.slice(0, 240),
+          claim_token: null,
+          claimed_at: null,
+        });
+      } catch (persistError) {
+        console.error("XDigi recovery state persistence failed", {
+          eventKey: event.event_key,
+          reason: persistError instanceof Error ? persistError.message : "unknown",
+        });
+      }
+      results.push({ eventKey: event.event_key, status: exhausted ? "dead_lettered" : "retryable_failure" });
     }
   }
 
   return NextResponse.json({
     scanned: events?.length || 0,
-    recovered: results.filter(x => ["succeeded", "duplicate", "failed", "cancelled", "ignored"].includes(x.status)).length,
+    processed: results.filter(x => ["succeeded", "duplicate", "failed", "cancelled", "ignored"].includes(x.status)).length,
+    deadLettered: results.filter(x => x.status === "dead_lettered").length,
     results,
   });
 }
