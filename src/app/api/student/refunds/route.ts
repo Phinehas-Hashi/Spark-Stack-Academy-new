@@ -24,6 +24,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Upload payment proof as JPG, PNG or PDF (maximum 5 MB)." }, { status: 400 });
     }
     const bytes = Buffer.from(await proof.arrayBuffer());
+    const isJpeg = proof.type === "image/jpeg" && bytes.length >= 3
+      && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    const isPng = proof.type === "image/png" && bytes.length >= 8
+      && bytes.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]));
+    const isPdf = proof.type === "application/pdf"
+      && bytes.subarray(0, 5).toString("ascii") === "%PDF-";
+    if (!isJpeg && !isPng && !isPdf) {
+      return NextResponse.json({ error: "The uploaded file contents do not match a supported JPG, PNG or PDF proof file." }, { status: 400 });
+    }
     const path = `${profile.id}/${randomUUID()}-${proof.name.replace(/[^a-zA-Z0-9._-]/g, "_").slice(-100)}`;
     const { error: uploadError } = await db.storage.from("payment-refund-evidence").upload(path, bytes, {
       contentType: proof.type, upsert: false,
