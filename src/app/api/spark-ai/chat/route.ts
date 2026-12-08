@@ -22,6 +22,10 @@ export async function POST(request: Request) {
     const { profile } = await requireAcademyUser();
     const portal = getSparkAIPortal(profile.role);
     if (!portal) return NextResponse.json({ error: "Your account cannot access Spark AI." }, { status: 403 });
+    // Temporary production rollout gate: allow the Founder to verify live AI before opening other portals.
+    if (process.env.SPARK_AI_FOUNDER_ONLY === "true" && portal !== "founder") {
+      return NextResponse.json({ error: "Spark AI is currently in Founder testing." }, { status: 403 });
+    }
     const maintenance = await getMaintenanceBlock(profile, "spark_ai", "critical_write");
     if (maintenance) return NextResponse.json({ error: maintenance.message }, { status: 503 });
     if (process.env.SPARK_AI_ENABLED !== "true") {
