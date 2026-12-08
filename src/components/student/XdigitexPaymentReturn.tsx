@@ -7,6 +7,7 @@ type Status = "loading" | "pending" | "succeeded" | "failed" | "cancelled" | "re
 
 export function XdigitexPaymentReturn() {
   const [reference, setReference] = useState("");
+  const [returnHref, setReturnHref] = useState("/student");
   const [status, setStatus] = useState<Status>("loading");
   const [message, setMessage] = useState("Checking the provider's payment confirmation.");
 
@@ -36,6 +37,8 @@ export function XdigitexPaymentReturn() {
 
   useEffect(() => {
     const stored = sessionStorage.getItem("xdigitex:last-reference") || "";
+    const savedHref = sessionStorage.getItem("xdigitex:last-return-href") || "";
+    if (savedHref.startsWith("/") && !savedHref.startsWith("//")) setReturnHref(savedHref);
     if (!stored) {
       setStatus("missing");
       setMessage("No recent Xdigitex payment reference was found in this browser session.");
@@ -55,7 +58,7 @@ export function XdigitexPaymentReturn() {
     {status === "succeeded" && <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-xs font-semibold text-emerald-900">Confirmed</p>}
     {status === "reconciliation_required" && <p className="mt-4 rounded-lg bg-amber-50 p-3 text-xs font-semibold text-amber-900">Reconciliation required</p>}
     <div className="mt-5 flex flex-wrap gap-3 text-xs font-semibold">
-      <Link href="/student/courses" className="text-[#8b6d38] underline">My courses</Link>
+      <Link href={returnHref} className="text-[#8b6d38] underline">Continue to Academy</Link>
       <Link href="/student" className="text-[#8b6d38] underline">Student dashboard</Link>
     </div>
   </section>;

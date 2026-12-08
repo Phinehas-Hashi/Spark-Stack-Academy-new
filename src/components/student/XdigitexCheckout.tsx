@@ -48,6 +48,7 @@ export function XdigitexCheckout({
       setReference(result.reference);
       sessionStorage.setItem("xdigitex:last-reference", result.reference);
       sessionStorage.setItem("xdigitex:last-order-type", orderType);
+      sessionStorage.setItem("xdigitex:last-return-href", orderType === "course" && courseId ? "/student/course-player?courseId=" + courseId : "/student");
       if (gateway === "card") {
         if (typeof result.redirectUrl !== "string" || !result.redirectUrl.startsWith("https://")) {
           throw new Error("The secure card checkout URL is invalid.");
@@ -106,7 +107,7 @@ export function XdigitexCheckout({
       <button type="button" onClick={() => setGateway("mobile")} aria-pressed={gateway === "mobile"} className={gateway === "mobile" ? "rounded-lg border border-[#b99a5d] bg-[#f8f3e8] p-3 text-left text-xs font-bold text-[#5d4722]" : "rounded-lg border border-[#e4dfd4] bg-white p-3 text-left text-xs font-semibold text-[#69645a]"}>Mobile money</button>
     </div>
     {gateway === "mobile" && <label className="block text-xs font-semibold text-[#4c4941]">Mobile money phone number
-      <input value={phone} onChange={event => setPhone(event.target.value)} required inputMode="tel" autoComplete="tel" placeholder="+254712345678" pattern="\\+[1-9][0-9]{7,14}" className="mt-2 h-11 w-full rounded-lg border border-[#e4dfd4] bg-white px-3 text-sm outline-none focus:border-[#b99a5d]" />
+      <input value={phone} onChange={event => setPhone(event.target.value)} required inputMode="tel" autoComplete="tel" placeholder="+254712345678" pattern="\+[1-9][0-9]{7,14}" className="mt-2 h-11 w-full rounded-lg border border-[#e4dfd4] bg-white px-3 text-sm outline-none focus:border-[#b99a5d]" />
       <span className="mt-1 block text-[10px] font-normal text-[#969086]">Include the country code in international format.</span>
     </label>}
     {message && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">{message}</p>}

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { ArrowLeft, CheckCircle2, Download, LockKeyhole } from "lucide-react";
+import { XdigitexServiceCheckout } from "@/components/student/XdigitexServiceCheckout";
 
 type Product = {
   id:string; title:string; slug:string; description:string; category:string;
@@ -91,6 +92,7 @@ export function DigitalProductDetail({slug}:{slug:string}) {
         : isFree ? <button type="button" disabled={working} onClick={()=>void claimFree()} className="mt-5 min-h-11 w-full rounded-xl bg-[#292a24] px-4 py-3 text-xs font-bold text-white hover:bg-[#45463d] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b18d4c] disabled:cursor-not-allowed disabled:opacity-60">{working?"Adding resource…":"Add free resource to library"}</button>
         : state==="pending" ? <div className="mt-5 space-y-3 rounded-xl border border-[#e8e3d9] bg-[#faf8f3] p-4"><p className="text-xs font-bold text-[#302f29]">Waiting for M-Pesa confirmation</p><p className="text-[11px] leading-5 text-[#77736b]">{message}</p><button type="button" disabled={working} onClick={()=>void checkPayment()} className="min-h-11 w-full rounded-lg bg-[#292a24] px-4 py-3 text-xs font-bold text-white hover:bg-[#45463d] disabled:opacity-60">{working?"Checking…":"Check payment status"}</button></div>
         : <form onSubmit={startCheckout} className="mt-5 space-y-3"><label className="block text-[10px] font-bold text-[#555148]">M-Pesa phone number<input required inputMode="tel" value={phone} onChange={event=>setPhone(event.target.value)} placeholder="0712 345 678" className="mt-2 min-h-11 w-full rounded-lg border border-[#ded8cc] bg-white px-3 text-sm text-[#292820] outline-none focus:border-[#a9874b]"/></label><button type="submit" disabled={working} className="min-h-11 w-full rounded-xl bg-[#d7b66f] px-4 py-3 text-xs font-extrabold text-[#211b10] hover:bg-[#e4c985] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8a6b35] disabled:cursor-not-allowed disabled:opacity-60">{working?"Starting checkout…":"Pay with M-Pesa · "+price}</button><p className="text-[10px] leading-5 text-[#8b857a]">A payment prompt will be sent to your phone. Do not close this page until you check the payment status.</p></form>}
+        {!isFree && state === "idle" && <div className="mt-4 border-t border-[#eeeae2] pt-3"><p className="text-[10px] font-bold uppercase tracking-wide text-[#8b857a]">Card or mobile money · Xdigitex</p><XdigitexServiceCheckout orderType="digital_product" itemId={product.id} amountKes={Number(product.price_kes)} label="digital resource" successHref="/student/digital-library"/></div>}
         {error&&<p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-[11px] leading-5 text-red-800">{error}</p>}
       </aside>
     </section>

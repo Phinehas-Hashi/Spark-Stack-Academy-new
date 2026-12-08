@@ -3,6 +3,7 @@ import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { initiateXdigitexPayment, type XdigitexGateway } from "@/lib/payments/xdigitex";
+import { replayWaitingXdigitexWebhooks } from "@/lib/payments/xdigitex-webhook-replay";
 
 export const runtime = "nodejs";
 
@@ -122,7 +123,7 @@ export async function POST(request: Request) {
     }
 
     let openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id")
-      .eq("payer_id", profile.id).eq("provider", "xdigitex").eq("order_type", orderType)
+      .eq("payer_id", profile.id).eq("order_type", orderType)
       .in("status", ["initiated", "pending"]);
     if (course) openQuery = openQuery.eq("course_id", course.id);
     const { data: openAttempts, error: openError } = await openQuery.order("created_at", { ascending: false }).limit(2);
@@ -187,7 +188,7 @@ export async function POST(request: Request) {
         firstName,
         lastName,
         description: course ? `Spark Stack Academy: ${course.title}` : `Spark Stack Academy: ${planKey}`,
-        callbackUrl: `${baseUrl}/student/payment-return`,
+        callbackUrl: `${baseUrl}/payment-return`,
         webhookUrl: `${baseUrl}/api/payments/xdigitex/webhook`,
       });
       const { error: persistError } = await db.from("payment_transactions").update({
@@ -204,6 +205,7 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "The provider accepted the payment request but its reference could not be saved. This attempt is held for reconciliation; do not retry." }, { status: 503 });
       }
 
+      await replayWaitingXdigitexWebhooks(db, providerResponse.reference);
       return NextResponse.json({
         status: "pending",
         reference: providerResponse.reference,

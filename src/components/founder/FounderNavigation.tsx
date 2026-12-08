@@ -51,6 +51,7 @@ const groups: NavigationGroup[] = [
     label: "Finance & Commerce",
     items: [
       ["/founder/payments", "Payments & Reconciliation"],
+      ["/founder/xdigitex-recovery", "XDigi Recovery Exceptions"],
       ["/founder/wallets/wallets", "Wallets & Payouts"],
       ["/founder/refunds", "Refund Management"],
       ["/founder/monetization", "Monetization"],

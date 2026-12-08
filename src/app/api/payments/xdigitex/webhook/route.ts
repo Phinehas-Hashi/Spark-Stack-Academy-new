@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   }
 
   const { data: payment, error: paymentError } = await db.from("payment_transactions")
-    .select("id,status,amount_kes,currency,provider_checkout_id")
+    .select("id,status,amount_kes,currency,provider_checkout_id,order_type")
     .eq("provider", "xdigitex")
     .eq("provider_checkout_id", reference)
     .maybeSingle();
@@ -134,7 +134,7 @@ export async function POST(request: Request) {
   // The authenticated status response, not the webhook payload, is passed to
   // the atomic provider-specific settlement function. Xdigitex references are
   // retained as provider references; no M-Pesa receipt or phone is supplied.
-  const { data: settlement, error: settlementError } = await db.rpc("process_xdigitex_payment", {
+  const settlementArgs = {
     p_checkout_request_id: reference,
     p_result_code: event === "payment.completed" ? 0 : 1,
     p_result_desc: `Authenticated Xdigitex status: ${verified.status}`,
@@ -142,7 +142,18 @@ export async function POST(request: Request) {
     p_receipt: reference,
     p_phone: null,
     p_payload: verified,
-  });
+  };
+  const { data: settlement, error: settlementError } =
+    payment.order_type === "digital_product" || payment.order_type === "verification_plus"
+      ? await db.rpc("process_xdigitex_extended_payment", {
+          p_checkout_request_id: reference,
+          p_result_code: settlementArgs.p_result_code,
+          p_result_desc: settlementArgs.p_result_desc,
+          p_amount: providerAmount,
+          p_receipt: reference,
+          p_payload: verified,
+        })
+      : await db.rpc("process_xdigitex_payment", settlementArgs);
 
   if (settlementError) {
     console.error("Xdigitex atomic settlement failed", {
