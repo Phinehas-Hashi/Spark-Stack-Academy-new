@@ -6,7 +6,7 @@ language plpgsql
 set search_path = pg_catalog, public, private
 as $$
 begin
-  if new.status = 'approved' and old.status = 'requested' then
+  if new.status = 'approved' and old.status <> 'approved' then
     if new.proof_storage_path is null
        or new.proof_uploaded_at is null
        or new.requested_amount_kes is null
