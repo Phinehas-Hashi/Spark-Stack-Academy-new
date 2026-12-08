@@ -111,3 +111,14 @@ Never expose or print the API key. Do not change the existing M-Pesa Daraja conf
 - Added `20261208123000_xdigitex_recovery_queue_index.sql` and `20261208124000_xdigitex_recovery_claims_and_backoff.sql` for due-event indexing, exclusive claims, retry scheduling, stale-claim recovery, and dead-letter handling. Both migrations are branch-only and not applied.
 - Added the Founder-only `/founder/xdigitex-recovery` exception desk. Founders can inspect rejected/dead-lettered events without exposing raw webhook payloads, and may requeue only dead-lettered events after entering a review note. Provider mismatches remain read-only and cannot be blindly retried.
 - Recovery has not been run against live transactions. Workflow tests and scheduler activation remain deferred until the agreed final test/release stage.
+
+
+### No-Return, Limited-Refund Policy (launch rule)
+
+- Purchases are final and non-returnable once successfully completed and correctly delivered. Change of mind, non-use, dissatisfaction with correctly delivered content, incomplete courses, unused membership time, and failure to use an active benefit are not refund grounds.
+- Exceptional review is limited to verified duplicate payments, Academy-side non-delivery, verified Academy billing/technical errors, Academy cancellation without a suitable alternative, or circumstances where applicable law requires a remedy.
+- The student request flow requires the customer to select an exception category, explain the facts, upload original payment proof, and acknowledge policy version `2026-12-08-v1`. The server validates the category and the database records the policy version and acknowledgement timestamp.
+- The exception category is a customer claim, not an automatic eligibility decision. The Founder must verify the facts, delivery/access records and payment evidence before approval.
+- Refund approval authority is Founder-only at launch. The Founder API already enforces the founder role; the finance desk is the only interface for fee verification, approval and recording manual provider transfers. Delegation is not enabled.
+- The migration `20261208130000_no_return_limited_refund_policy.sql` adds exception/policy acknowledgement fields and replaces the earlier request RPC so a request cannot be created without an allowed exception category and current policy version.
+- The public policy is available at `/refund-policy` and referenced from Terms and Conditions. This policy remains subject to mandatory consumer rights and should receive Kenyan legal review before public launch.
