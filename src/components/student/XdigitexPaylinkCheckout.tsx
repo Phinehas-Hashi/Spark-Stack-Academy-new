@@ -24,8 +24,23 @@ export function XdigitexPaylinkCheckout({
 
   useEffect(()=>{
     const saved=window.sessionStorage.getItem("xdigitex-paylink-payment-id");
-    if(saved){setPaymentId(saved);setState("awaiting_payment");}
-  },[]);
+    if(!saved)return;
+    setPaymentId(saved);
+    setPaymentUrl("https://pay.xdigitex.space/pay/QFYr3S8sbV");
+    void (async()=>{
+      try{
+        const response=await fetch("/api/payments/xdigitex/claim?paymentId="+encodeURIComponent(saved),{cache:"no-store"});
+        const result=await response.json();
+        if(!response.ok)return;
+        setAmount(Number(result.payment?.amountKes)||amountKes);
+        if(result.payment?.status==="succeeded"||result.claim?.status==="approved")setState("approved");
+        else if(result.claim?.status==="submitted")setState("submitted");
+        else if(result.claim?.status==="needs_information")setState("needs_information");
+        else if(result.claim?.status==="rejected")setState("rejected");
+        else setState("awaiting_payment");
+      }catch{setState("awaiting_payment");}
+    })();
+  },[amountKes]);
 
   async function start(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setState("creating");setMessage("");
@@ -96,7 +111,7 @@ export function XdigitexPaylinkCheckout({
       <p className="mt-1 text-xs leading-5 text-[#77736b]">Enter this exact amount on XDigi checkout. Choose your preferred payment method there. After paying, return to this page and submit the transaction ID and emailed receipt.</p></div>
     {paymentUrl&&<a href={paymentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex rounded-lg bg-[#1b1b18] px-4 py-3 text-xs font-bold text-white">Open secure XDigi checkout</a>}
     <p className="break-all text-[10px] text-[#898377]">Academy order: {paymentId}</p>
-    {(state==="awaiting_payment"||state==="needs_information"||state==="rejected")&&<form onSubmit={submitProof} className="space-y-3 border-t border-[#e5dfd3] pt-3">
+    {(state==="awaiting_payment"||state==="needs_information")&&<form onSubmit={submitProof} className="space-y-3 border-t border-[#e5dfd3] pt-3">
       <label className="block text-xs font-semibold text-[#4c4941]">XDigi transaction ID
         <input value={transactionId} onChange={e=>setTransactionId(e.target.value)} required minLength={4} maxLength={100} pattern="[A-Za-z0-9_-]{4,100}" className="mt-1.5 h-11 w-full rounded-lg border border-[#e4dfd4] bg-white px-3 text-sm" placeholder="Enter transaction ID from XDigi receipt"/>
       </label>
