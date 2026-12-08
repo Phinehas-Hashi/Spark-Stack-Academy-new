@@ -7,6 +7,7 @@ declare
   v_request_def text;
   v_fee_constraint text;
   v_recovery_constraint text;
+  v_approval_def text;
 begin
   if to_regprocedure('private.request_payment_refund(uuid,uuid,numeric,text)') is null
      or to_regprocedure('public.request_payment_refund(uuid,uuid,numeric,text)') is null
@@ -44,6 +45,13 @@ begin
       and not tgisinternal
   ) then
     raise exception 'Database approval guard for manual refunds is missing';
+  end if;
+
+  v_approval_def := pg_get_functiondef('private.enforce_refund_evidence_before_approval()'::regprocedure);
+  if position('old.status <> ''approved''' in v_approval_def)=0
+     or position('fee_verified_by' in v_approval_def)=0
+     or position('proof_storage_path' in v_approval_def)=0 then
+    raise exception 'Refund approval guard does not protect every transition into approved';
   end if;
 
   if not exists (
