@@ -51,7 +51,7 @@ The four original XDigi migrations are already recorded in the connected product
 3. `20261207120000_xdigitex_atomic_settlement.sql`
 4. `20261207130000_xdigitex_checkout_guards.sql`
 
-The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfillment.sql`, Phase 3 migration `20261208100000_xdigitex_financial_reconciliation.sql`, Phase 4 migrations `20261208110000_manual_refund_evidence_and_fee_controls.sql`, `20261208120000_private_refund_evidence_storage.sql`, and `20261208121000_enforce_refund_evidence_and_fee_approval.sql`, `20261208122000_reserve_gross_refund_amounts.sql`, and `20261208123000_xdigitex_recovery_queue_index.sql` are committed only on the feature branch. None has been applied to production. They must be reviewed and applied in the agreed release sequence after all phases and GitHub workflow checks are complete.
+The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfillment.sql`, Phase 3 migration `20261208100000_xdigitex_financial_reconciliation.sql`, Phase 4 migrations `20261208110000_manual_refund_evidence_and_fee_controls.sql`, `20261208120000_private_refund_evidence_storage.sql`, and `20261208121000_enforce_refund_evidence_and_fee_approval.sql`, `20261208122000_reserve_gross_refund_amounts.sql`, `20261208123000_xdigitex_recovery_queue_index.sql`, and `20261208124000_xdigitex_recovery_claims_and_backoff.sql` are committed only on the feature branch. None has been applied to production. They must be reviewed and applied in the agreed release sequence after all phases and GitHub workflow checks are complete.
 
 ## Deliberate exclusions and remaining work
 
@@ -62,7 +62,7 @@ The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfi
 - The service-role-only `record_xdigitex_statement_line` RPC records an actual statement line (gross, fee, net, statement reference) and marks it matched or variance. It rejects arithmetic inconsistency where gross minus fee does not equal net. Statement ingestion remains manual until XDigi provides a documented statement API/export format.
 - The provider's fee schedule and settlement timing must be confirmed from the merchant dashboard/statements before fee accounting is finalized.
 - The webhook provider documentation supplied to the project does not document a signature. The server therefore re-queries the authenticated status endpoint and validates the reference, amount, currency, and terminal status.
-- Automated workflow, integration, and live-payment tests are intentionally deferred until all implementation phases are complete. Phase 4 adds the non-executed SQL contract scaffold `supabase/tests/xdigitex_refund_reconciliation_contract.sql` for the refund proof/fee guards, private bucket, gross refund reservation, RPC permissions, recovery queue index, and statement reconciliation functions.
+- Automated workflow, integration, and live-payment tests are intentionally deferred until all implementation phases are complete. Phase 4 adds the non-executed SQL contract scaffold `supabase/tests/xdigitex_refund_reconciliation_contract.sql` for the refund proof/fee guards, private bucket, gross refund reservation, RPC permissions, recovery indexes and claim RPC, recovery state columns, and statement reconciliation functions.
 - The KSh 1 live test must use a controlled server-priced test transaction; it must not alter normal course, membership, or product prices.
 
 ## Merchant readiness and activation
@@ -104,9 +104,9 @@ Never expose or print the API key. Do not change the existing M-Pesa Daraja conf
 ### Phase 4: webhook and settlement recovery
 
 - Added `POST /api/cron/xdigitex-recovery`, protected by the `CRON_SECRET` bearer token and disabled on Preview deployments.
-- The worker scans a bounded batch of durable inbox records in `waiting_for_payment`, `pending_verification`, `verified`, or `failed` states. It retries local payment lookup, authenticated provider status verification, amount/currency/reference checks, and the existing atomic settlement RPC.
+- The worker obtains a bounded batch through a service-role-only database claim RPC. Claims use row locks with `SKIP LOCKED` and unique claim tokens, preventing overlapping workers from settling the same event concurrently. It retries local payment lookup, authenticated provider status verification, amount/currency/reference checks, and the existing atomic settlement RPC.
 - Provider webhook JSON is never treated as payment proof. The worker queries the authenticated XDigi status endpoint before settlement.
-- Repeated settlement calls remain safe through the existing provider-specific atomic/idempotent settlement functions. Unmatched events are marked for reconciliation; transient failures remain retryable.
+- Repeated settlement calls remain safe through the existing provider-specific atomic/idempotent settlement functions. Transient failures use exponential backoff (starting at one minute and capped at six hours), with a maximum of eight claims. Stale claims can be reclaimed after ten minutes if a worker exits unexpectedly. Exhausted events enter `dead_lettered` for manual reconciliation; mismatched provider data is permanently rejected.
 - Add `CRON_SECRET` to the Production environment before enabling a scheduler. Configure a scheduler to POST to `/api/cron/xdigitex-recovery` with `Authorization: Bearer <CRON_SECRET>`. Start with a conservative interval (for example every 5 minutes) and monitor response summaries and server logs. Do not invoke this endpoint from a browser.
-- Added `20261208123000_xdigitex_recovery_queue_index.sql` to support the bounded retry scan. The migration is branch-only and not applied.
+- Added `20261208123000_xdigitex_recovery_queue_index.sql` and `20261208124000_xdigitex_recovery_claims_and_backoff.sql` for due-event indexing, exclusive claims, retry scheduling, stale-claim recovery, and dead-letter handling. Both migrations are branch-only and not applied.
 - Recovery has not been run against live transactions. Workflow tests and scheduler activation remain deferred until the agreed final test/release stage.
