@@ -20,7 +20,7 @@ const MAX_ATTEMPTS = 8;
 function authorized(request: Request) {
   const secret = process.env.CRON_SECRET;
   const supplied = request.headers.get("authorization") || "";
-  if (!secret || !supplied.startsWith("Bearer ")) return false;
+  if (!secret || secret.length < 32 || !supplied.startsWith("Bearer ")) return false;
   const left = Buffer.from(supplied.slice(7));
   const right = Buffer.from(secret);
   return left.length === right.length && timingSafeEqual(left, right);
