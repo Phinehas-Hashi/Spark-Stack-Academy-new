@@ -11,7 +11,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Payment status checks are disabled in Preview." }, { status: 403 });
   }
   try {
-    const { profile } = await requireAcademyUser(["student"]);
+    const { profile } = await requireAcademyUser(["student", "instructor", "institution_owner", "institution_staff"]);
     const reference = new URL(request.url).searchParams.get("reference")?.trim() || "";
     if (!/^[A-Za-z0-9_-]{4,100}$/.test(reference)) {
       return NextResponse.json({ error: "A valid payment reference is required." }, { status: 400 });
@@ -52,7 +52,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ status: providerStatus.status, reference });
     }
 
-    const { data: settlement, error: settlementError } = await db.rpc("process_xdigitex_payment", {
+    const settlementArgs = {
       p_checkout_request_id: reference,
       p_result_code: providerStatus.status === "completed" ? 0 : 1,
       p_result_desc: `Authenticated Xdigitex status: ${providerStatus.status}`,
@@ -60,7 +60,18 @@ export async function GET(request: Request) {
       p_receipt: reference,
       p_phone: null,
       p_payload: providerStatus,
-    });
+    };
+    const { data: settlement, error: settlementError } =
+      payment.order_type === "digital_product" || payment.order_type === "verification_plus"
+        ? await db.rpc("process_xdigitex_extended_payment", {
+            p_checkout_request_id: reference,
+            p_result_code: settlementArgs.p_result_code,
+            p_result_desc: settlementArgs.p_result_desc,
+            p_amount: providerAmount,
+            p_receipt: reference,
+            p_payload: providerStatus,
+          })
+        : await db.rpc("process_xdigitex_payment", settlementArgs);
     if (settlementError) {
       console.error("Xdigitex status-poll settlement failed", { reference, code: settlementError.code ?? null });
       return NextResponse.json({ error: "Payment is verified but fulfilment needs retry or reconciliation." }, { status: 503 });
