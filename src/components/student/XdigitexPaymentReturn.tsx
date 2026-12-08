@@ -36,12 +36,16 @@ export function XdigitexPaymentReturn() {
       setClaimStatus(result.claim?.status||"awaiting_payment");
       if(result.payment?.status==="succeeded"||result.claim?.status==="approved"){
         setStatus("succeeded");setMessage("Founder verification is complete. Your Academy order has been fulfilled.");
+        window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
+        window.sessionStorage.removeItem("xdigitex-paylink-return-href");
       }else if(result.claim?.status==="submitted"){
         setStatus("pending");setMessage("Your transaction ID and receipt are awaiting Founder verification against XDigi transaction history.");
       }else if(result.claim?.status==="needs_information"){
         setStatus("pending");setMessage(result.claim.review_note||"The Founder needs additional payment information.");
       }else if(result.claim?.status==="rejected"){
         setStatus("reconciliation_required");setMessage(result.claim.review_note||"The payment claim was rejected. Contact Academy support.");
+        window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
+        window.sessionStorage.removeItem("xdigitex-paylink-return-href");
       }else{
         setStatus("pending");setMessage("Submit your XDigi transaction ID and emailed receipt to request payment verification.");
       }
