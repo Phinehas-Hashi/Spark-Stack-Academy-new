@@ -51,7 +51,7 @@ The four original XDigi migrations are already recorded in the connected product
 3. `20261207120000_xdigitex_atomic_settlement.sql`
 4. `20261207130000_xdigitex_checkout_guards.sql`
 
-The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfillment.sql`, Phase 3 migration `20261208100000_xdigitex_financial_reconciliation.sql`, Phase 4 migrations `20261208110000_manual_refund_evidence_and_fee_controls.sql`, `20261208120000_private_refund_evidence_storage.sql`, and `20261208121000_enforce_refund_evidence_and_fee_approval.sql`, and `20261208122000_reserve_gross_refund_amounts.sql` are committed only on the feature branch. None has been applied to production. They must be reviewed and applied in the agreed release sequence after all phases and GitHub workflow checks are complete.
+The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfillment.sql`, Phase 3 migration `20261208100000_xdigitex_financial_reconciliation.sql`, Phase 4 migrations `20261208110000_manual_refund_evidence_and_fee_controls.sql`, `20261208120000_private_refund_evidence_storage.sql`, and `20261208121000_enforce_refund_evidence_and_fee_approval.sql`, and `20261208122000_reserve_gross_refund_amounts.sql`, and `20261208123000_xdigitex_recovery_queue_index.sql` are committed only on the feature branch. None has been applied to production. They must be reviewed and applied in the agreed release sequence after all phases and GitHub workflow checks are complete.
 
 ## Deliberate exclusions and remaining work
 
@@ -99,3 +99,14 @@ Never expose or print the API key. Do not change the existing M-Pesa Daraja conf
 - Approval is blocked in both the Founder API and a database trigger unless proof metadata and a verified fee decision exist and the net amount matches the calculation. The request function reserves the gross amount across pending and completed requests, preventing a customer from opening a second request to reclaim the retained provider fee.
 - The existing audited manual completion workflow continues to require the actual provider refund reference. Its refund transaction and ledger entries use the net amount paid to the customer, leaving the verified non-refundable charge unreversed.
 - Automated XDigi refund execution remains unavailable. No automated provider refund API is called.
+
+
+### Phase 4: webhook and settlement recovery
+
+- Added `POST /api/cron/xdigitex-recovery`, protected by the `CRON_SECRET` bearer token and disabled on Preview deployments.
+- The worker scans a bounded batch of durable inbox records in `waiting_for_payment`, `pending_verification`, `verified`, or `failed` states. It retries local payment lookup, authenticated provider status verification, amount/currency/reference checks, and the existing atomic settlement RPC.
+- Provider webhook JSON is never treated as payment proof. The worker queries the authenticated XDigi status endpoint before settlement.
+- Repeated settlement calls remain safe through the existing provider-specific atomic/idempotent settlement functions. Unmatched events are marked for reconciliation; transient failures remain retryable.
+- Add `CRON_SECRET` to the Production environment before enabling a scheduler. Configure a scheduler to POST to `/api/cron/xdigitex-recovery` with `Authorization: Bearer <CRON_SECRET>`. Start with a conservative interval (for example every 5 minutes) and monitor response summaries and server logs. Do not invoke this endpoint from a browser.
+- Added `20261208123000_xdigitex_recovery_queue_index.sql` to support the bounded retry scan. The migration is branch-only and not applied.
+- Recovery has not been run against live transactions. Workflow tests and scheduler activation remain deferred until the agreed final test/release stage.
