@@ -41,6 +41,7 @@ export function XdigitexServiceCheckout({
       setReference(result.reference);
       sessionStorage.setItem("xdigitex:last-reference", result.reference);
       sessionStorage.setItem("xdigitex:last-order-type", orderType);
+      sessionStorage.setItem("xdigitex:last-return-href", successHref);
       if (gateway === "card") {
         if (typeof result.redirectUrl !== "string" || !result.redirectUrl.startsWith("https://")) throw new Error("The secure card checkout URL is invalid.");
         window.location.assign(result.redirectUrl);
