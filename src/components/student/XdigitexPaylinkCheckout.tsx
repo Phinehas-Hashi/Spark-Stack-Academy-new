@@ -53,13 +53,24 @@ export function XdigitexPaylinkCheckout({
       const response=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({...payload,idempotencyKey:crypto.randomUUID()})});
       const result=await response.json();
       if(!response.ok)throw new Error(result.error||"Could not prepare the Academy payment.");
-      if(!result.paymentId||!result.paymentUrl)throw new Error("The central payment link was not returned.");
-      setPaymentId(result.paymentId);setPaymentUrl(result.paymentUrl);
+      if(!result.paymentId)throw new Error("The Academy payment order was not returned.");
+      setPaymentId(result.paymentId);setPaymentUrl(result.paymentUrl||"");
       setAmount(Number(result.amountKes)||amountKes);
       window.sessionStorage.setItem("xdigitex-paylink-payment-id",result.paymentId);
       window.sessionStorage.setItem("xdigitex-paylink-return-href",successHref);
+      if(!result.paymentUrl&&result.claimStatus){
+        const nextState:State=result.claimStatus==="submitted"?"submitted":result.claimStatus==="needs_information"?"needs_information":result.claimStatus==="approved"?"approved":result.claimStatus==="rejected"?"rejected":"awaiting_payment";
+        setState(nextState);
+        setMessage(result.message||"This Academy order already has a payment claim.");
+        if(nextState==="approved"||nextState==="rejected"){
+          window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
+          window.sessionStorage.removeItem("xdigitex-paylink-return-href");
+        }
+        return;
+      }
+      if(!result.paymentUrl)throw new Error("The central payment link was not returned.");
       setState("awaiting_payment");
-      setMessage(result.message||"Open XDigi checkout in a new tab, complete payment, then submit your transaction ID and receipt here.");
+      setMessage(result.message||"Open XDigi checkout, complete payment, then submit your transaction ID and receipt here.");
     }catch(error){setState("idle");setMessage(error instanceof Error?error.message:"Could not prepare checkout.");}
   }
 
