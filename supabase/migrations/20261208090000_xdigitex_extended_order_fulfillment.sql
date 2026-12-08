@@ -79,10 +79,9 @@ begin
     end;
 
     select * into v_product from public.digital_products
-    where id=v_product_id and status='published' for update;
+    where id=v_product_id for update;
     if not found
        or v_product.currency<>'KES'
-       or round(v_product.price_kes,2)<>round(v_payment.amount_kes,2)
        or round(coalesce(nullif(v_payment.metadata->>'digital_product_price_kes','')::numeric,-1),2)<>round(v_payment.amount_kes,2) then
       return jsonb_build_object('status','rejected','reason','digital_product_price_or_availability_mismatch');
     end if;
@@ -156,14 +155,13 @@ begin
   end if;
 
   select * into v_plan from public.verification_plus_plans
-  where plan_key=v_plan_key and enabled=true;
-  if not found or v_plan.currency<>'KES'
-     or round(v_plan.amount_kes,2)<>round(v_payment.amount_kes,2) then
+  where plan_key=v_plan_key;
+  if not found or v_plan.currency<>'KES' then
     return jsonb_build_object('status','rejected','reason','verified_plus_plan_unavailable_or_price_changed');
   end if;
 
-  if v_plan.billing_interval='month' then v_period:=interval '1 month';
-  elsif v_plan.billing_interval='year' then v_period:=interval '1 year';
+  if v_payment.metadata->>'billing_interval'='month' then v_period:=interval '1 month';
+  elsif v_payment.metadata->>'billing_interval'='year' then v_period:=interval '1 year';
   else return jsonb_build_object('status','rejected','reason','invalid_verified_plus_billing_interval');
   end if;
 
