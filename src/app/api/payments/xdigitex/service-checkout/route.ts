@@ -37,9 +37,6 @@ export async function POST(request: Request) {
     if (orderType !== "verification_plus" && !UUID.test(itemId)) {
       return NextResponse.json({ error: "A valid order reference is required." }, { status: 400 });
     }
-    if (gateway === "mobile" && !/^\+[1-9]\d{7,14}$/.test(String(body.phone || ""))) {
-      return NextResponse.json({ error: "Enter a valid international phone number in E.164 format, including the country code." }, { status: 400 });
-    }
 
     const db = createSupabaseAdminClient();
     const [{ data: settings, error: settingsError }, { data: prior, error: priorError }] = await Promise.all([
