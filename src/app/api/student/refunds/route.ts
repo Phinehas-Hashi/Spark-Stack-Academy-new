@@ -6,6 +6,14 @@ export const runtime = "nodejs";
 
 const MAX_PROOF_BYTES = 5 * 1024 * 1024;
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
+const REFUND_POLICY_VERSION = "2026-12-08-v1";
+const ALLOWED_EXCEPTIONS = new Set([
+  "duplicate_payment",
+  "non_delivery",
+  "academy_error",
+  "academy_cancellation",
+  "legal_requirement",
+]);
 
 export async function POST(request: Request) {
   let uploadedPath: string | null = null;
@@ -16,9 +24,17 @@ export async function POST(request: Request) {
     const paymentTransactionId = String(form.get("paymentTransactionId") || "");
     const amount = Number(form.get("amountKes"));
     const reason = String(form.get("reason") || "").trim();
+    const exceptionType = String(form.get("exceptionType") || "");
+    const policyAcknowledged = form.get("policyAcknowledged") === "true";
     const proof = form.get("proof");
     if (!/^[0-9a-f-]{36}$/i.test(paymentTransactionId) || !Number.isFinite(amount) || amount <= 0 || reason.length < 10 || reason.length > 1000) {
       return NextResponse.json({ error: "Provide a valid payment, refund amount and reason (at least 10 characters)." }, { status: 400 });
+    }
+    if (!ALLOWED_EXCEPTIONS.has(exceptionType)) {
+      return NextResponse.json({ error: "Refund requests are considered only for the listed exceptional circumstances." }, { status: 400 });
+    }
+    if (!policyAcknowledged) {
+      return NextResponse.json({ error: "Please acknowledge the No-Return, Limited-Refund Policy before continuing." }, { status: 400 });
     }
     if (!(proof instanceof File) || proof.size < 1 || proof.size > MAX_PROOF_BYTES || !ALLOWED_TYPES.has(proof.type)) {
       return NextResponse.json({ error: "Upload payment proof as JPG, PNG or PDF (maximum 5 MB)." }, { status: 400 });
@@ -45,6 +61,8 @@ export async function POST(request: Request) {
       p_payer_id: profile.id,
       p_amount_kes: amount,
       p_reason: reason,
+      p_exception_type: exceptionType,
+      p_policy_version: REFUND_POLICY_VERSION,
     });
     if (error) throw error;
     const refundId = data?.refund_request_id;
