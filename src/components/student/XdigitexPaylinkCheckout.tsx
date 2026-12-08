@@ -132,7 +132,7 @@ export function XdigitexPaylinkCheckout({
       <label className="block text-xs font-semibold text-[#4c4941]">Additional note (optional)
         <textarea value={note} onChange={e=>setNote(e.target.value)} maxLength={500} rows={2} className="mt-1.5 w-full rounded-lg border border-[#e4dfd4] bg-white p-3 text-xs" placeholder="Any detail that helps us locate the transaction"/>
       </label>
-      <button disabled={state==="submitting"} className="w-full rounded-lg bg-[#dfc27f] px-4 py-3 text-xs font-bold text-[#211b10] disabled:opacity-50">{state==="submitting"?"Submitting proof…":"Submit payment proof"}</button>
+      <button className="w-full rounded-lg bg-[#dfc27f] px-4 py-3 text-xs font-bold text-[#211b10]">Submit payment proof</button>
     </form>}
     {(state==="submitted"||state==="rejected")&&<p className="text-xs text-[#77736b]">{message}</p>}
     {state==="submitted"&&<p className="text-xs font-semibold text-[#725a30]">Awaiting Founder verification. Do not make another payment for this order.</p>}
