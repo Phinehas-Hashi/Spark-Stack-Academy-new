@@ -53,9 +53,6 @@ export async function POST(request: Request) {
 
   const results: Array<{ eventKey: string; status: string }> = [];
   for (const event of (events || []) as InboxEvent[]) {
-    const owned = () => db.from("xdigitex_webhook_inbox")
-      .update
-      .bind(db.from("xdigitex_webhook_inbox"));
     const save = async (values: Record<string, unknown>) => {
       const { error: updateError } = await db.from("xdigitex_webhook_inbox")
         .update(values)
