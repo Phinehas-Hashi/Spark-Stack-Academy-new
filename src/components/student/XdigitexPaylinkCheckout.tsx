@@ -52,6 +52,7 @@ export function XdigitexPaylinkCheckout({
       setPaymentId(result.paymentId);setPaymentUrl(result.paymentUrl);
       setAmount(Number(result.amountKes)||amountKes);
       window.sessionStorage.setItem("xdigitex-paylink-payment-id",result.paymentId);
+      window.sessionStorage.setItem("xdigitex-paylink-return-href",successHref);
       setState("awaiting_payment");
       setMessage(result.message||"Open XDigi checkout in a new tab, complete payment, then submit your transaction ID and receipt here.");
     }catch(error){setState("idle");setMessage(error instanceof Error?error.message:"Could not prepare checkout.");}
