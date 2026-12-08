@@ -94,6 +94,9 @@ export async function POST(request: Request) {
       if (updateError?.code === "23505") return NextResponse.json({ error: "This XDigi transaction ID has already been submitted. Contact support if you believe this is an error." }, { status: 409 });
       return NextResponse.json({ error: "The payment claim changed while submitting. Refresh and try again." }, { status: 409 });
     }
+    if (claim.receipt_storage_path && claim.receipt_storage_path !== path) {
+      await db.storage.from("xdigitex-payment-receipts").remove([claim.receipt_storage_path]);
+    }
     return NextResponse.json({ success:true, claim:updated, message:"Receipt submitted. Your order remains locked until the Founder verifies the transaction in XDigi transaction history." });
   } catch (error) {
     const message = error instanceof Error ? error.message : "";
