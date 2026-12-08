@@ -12,6 +12,7 @@ The Academy XDigi integration is provider-specific and remains separate from the
 - Authenticated provider status lookup. A webhook payload is treated as an untrusted notification because the supplied provider documentation does not define a webhook signature or signing secret.
 - Founder-controlled provider and gateway activation through `commercial_settings.payment_providers.xdigitex`.
 - Production webhook inbox with event deduplication, processing state, and provider-reference lookup.
+- Automatic replay of a webhook that arrives before the provider reference is persisted, triggered immediately after the checkout route saves that reference.
 - Payment initiation and status polling are disabled on Vercel Preview deployments.
 
 ### Academy order types
