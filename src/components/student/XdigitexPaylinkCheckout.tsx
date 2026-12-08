@@ -21,11 +21,13 @@ export function XdigitexPaylinkCheckout({
   const [receipt,setReceipt]=useState<File|null>(null);
   const [note,setNote]=useState("");
   const [message,setMessage]=useState("");
+  const sessionScope=endpoint+":"+JSON.stringify(payload);
 
   useEffect(()=>{
     const saved=window.sessionStorage.getItem("xdigitex-paylink-payment-id");
     const savedHref=window.sessionStorage.getItem("xdigitex-paylink-return-href");
-    if(!saved||savedHref!==successHref)return;
+    const savedScope=window.sessionStorage.getItem("xdigitex-paylink-scope");
+    if(!saved||savedHref!==successHref||savedScope!==sessionScope)return;
     setPaymentId(saved);
     setPaymentUrl("https://pay.xdigitex.space/pay/QFYr3S8sbV");
     void (async()=>{
@@ -38,6 +40,8 @@ export function XdigitexPaylinkCheckout({
           setState("approved");
           window.sessionStorage.removeItem("xdigitex-paylink-payment-id");
           window.sessionStorage.removeItem("xdigitex-paylink-return-href");
+        window.sessionStorage.removeItem("xdigitex-paylink-scope");
+          window.sessionStorage.removeItem("xdigitex-paylink-scope");
         }
         else if(result.claim?.status==="submitted")setState("submitted");
         else if(result.claim?.status==="needs_information")setState("needs_information");
@@ -45,7 +49,7 @@ export function XdigitexPaylinkCheckout({
         else setState("awaiting_payment");
       }catch{setState("awaiting_payment");}
     })();
-  },[amountKes,successHref]);
+  },[amountKes,successHref,sessionScope]);
 
   async function start(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault();setState("creating");setMessage("");
@@ -58,6 +62,7 @@ export function XdigitexPaylinkCheckout({
       setAmount(Number(result.amountKes)||amountKes);
       window.sessionStorage.setItem("xdigitex-paylink-payment-id",result.paymentId);
       window.sessionStorage.setItem("xdigitex-paylink-return-href",successHref);
+      window.sessionStorage.setItem("xdigitex-paylink-scope",sessionScope);
       if(!result.paymentUrl&&result.claimStatus){
         const nextState:State=result.claimStatus==="submitted"?"submitted":result.claimStatus==="needs_information"?"needs_information":result.claimStatus==="approved"?"approved":result.claimStatus==="rejected"?"rejected":"awaiting_payment";
         setState(nextState);
