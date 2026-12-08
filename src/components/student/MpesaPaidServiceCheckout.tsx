@@ -44,7 +44,8 @@ export function MpesaPaidServiceCheckout({ serviceType, itemId, amountKes, succe
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || "Status check failed.");
       if (result.status === "succeeded") setState({ status: "succeeded", receipt: result.provider_receipt, message: serviceType === "assessment" ? "Assessment access has been activated." : serviceType === "certificate" ? "Your certificate has been issued." : "Your replacement certificate has been issued." });
-      else setState({ ...state, message: result.status === "failed" ? "Payment failed. Start a new attempt." : result.status === "cancelled" ? "Payment was cancelled. Start a new attempt." : "Awaiting Safaricom confirmation." });
+      else if (result.status === "failed" || result.status === "cancelled") setState({ status: "idle", message: result.status === "failed" ? "Payment failed. You can start a new attempt." : "Payment was cancelled. You can start a new attempt." });
+      else setState({ ...state, message: "Awaiting Safaricom confirmation." });
     } catch (error) {
       setState({ ...state, message: error instanceof Error ? error.message : "Status check failed." });
     }
