@@ -209,7 +209,7 @@ export async function POST(request: Request) {
         amount, currency: "KES", gateway, email: profile.email,
         ...(gateway === "mobile" ? { phone: body.phone } : {}),
         firstName, lastName, description: ("Spark Stack Academy: " + orderTitle).slice(0, 180),
-        callbackUrl: baseUrl + "/student/payment-return",
+        callbackUrl: baseUrl + "/payment-return",
         webhookUrl: baseUrl + "/api/payments/xdigitex/webhook",
       });
       const { error: persistError } = await db.from("payment_transactions").update({
