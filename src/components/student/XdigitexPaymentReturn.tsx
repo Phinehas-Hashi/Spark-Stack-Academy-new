@@ -68,7 +68,8 @@ export function XdigitexPaymentReturn() {
   }
 
   useEffect(()=>{
-    const paylinkId=sessionStorage.getItem("xdigitex-paylink-payment-id")||"";
+    const queryPaylinkId=new URLSearchParams(window.location.search).get("paymentId")||"";
+    const paylinkId=queryPaylinkId||sessionStorage.getItem("xdigitex-paylink-payment-id")||"";
     const paylinkHref=sessionStorage.getItem("xdigitex-paylink-return-href")||"";
     const stored=sessionStorage.getItem("xdigitex:last-reference")||"";
     const savedHref=sessionStorage.getItem("xdigitex:last-return-href")||"";
