@@ -21,6 +21,7 @@ export function XdigitexServiceCheckout({
   const [reference, setReference] = useState("");
   const [state, setState] = useState<State>("idle");
   const [message, setMessage] = useState("");
+  const [checkoutAmount, setCheckoutAmount] = useState(amountKes);
 
   async function start(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -39,6 +40,7 @@ export function XdigitexServiceCheckout({
       if (!response.ok) throw new Error(result.error || "Xdigitex checkout could not start.");
       if (!result.reference) throw new Error("The provider reference was not returned.");
       setReference(result.reference);
+      if (Number.isSafeInteger(Number(result.amountKes)) && Number(result.amountKes) > 0) setCheckoutAmount(Number(result.amountKes));
       sessionStorage.setItem("xdigitex:last-reference", result.reference);
       sessionStorage.setItem("xdigitex:last-order-type", orderType);
       sessionStorage.setItem("xdigitex:last-return-href", successHref);
@@ -95,7 +97,7 @@ export function XdigitexServiceCheckout({
     {message && state === "idle" && <p role="alert" className="text-[10px] text-amber-800">{message}</p>}
     {state === "failed" && <p role="alert" className="text-[10px] text-amber-800">{message}</p>}
     <button disabled={state === "starting"} className="h-10 w-full rounded-lg bg-[#dfc27f] text-[10px] font-bold text-[#211b10] disabled:opacity-50">
-      {state === "starting" ? "Preparing secure checkout…" : "Pay KSh " + amountKes.toLocaleString("en-KE") + " · " + label}
+      {state === "starting" ? "Preparing secure checkout…" : "Pay KSh " + checkoutAmount.toLocaleString("en-KE") + " · " + label}
     </button>
     <p className="text-[9px] leading-4 text-[#969086]">Access is granted only after authenticated provider confirmation.</p>
   </form>;
