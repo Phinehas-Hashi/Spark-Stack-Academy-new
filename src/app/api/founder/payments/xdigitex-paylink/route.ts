@@ -59,7 +59,9 @@ export async function PATCH(request:Request) {
     if(error) throw error;
     return NextResponse.json({success:true,...data});
   } catch(error) {
-    const message=error instanceof Error?error.message:"Payment review failed.";
+    const message = error && typeof error === "object" && "message" in error && typeof error.message === "string"
+      ? error.message
+      : error instanceof Error ? error.message : "Payment review failed.";
     return NextResponse.json({error:message},{status:400});
   }
 }
