@@ -51,7 +51,7 @@ The four original XDigi migrations are already recorded in the connected product
 3. `20261207120000_xdigitex_atomic_settlement.sql`
 4. `20261207130000_xdigitex_checkout_guards.sql`
 
-The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfillment.sql`, Phase 3 migration `20261208100000_xdigitex_financial_reconciliation.sql`, Phase 4 migrations `20261208110000_manual_refund_evidence_and_fee_controls.sql`, `20261208120000_private_refund_evidence_storage.sql`, and `20261208121000_enforce_refund_evidence_and_fee_approval.sql`, and `20261208122000_reserve_gross_refund_amounts.sql`, and `20261208123000_xdigitex_recovery_queue_index.sql` are committed only on the feature branch. None has been applied to production. They must be reviewed and applied in the agreed release sequence after all phases and GitHub workflow checks are complete.
+The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfillment.sql`, Phase 3 migration `20261208100000_xdigitex_financial_reconciliation.sql`, Phase 4 migrations `20261208110000_manual_refund_evidence_and_fee_controls.sql`, `20261208120000_private_refund_evidence_storage.sql`, and `20261208121000_enforce_refund_evidence_and_fee_approval.sql`, `20261208122000_reserve_gross_refund_amounts.sql`, and `20261208123000_xdigitex_recovery_queue_index.sql` are committed only on the feature branch. None has been applied to production. They must be reviewed and applied in the agreed release sequence after all phases and GitHub workflow checks are complete.
 
 ## Deliberate exclusions and remaining work
 
@@ -62,7 +62,7 @@ The additional phase 1/2 migration `20261208090000_xdigitex_extended_order_fulfi
 - The service-role-only `record_xdigitex_statement_line` RPC records an actual statement line (gross, fee, net, statement reference) and marks it matched or variance. It rejects arithmetic inconsistency where gross minus fee does not equal net. Statement ingestion remains manual until XDigi provides a documented statement API/export format.
 - The provider's fee schedule and settlement timing must be confirmed from the merchant dashboard/statements before fee accounting is finalized.
 - The webhook provider documentation supplied to the project does not document a signature. The server therefore re-queries the authenticated status endpoint and validates the reference, amount, currency, and terminal status.
-- Automated workflow, integration, and live-payment tests are intentionally deferred until all implementation phases are complete. Phase 4 adds the non-executed SQL contract scaffold `supabase/tests/xdigitex_refund_reconciliation_contract.sql` for the refund proof/fee guards, private bucket, gross refund reservation, RPC permissions, and statement reconciliation functions.
+- Automated workflow, integration, and live-payment tests are intentionally deferred until all implementation phases are complete. Phase 4 adds the non-executed SQL contract scaffold `supabase/tests/xdigitex_refund_reconciliation_contract.sql` for the refund proof/fee guards, private bucket, gross refund reservation, RPC permissions, recovery queue index, and statement reconciliation functions.
 - The KSh 1 live test must use a controlled server-priced test transaction; it must not alter normal course, membership, or product prices.
 
 ## Merchant readiness and activation
@@ -86,7 +86,7 @@ Never expose or print the API key. Do not change the existing M-Pesa Daraja conf
 - The fee must come from the actual provider transaction/settlement record or another verifiable provider source. Do not estimate, invent, or apply a percentage that has not been confirmed. If the charge cannot be verified, leave the fee deduction at zero and send the request for manual review rather than withholding an assumed amount.
 - The customer must be shown the gross request, verified fee deduction, and net refund amount before approval. Staff record the fee source/explanation and reviewer identity.
 - After approval, staff execute the refund manually through the confirmed provider channel. Only after the transfer is verified may staff complete the existing audited refund workflow with the real provider refund reference. Never mark a refund paid based only on customer proof or an internal note.
-- The additive migrations `20261208110000_manual_refund_evidence_and_fee_controls.sql`, `20261208120000_private_refund_evidence_storage.sql`, `20261208121000_enforce_refund_evidence_and_fee_approval.sql`, and `20261208122000_reserve_gross_refund_amounts.sql` add proof metadata, a private evidence bucket, database approval guards, gross refund reservation, and explicit fee accounting. They are branch-only and must be reviewed and tested before release.
+- The additive migrations `20261208110000_manual_refund_evidence_and_fee_controls.sql`, `20261208120000_private_refund_evidence_storage.sql`, `20261208121000_enforce_refund_evidence_and_fee_approval.sql`, `20261208122000_reserve_gross_refund_amounts.sql` add proof metadata, a private evidence bucket, database approval guards, gross refund reservation, and explicit fee accounting. They are branch-only and must be reviewed and tested before release.
 - Reversals and chargebacks remain a separate reviewed process; they are not automatically converted into customer refunds.
 
 
