@@ -170,11 +170,17 @@ export async function POST(request: Request) {
     if (orderType === "subscription" && Math.round(amountKes * 100) !== amountKes * 100) return NextResponse.json({ error: "Institution invoice balance must be settled in whole KSh amounts." }, { status: 409 });
 
     const openQuery = db.from("payment_transactions").select("id,status,provider_checkout_id")
-      .eq("payer_id", profile.id).eq("order_type", orderType)
+      .eq("payer_id", profile.id).eq("provider", "xdigitex").eq("order_type", orderType)
       .in("status", ["initiated", "pending"]).contains("metadata", openFilter);
     const { data: openAttempts, error: openError } = await openQuery.order("created_at", { ascending: false }).limit(2);
     if (openError) return NextResponse.json({ error: "An earlier payment attempt could not be checked. Do not start another payment." }, { status: 503 });
-    if (openAttempts?.length) return NextResponse.json({ error: "A payment for this order is already awaiting confirmation. Reconcile it before trying again.", reference: openAttempts[0].provider_checkout_id }, { status: 409 });
+    if (openAttempts?.length) {
+      if (openAttempts.length === 1 && !openAttempts[0].provider_checkout_id) {
+        const paymentUrl = getXdigitexCentralPaylink();
+        return NextResponse.json({ status: "pending", paymentId: openAttempts[0].id, paymentUrl, amountKes: amount, reused: true });
+      }
+      return NextResponse.json({ error: "A payment for this order is already awaiting reconciliation. Contact support before trying again." }, { status: 409 });
+    }
 
     const { data: payment, error: paymentError } = await db.from("payment_transactions").insert({
       payer_id: profile.id, provider: "xdigitex", amount_kes: amount, amount_original: amount,
