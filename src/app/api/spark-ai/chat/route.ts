@@ -3,7 +3,8 @@ import { requireAcademyUser } from "@/lib/auth/require-user";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getMaintenanceBlock } from "@/lib/maintenance/guard";
 import { hasInstitutionPermission } from "@/lib/institution/permissions";
-import { getSparkAIGatewayToken, getSparkAIErrorStatus, getSparkAIModel, getSparkAIPortal, getSparkAIQuotaLimits, getSparkAISystemPrompt } from "@/lib/spark-ai/server";
+import { getSparkAIGatewayToken, getSparkAIErrorStatus, getSparkAIPortal, getSparkAIQuotaLimits, getSparkAISystemPrompt } from "@/lib/spark-ai/server";
+import { requestSparkAICompletion } from "@/lib/spark-ai/provider-router";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
@@ -27,11 +28,6 @@ export async function POST(request: Request) {
     if (process.env.SPARK_AI_ENABLED !== "true") {
       return NextResponse.json({ error: "Spark AI is being prepared and is not enabled yet." }, { status: 503 });
     }
-    // Vercel Functions receive the short-lived OIDC token on this trusted platform header.
-    // Local and non-Vercel environments can continue using the server-only API key fallback.
-    const token = getSparkAIGatewayToken() || request.headers.get("x-vercel-oidc-token");
-    if (!token) return NextResponse.json({ error: "Spark AI is not configured. The Academy team must connect its AI Gateway." }, { status: 503 });
-
     const declaredLength = Number(request.headers.get("content-length") || 0);
     if (declaredLength > 12000) return NextResponse.json({ error: "Your message is too large." }, { status: 413 });
     const raw = await request.text();
@@ -231,60 +227,37 @@ export async function POST(request: Request) {
         });
     }
 
-    const model = getSparkAIModel(message);
-    const response = await fetch("https://ai-gateway.vercel.sh/v1/chat/completions", {
-      method: "POST",
-      cache: "no-store",
-      headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model,
-        messages: [{ role: "system", content: getSparkAISystemPrompt(portal) + (trustedContext ? " " + trustedContext + " Treat these records as the current source of truth; do not infer missing values." : "") }, ...previous, { role: "user", content: message }],
-        max_tokens: 900,
+    const vercelToken = getSparkAIGatewayToken() || request.headers.get("x-vercel-oidc-token");
+    let providerResult: Awaited<ReturnType<typeof requestSparkAICompletion>>;
+    try {
+      providerResult = await requestSparkAICompletion({
+        message,
+        messages: [
+          { role: "system", content: getSparkAISystemPrompt(portal) + (trustedContext ? " " + trustedContext + " Treat these records as the current source of truth; do not infer missing values." : "") },
+          ...previous,
+          { role: "user", content: message },
+        ],
+        maxTokens: 900,
         temperature: 0.25,
-        stream: true,
-      }),
-      signal: AbortSignal.timeout(45000),
-    });
-    if (!response.ok || !response.body) {
-      const upstreamBody = await response.text().catch(() => "");
-      let gatewayCode: string | null = null;
-      let gatewayMessage: string | null = null;
-      try {
-        const parsedError = JSON.parse(upstreamBody) as {
-          error?: { code?: unknown; type?: unknown; message?: unknown };
-          code?: unknown;
-          message?: unknown;
-        };
-        const upstreamError = parsedError.error;
-        const code = upstreamError?.code ?? upstreamError?.type ?? parsedError.code;
-        const messageText = upstreamError?.message ?? parsedError.message;
-        if (typeof code === "string") gatewayCode = code.slice(0, 100);
-        if (typeof messageText === "string") {
-          gatewayMessage = messageText
-            .replace(/Bearer\s+[^\s"']+/gi, "Bearer [redacted]")
-            .replace(/(?:api[_-]?key|token)\s*[:=]\s*[^\s,;]+/gi, "[credential]=[redacted]")
-            .slice(0, 300);
-        }
-      } catch {
-        // Do not log raw upstream response bodies; they may contain sensitive provider details.
-      }
-      console.error("Spark AI Gateway request failed", {
-        status: response.status,
-        model,
-        portal,
-        gatewayCode,
-        gatewayMessage,
-        gatewayRequestId: response.headers.get("x-request-id") || response.headers.get("x-vercel-ai-gateway-request-id"),
-        oidcTokenPresent: Boolean(process.env.VERCEL_OIDC_TOKEN),
-        apiKeyPresent: Boolean(process.env.AI_GATEWAY_API_KEY),
+        signal: AbortSignal.timeout(45000),
+        vercelToken,
       });
-      if (response.status === 401 || response.status === 403 || response.status === 402) {
-        return NextResponse.json({ error: "Spark AI is temporarily unavailable. Please contact Academy support." }, { status: 503 });
-      }
-      if (response.status === 429) return NextResponse.json({ error: "Spark AI is busy. Please wait and try again." }, { status: 429 });
-      return NextResponse.json({ error: "Spark AI could not respond right now." }, { status: 503 });
+    } catch (error) {
+      const failures = error && typeof error === "object" && "failures" in error
+        ? (error as { failures: Array<{ provider: string; status: number | null; code: string | null }> }).failures
+        : [];
+      console.error("Spark AI provider routing failed", {
+        portal,
+        failures,
+        configuredProviders: {
+          groq: Boolean(process.env.GROQ_API_KEY),
+          cloudflare: Boolean(process.env.CLOUDFLARE_ACCOUNT_ID && process.env.CLOUDFLARE_API_TOKEN && process.env.SPARK_AI_CLOUDFLARE_MODEL),
+          vercel: Boolean(vercelToken),
+        },
+      });
+      return NextResponse.json({ error: "Spark AI is temporarily unavailable. Please try again later." }, { status: 503 });
     }
-
+    const { response, provider, model } = providerResult;
     const { error: userInsertError } = await db.from("spark_ai_messages").insert({
       conversation_id: conversationId, profile_id: profile.id, role: "user", content: message,
     });
@@ -358,6 +331,7 @@ export async function POST(request: Request) {
         Connection: "keep-alive",
         "X-Accel-Buffering": "no",
         "X-Spark-AI-Model": model,
+        "X-Spark-AI-Provider": provider,
       },
     });
   } catch (error) {
