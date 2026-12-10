@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { AlertCircle, RefreshCw, ShieldCheck } from "lucide-react";
+import { AlertCircle, ShieldCheck } from "lucide-react";
+import { SessionRetryButton } from "@/components/public/SessionRetryButton";
 
 export const metadata = {
   title: "Session check",
@@ -21,7 +22,7 @@ export default function SessionCheckPage() {
           <p className="text-xs leading-6 text-[#696154]">Wait a moment and retry. If the problem continues, contact Academy support and include the time of the issue. Never share your password or one-time verification code.</p>
         </div>
         <div className="mt-7 flex flex-wrap gap-3">
-          <Link href="/student" className="inline-flex h-11 items-center gap-2 rounded-lg bg-[#1b1c18] px-5 text-xs font-bold text-white"><RefreshCw size={14}/> Retry portal access</Link>
+          <SessionRetryButton/>
           <Link href="/help-center" className="inline-flex h-11 items-center rounded-lg border border-[#e5dfd2] px-5 text-xs font-semibold text-[#76613b]">Open Help Center</Link>
         </div>
       </section>
