@@ -36,7 +36,7 @@ export async function GET(request: Request) {
   const { data: history, error: historyError } = await db.from("certificate_verification_history")
     .select("certificate_number,status,replacement_certificate_number,replaced_at")
     .eq("verification_code", code).maybeSingle();
-  if (historyError) return publicJson({ error: "Verification is temporarily unavailable." }, { status: 503 });
+  if (historyError) return publicJson({ error: "Verification is temporarily unavailable." }, 503);
   if (history?.status === "replaced") return publicJson({
     valid: false, status: "replaced", certificateNumber: history.certificate_number,
     replacementCertificateNumber: history.replacement_certificate_number,
