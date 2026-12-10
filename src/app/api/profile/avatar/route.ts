@@ -30,8 +30,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Avatar upload is too large." }, { status: 413 });
   }
 
-  const target = request.headers.get("referer") ? new URL(request.headers.get("referer")!) : new URL("/", request.url);
-  const returnPath = target.pathname === "/instructor/profile" ? "/instructor/profile" : "/student/profile";
+  let returnPath = "/student/profile";
+  try {
+    const referer = request.headers.get("referer");
+    if (referer) {
+      const parsed = new URL(referer);
+      if (parsed.origin === new URL(request.url).origin && parsed.pathname === "/instructor/profile") {
+        returnPath = "/instructor/profile";
+      }
+    }
+  } catch {
+    // Ignore malformed or cross-origin referrers and use the safe default.
+  }
   const back = new URL(returnPath, request.url);
 
   try {
