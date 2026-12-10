@@ -26,11 +26,9 @@ const grants: Record<InstitutionRole, readonly InstitutionPermission[]> = {
     "courses.read","courses.manage","assessments.manage","finance.read","reports.read",
     "communications.manage","security.read",
   ],
-  department_manager: [
-    "members.read","students.read","enrolments.read","enrolments.manage",
-    "departments.read","departments.manage","courses.read","courses.manage",
-    "assessments.manage","reports.read",
-  ],
+  // Department managers are deliberately limited to their assigned department
+  // until every cross-portal resource query has explicit department_id scoping.
+  department_manager: ["departments.read"],
   finance_manager: ["finance.read","finance.manage","reports.read"],
   moderator: ["members.read","communications.manage","reports.read"],
   instructor: ["members.read","students.read","courses.read","courses.manage","assessments.manage","reports.read"],
