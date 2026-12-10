@@ -3,7 +3,7 @@ import { createSupabaseAdminClient } from "@/lib/supabase/server";
 export const runtime = "nodejs";
 
 function publicJson(payload: Record<string, unknown>, status = 200) {
-  const response = publicJson(payload, { status });
+  const response = NextResponse.json(payload, { status });
   response.headers.set("Cache-Control", "no-store, max-age=0");
   response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
@@ -12,12 +12,12 @@ function publicJson(payload: Record<string, unknown>, status = 200) {
 export async function GET(request: Request) {
   const raw = new URL(request.url).searchParams.get("code") || "";
   const code = raw.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (!/^[A-F0-9]{32}$/.test(code)) return publicJson({ valid: false, status: "invalid", message: "Enter a valid certificate verification code." }, { status: 400 });
+  if (!/^[A-F0-9]{32}$/.test(code)) return publicJson({ valid: false, status: "invalid", message: "Enter a valid certificate verification code." }, 400);
   const db = createSupabaseAdminClient();
   const { data: certificate, error } = await db.from("certificates")
     .select("id,certificate_number,verification_code,issued_at,status,student_id,course_id,replacement_count")
     .eq("verification_code", code).maybeSingle();
-  if (error) return publicJson({ error: "Verification is temporarily unavailable." }, { status: 503 });
+  if (error) return publicJson({ error: "Verification is temporarily unavailable." }, 503);
   if (certificate) {
     const [{ data: student }, { data: course }] = await Promise.all([
       db.from("profiles").select("full_name").eq("id", certificate.student_id).maybeSingle(),
@@ -42,5 +42,5 @@ export async function GET(request: Request) {
     replacementCertificateNumber: history.replacement_certificate_number,
     message: "This certificate has been replaced. Request the holder's current certificate.",
   });
-  return publicJson({ valid: false, status: "not_found", message: "No certificate matches this verification code." }, { status: 404 });
+  return publicJson({ valid: false, status: "not_found", message: "No certificate matches this verification code." }, 404);
 }
