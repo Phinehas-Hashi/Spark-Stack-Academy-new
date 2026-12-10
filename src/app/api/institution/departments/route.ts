@@ -15,10 +15,15 @@ export async function GET(request: Request) {
   try {
     const { profile } = await requireAcademyUser(["institution_owner", "institution_staff"]);
     const institutionId = new URL(request.url).searchParams.get("institutionId") || "";
-    const { db } = await requireInstitutionPermission(profile.id, institutionId, "departments.read");
-    const { data, error } = await db.from("institution_departments")
+    const { db, membership } = await requireInstitutionPermission(profile.id, institutionId, "departments.read");
+    let query = db.from("institution_departments")
       .select("id,name,code,description,is_active,created_at,updated_at")
-      .eq("institution_id", institutionId).order("name");
+      .eq("institution_id", institutionId);
+    if (membership.member_role === "department_manager") {
+      if (!membership.department_id) return NextResponse.json({ departments: [] });
+      query = query.eq("id", membership.department_id);
+    }
+    const { data, error } = await query.order("name");
     if (error) throw error;
     return NextResponse.json({ departments: data ?? [] });
   } catch (error) { const result = responseError(error); return NextResponse.json({ error: result.error }, { status: result.status }); }
