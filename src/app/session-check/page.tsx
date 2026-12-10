@@ -15,7 +15,7 @@ export default function SessionCheckPage() {
           <ShieldCheck size={23}/>
         </div>
         <p className="mt-7 text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Secure portal access</p>
-        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#24241f]">We couldn't verify your session just now.</h1>
+        <h1 className="mt-3 text-3xl font-semibold tracking-tight text-[#24241f]">We couldn&apos;t verify your session just now.</h1>
         <p className="mt-4 text-sm leading-7 text-[#6e6b62]">A temporary connection or authentication-service issue may be preventing the Academy from checking your account. This page does not sign you out or clear your session.</p>
         <div className="mt-6 flex items-start gap-3 rounded-xl border border-[#eee4ce] bg-[#fbf7ed] p-4">
           <AlertCircle size={17} className="mt-0.5 shrink-0 text-[#987638]"/>
