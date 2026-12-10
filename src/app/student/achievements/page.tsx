@@ -137,7 +137,7 @@ async function loadAllRewards(db: Awaited<ReturnType<typeof getStudentData>>["db
   const pageSize = 1000;
   for (let from = 0; from < 100000; from += pageSize) {
     const { data, error } = await db.from("student_reward_ledger").select("id,event_key,points,source_type,created_at").eq("student_id", studentId).order("created_at", { ascending: false }).range(from, from + pageSize - 1);
-    if (error) return { rows, error };
+    if (error) return { rows: [], error };
     const batch = (data ?? []) as RewardRow[];
     rows.push(...batch);
     if (batch.length < pageSize) break;
