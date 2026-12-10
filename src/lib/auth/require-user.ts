@@ -23,7 +23,7 @@ export async function requireAcademyUser(allowedRoles?: string[]) {
   const session = (await cookies()).get("__session")?.value;
   if (!session) throw new Error("UNAUTHENTICATED");
 
-  let identity;
+  let identity: Awaited<ReturnType<typeof verifyFirebaseSessionCookie>>;
   try {
     identity = await verifyFirebaseSessionCookie(session);
   } catch (error) {
@@ -51,6 +51,7 @@ export async function requireAcademyRole(roles: string[], loginPath = "/login") 
     return await requireAcademyUser(roles);
   } catch (error) {
     if (error instanceof AcademySessionServiceError) redirect("/session-check");
+    if (error instanceof Error && (error.message === "FORBIDDEN" || error.message === "ACCOUNT_NOT_ACTIVE")) redirect("/account-access");
     redirect(loginPath);
   }
 }
