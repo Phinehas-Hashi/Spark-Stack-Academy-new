@@ -2,6 +2,7 @@ import "./achievements.css";
 import { Trophy, Medal, Flame, LockKeyhole, Crown, Sparkles, Zap, ShieldCheck, Award, BookOpen, GraduationCap, Target, Star, Rocket, Gem, CalendarCheck, Brain, BadgeCheck, Compass, Layers, Clock3, CheckCircle2, Lightbulb } from "lucide-react";
 import { getStudentData } from "@/lib/student/data";
 import { StudentPageHeader, StudentPanel } from "@/components/student/student-shell";
+import { StreakBoundaryRefresh } from "@/components/student/StreakBoundaryRefresh";
 import type { LucideIcon } from "lucide-react";
 
 type RewardRow = { id: string; student_id?: string; event_key: string; points: number | null; source_type: string | null; created_at: string };
@@ -173,6 +174,7 @@ export default async function AchievementsPage() {
   const weeklyRank = weeklyRanks.findIndex((row) => row.studentId === profile.id) + 1;
 
   return <>
+    <StreakBoundaryRefresh/>
     <StudentPageHeader eyebrow="Recognition · Spark XP" title="Achievements & XP" description="A living record of your learning discipline, skills milestones and Academy progress."/>
     <section className="achievement-hero relative mb-5 overflow-hidden rounded-[26px] border border-[#39352a] bg-[#171914] p-6 text-white sm:p-8">
       <div className="achievement-hero__orbit" aria-hidden="true"/><div className="achievement-hero__glow" aria-hidden="true"/>
