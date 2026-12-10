@@ -11,6 +11,8 @@ This branch applies a first production-hardening pass without changing productio
 - Authenticate avatar requests before parsing multipart form data, enforce request and file size limits, validate image signatures, and constrain post-upload redirects to same-origin profile paths.
 - Bound Xdigitex webhook body size, require JSON content type, and reject non-object JSON before persisting webhook deliveries.
 - Add a high-severity dependency audit to the GitHub validation workflow.
+- Pin patched transitive versions of `@grpc/grpc-js`, `postcss`, and `uuid`. The first audit run found 14 advisories (five high); the next run confirmed the dependency audit passed with these compatible overrides. Full type-check and lint also passed on that run.
+- Restrict the department_manager role to department-directory read access, and scope that directory to the member's assigned department. Other department-manager capabilities are intentionally disabled until each affected API query can be safely scoped by department.
 
 ## Payment callback verification
 
@@ -34,7 +36,8 @@ A strict Content Security Policy was not added. The Next.js app's current inline
 1. Run full GitHub CI and address any failures, including dependency audit findings.
 2. Test registration throttling, origin rejection, payload limits, avatar authorization, file validation, and safe redirects.
 3. Test Xdigitex duplicate/replayed callbacks and checkout-to-webhook race handling against the isolated integration database.
-4. Complete route-by-route authorization and cross-institution ownership review across all API routes, with particular attention to department scoping and Founder/Admin operations.
+4. Complete route-by-route authorization and cross-institution ownership review across all API routes, with particular attention to department scoping and Founder/Admin operations. A source-level pass found authentication/authorization guards on the protected routes reviewed; the three unguarded routes identified are the intentionally public certificate verification, public academy profile, and portal availability endpoints. This is a static source review, not a substitute for adversarial runtime tests.
+5. Add runtime tests for wrong-role requests, cross-institution resource IDs, department-manager access boundaries, registration lockout behavior, avatar upload abuse, and webhook replay/flood scenarios.
 5. Confirm Xdigitex callback signing/IP controls with the provider and implement only against documented provider behavior.
 6. Review pg_net relocation and any CSP rollout separately.
 7. Merge and deploy only after CI, application tests, and explicit release approval.
