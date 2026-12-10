@@ -10,9 +10,20 @@ export function PortalReturnLink() {
 
   useEffect(() => {
     let active = true;
-    fetch("/api/auth/destination", { credentials: "same-origin", cache: "no-store" })
-      .then(async (response) => response.ok ? response.json() as Promise<{ redirectTo?: string }> : null)
-      .then((result) => { if (active) setDestination(result?.redirectTo || null); })
+    async function resolvePortal() {
+      const standard = await fetch("/api/auth/destination", { credentials: "same-origin", cache: "no-store" });
+      if (!standard.ok) return null;
+      const result = await standard.json() as { redirectTo?: string };
+      if (result.redirectTo === "/admin-login?notice=private") {
+        const staff = await fetch("/api/auth/destination?private=1", { credentials: "same-origin", cache: "no-store" });
+        if (!staff.ok) return null;
+        const privateResult = await staff.json() as { redirectTo?: string };
+        return privateResult.redirectTo || null;
+      }
+      return result.redirectTo || null;
+    }
+    resolvePortal()
+      .then((result) => { if (active) setDestination(result); })
       .catch(() => { if (active) setDestination(null); })
       .finally(() => { if (active) setChecked(true); });
     return () => { active = false; };
