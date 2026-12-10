@@ -79,10 +79,12 @@ export async function POST(request: Request) {
 
   try {
     const rawBody = await readBoundedBody(request, MAX_REQUEST_BYTES);
+    const requestBody = new ArrayBuffer(rawBody.byteLength);
+    new Uint8Array(requestBody).set(rawBody);
     const boundedRequest = new Request(request.url, {
       method: "POST",
       headers: request.headers,
-      body: rawBody,
+      body: requestBody,
     });
     const form = await boundedRequest.formData();
     const file = form.get("avatar");
