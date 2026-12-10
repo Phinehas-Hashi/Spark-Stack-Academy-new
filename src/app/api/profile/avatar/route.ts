@@ -1,1 +1,74 @@
-import{NextResponse}from"next/server";import{requireAcademyUser}from"@/lib/auth/require-user";import{createSupabaseAdminClient}from"@/lib/supabase/server";export const runtime="nodejs";const MAX=999999;function valid(b:Uint8Array,t:string){if(t==="image/jpeg")return b[0]===255&&b[1]===216&&b[2]===255;if(t==="image/png")return b.slice(0,8).join(",")==="137,80,78,71,13,10,26,10";if(t==="image/webp")return String.fromCharCode(...b.slice(0,4))==="RIFF"&&String.fromCharCode(...b.slice(8,12))==="WEBP";return false}export async function POST(request:Request){const f=await request.formData(),file=f.get("avatar"),target=String(f.get("returnTo")||""),back=new URL(target==="/instructor/profile"?target:"/student/profile",request.url);if(!(file instanceof File)||file.size<=0||file.size>=MAX||!["image/jpeg","image/png","image/webp"].includes(file.type)){back.searchParams.set("error","avatar-file");return NextResponse.redirect(back,303)}try{const{profile}=await requireAcademyUser(["student","instructor"]);const bytes=new Uint8Array(await file.arrayBuffer());if(!valid(bytes,file.type)){back.searchParams.set("error","avatar-file");return NextResponse.redirect(back,303)}const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp",path=profile.id+"/"+crypto.randomUUID()+"."+ext,db=createSupabaseAdminClient();const{error:uploadError}=await db.storage.from("profile-avatars").upload(path,bytes,{contentType:file.type,cacheControl:"3600",upsert:false});if(uploadError)throw uploadError;const{data}=db.storage.from("profile-avatars").getPublicUrl(path);const{error}=await db.from("profiles").update({avatar_url:data.publicUrl,updated_at:new Date().toISOString()}).eq("id",profile.id);if(error){await db.storage.from("profile-avatars").remove([path]);throw error}back.searchParams.set("avatar","1");return NextResponse.redirect(back,303)}catch{return NextResponse.redirect(new URL("/login",request.url),303)}}
+import { NextResponse } from "next/server";
+import { requireAcademyUser } from "@/lib/auth/require-user";
+import { createSupabaseAdminClient } from "@/lib/supabase/server";
+
+export const runtime = "nodejs";
+
+const MAX_FILE_BYTES = 999_999;
+const MAX_REQUEST_BYTES = 1_100_000;
+
+function valid(bytes: Uint8Array, type: string) {
+  if (type === "image/jpeg") return bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255;
+  if (type === "image/png") return bytes.slice(0, 8).join(",") === "137,80,78,71,13,10,26,10";
+  if (type === "image/webp") {
+    return String.fromCharCode(...bytes.slice(0, 4)) === "RIFF" &&
+      String.fromCharCode(...bytes.slice(8, 12)) === "WEBP";
+  }
+  return false;
+}
+
+export async function POST(request: Request) {
+  let profile: { id: string };
+  try {
+    ({ profile } = await requireAcademyUser(["student", "instructor"]));
+  } catch {
+    return NextResponse.redirect(new URL("/login", request.url), 303);
+  }
+
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > MAX_REQUEST_BYTES) {
+    return NextResponse.json({ error: "Avatar upload is too large." }, { status: 413 });
+  }
+
+  const target = request.headers.get("referer") ? new URL(request.headers.get("referer")!) : new URL("/", request.url);
+  const returnPath = target.pathname === "/instructor/profile" ? "/instructor/profile" : "/student/profile";
+  const back = new URL(returnPath, request.url);
+
+  try {
+    const form = await request.formData();
+    const file = form.get("avatar");
+    if (!(file instanceof File) || file.size <= 0 || file.size > MAX_FILE_BYTES ||
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      back.searchParams.set("error", "avatar-file");
+      return NextResponse.redirect(back, 303);
+    }
+
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!valid(bytes, file.type)) {
+      back.searchParams.set("error", "avatar-file");
+      return NextResponse.redirect(back, 303);
+    }
+
+    const extension = file.type === "image/jpeg" ? "jpg" : file.type === "image/png" ? "png" : "webp";
+    const path = profile.id + "/" + crypto.randomUUID() + "." + extension;
+    const db = createSupabaseAdminClient();
+    const { error: uploadError } = await db.storage.from("profile-avatars").upload(path, bytes, {
+      contentType: file.type, cacheControl: "3600", upsert: false,
+    });
+    if (uploadError) throw uploadError;
+
+    const { data } = db.storage.from("profile-avatars").getPublicUrl(path);
+    const { error } = await db.from("profiles").update({
+      avatar_url: data.publicUrl, updated_at: new Date().toISOString(),
+    }).eq("id", profile.id);
+    if (error) {
+      await db.storage.from("profile-avatars").remove([path]);
+      throw error;
+    }
+    back.searchParams.set("avatar", "1");
+    return NextResponse.redirect(back, 303);
+  } catch {
+    back.searchParams.set("error", "avatar-upload");
+    return NextResponse.redirect(back, 303);
+  }
+}
