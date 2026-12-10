@@ -101,7 +101,7 @@ export default function SignupPage() {
     {transition&&<SparkAuthTransition step="workspace"/>}
     <div className="mx-auto max-w-6xl">
       <header className="mb-8 flex items-center justify-between">
-        <Link href="/" className="text-sm font-black tracking-[.16em] text-[#171717]">SPARK STACK <span className="text-[#a77d35]">ACADEMY</span></Link>
+        <Link href="/" className="ssa-auth-signup-brand"><img src="/brand/academy-mark.svg" alt="" aria-hidden="true"/> <span>SPARK STACK <b>ACADEMY</b></span></Link>
         <Link href="/login" className="text-sm font-semibold text-[#76613d] hover:text-black">Already registered? Sign in →</Link>
       </header>
       <div className="grid overflow-hidden rounded-3xl border border-[#e6e0d5] bg-white shadow-[0_24px_80px_rgba(31,27,20,.08)] lg:grid-cols-[.82fr_1.18fr]">
