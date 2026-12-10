@@ -47,7 +47,7 @@ export function SparkAuthShell({ children, mode = "login", showHeaderLink = true
       <div className="ssa-auth-wrap">
         <header className="ssa-auth-header">
           <Link href="/" className="ssa-auth-brand" aria-label="Spark Stack Academy home">
-            <span className="ssa-auth-brand-mark">S</span>
+            <img src="/brand/academy-mark.svg" alt="" aria-hidden="true" className="ssa-auth-brand-mark"/>
             <span>SPARK STACK <b>ACADEMY</b></span>
           </Link>
           {showHeaderLink && (
@@ -68,7 +68,7 @@ export function SparkAuthTransition({ step }: { step: "verified" | "workspace" }
     <div className="ssa-auth-transition" role="status" aria-live="polite">
       <SparkAuthBackdrop />
       <div className="ssa-auth-transition-content">
-        <span className="ssa-auth-transition-seal">S</span>
+        <img src="/brand/academy-mark.svg" alt="" aria-hidden="true" className="ssa-auth-transition-seal"/>
         <p className="ssa-auth-kicker">SPARK STACK ACADEMY</p>
         <h2>{step === "verified" ? "Identity confirmed" : "Preparing your workspace"}</h2>
         <p>{step === "verified" ? "Your secure session is established." : "Verifying your Academy access and preparing your portal."}</p>

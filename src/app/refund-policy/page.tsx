@@ -19,7 +19,7 @@ export default function RefundPolicyPage() {
       <Link href="/" className="text-xs font-bold text-[#987638]">← Spark Stack Academy</Link>
       <p className="ssa-eyebrow mt-10">Legal · Payments</p>
       <h1 className="mt-3 text-4xl font-semibold">Refund and Cancellation Policy</h1>
-      <p className="mt-3 text-sm text-[#77736b]">Policy version: 2026-12-08-v1 · Effective date: 8 December 2026</p>
+      <p className="mt-3 text-sm text-[#77736b]">Policy version: 2026-12-10-v2 · Effective date: 10 December 2026 · Last reviewed: 10 December 2026</p>
       <section className="mt-8 space-y-3">
         <h2 className="text-lg font-bold">1. No-return default</h2>
         <p className="text-sm leading-7 text-[#68635b]">All purchases made through Spark Stack Academy are final and non-returnable once successfully completed and correctly delivered. We do not provide refunds for change of mind, non-use, a decision not to continue, dissatisfaction with correctly described content or services, incomplete courses, missed sessions, unused membership time, or a customer&apos;s failure to use an active benefit.</p>
@@ -48,7 +48,7 @@ export default function RefundPolicyPage() {
         <p className="text-sm leading-7 text-[#68635b]">Nothing in this policy limits a consumer right, remedy or protection that cannot lawfully be excluded or restricted. This policy is intended to operate consistently with the laws of Kenya and any mandatory law applicable to the transaction. You may raise a complaint through the Academy Help Center without giving up any lawful dispute-resolution or regulatory options.</p>
       </section>
       <p className="mt-10 border-t border-[#eee8dc] pt-6 text-xs leading-6 text-[#8a8479]">This policy is a platform policy draft and should be reviewed by qualified Kenyan legal counsel before public launch. Where a mandatory legal right conflicts with this policy, the mandatory legal right prevails.</p>
-      <Link href="/terms" className="mt-5 inline-block text-sm font-bold text-[#987638]">Read Terms and Conditions →</Link>
+      <div className="mt-5 flex flex-wrap gap-5 text-sm font-bold text-[#987638]"><Link href="/terms">Terms and Conditions →</Link><Link href="/privacy">Privacy Policy →</Link><Link href="/legal">Policy Centre →</Link><Link href="/help-center">Help Center →</Link></div>
     </article>
   </main>;
 }

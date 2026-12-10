@@ -43,7 +43,15 @@ export async function POST(request:Request){
   const percentage=possible?Math.round(earned/possible*10000)/100:0,passed=percentage>=Number(quiz.pass_mark);
   const {error}=await db.from("quiz_attempts").insert({quiz_id:quizId,student_id:profile.id,attempt_number:attemptNumber,answers,score:percentage,passed,submitted_at:new Date().toISOString(),graded_at:new Date().toISOString(),assessment_access_grant_id:accessGrantId});
   if(error){back.searchParams.set("error","submit-failed");return NextResponse.redirect(back,303);}
-  if(passed)await db.from("student_reward_ledger").upsert({student_id:profile.id,event_key:"quiz_pass:"+quizId+":"+attemptNumber,points:25,source_type:"quiz",source_id:quizId},{onConflict:"student_id,event_key",ignoreDuplicates:true});
+  if (passed) {
+   const { data: priorQuizReward, error: rewardLookupError } = await db.from("student_reward_ledger")
+    .select("id").eq("student_id", profile.id).eq("source_type", "quiz").eq("source_id", quizId).limit(1).maybeSingle();
+   if (!rewardLookupError && !priorQuizReward) {
+    await db.from("student_reward_ledger").upsert({
+     student_id: profile.id, event_key: "quiz_pass:" + quizId, points: 25, source_type: "quiz", source_id: quizId,
+    }, { onConflict: "student_id,event_key", ignoreDuplicates: true });
+   }
+  }
   await db.from("notifications").insert({recipient_id:profile.id,notification_type:"quiz_result",title:passed?"Quiz passed":"Quiz submitted",body:"Your score for "+quiz.title+" was "+percentage+"%.",action_url:"/student/quizzes"});
   back.searchParams.set("result",passed?"passed":"submitted");back.searchParams.set("score",String(percentage));return NextResponse.redirect(back,303);
  }catch{return NextResponse.redirect(new URL("/login",request.url),303);}
