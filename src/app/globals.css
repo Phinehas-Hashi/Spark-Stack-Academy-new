@@ -219,3 +219,50 @@
 .ssa-auth-signup section .text-\[\#49463f\],.ssa-auth-signup section .text-\[\#69645c\],.ssa-auth-signup section .text-\[\#77736b\],.ssa-auth-signup section .text-\[\#8b867d\],.ssa-auth-signup section .text-\[\#817b70\],.ssa-auth-signup section .text-\[\#82796b\],.ssa-auth-signup section .text-\[\#766c5a\]{color:rgba(242,238,228,.58)!important}
 .ssa-auth-signup section input[type=checkbox]{accent-color:#d6b779}
 @media(max-width:640px){.ssa-auth-signup section{border-radius:25px!important}}
+
+/* Unified v1.1 authentication identity — charcoal, champagne gold and glass */
+.ssa-auth-page{background:#08090b}
+.ssa-auth-atmosphere{background:radial-gradient(ellipse at 8% 18%,rgba(198,151,65,.25),transparent 38%),radial-gradient(ellipse at 92% 82%,rgba(198,151,65,.18),transparent 42%),linear-gradient(135deg,#070809 0%,#15130f 52%,#090a0d 100%)}
+.ssa-auth-orb-one{border-color:rgba(240,205,125,.28);box-shadow:0 0 110px rgba(226,183,93,.12),inset 0 0 70px rgba(226,183,93,.06)}
+.ssa-auth-orb-two{border-color:rgba(226,183,93,.2);box-shadow:0 0 100px rgba(226,183,93,.09)}
+.ssa-auth-waves{opacity:1;filter:drop-shadow(0 0 5px rgba(232,194,111,.48)) drop-shadow(0 0 14px rgba(209,159,65,.28))}
+.ssa-auth-wave{animation:ssa-auth-wave-drift 12s cubic-bezier(.45,0,.55,1) infinite alternate;stroke-width:1.35}
+.ssa-auth-wave-1{animation-duration:15s}.ssa-auth-wave-2{animation-duration:10.5s}
+@keyframes ssa-auth-wave-drift{0%{transform:translate3d(-5%,13px,0) scaleY(.86);opacity:.52}45%{transform:translate3d(0,-13px,0) scaleY(1.12);opacity:1}100%{transform:translate3d(5%,8px,0) scaleY(.93);opacity:.68}}
+.ssa-auth-wave:nth-of-type(3n){filter:drop-shadow(0 0 4px rgba(245,211,139,.7))}
+.ssa-auth-brand-mark{width:42px;height:42px;object-fit:contain;border:0;border-radius:13px;box-shadow:0 0 26px rgba(221,180,91,.19)}
+.ssa-auth-transition-seal{display:block;width:82px;height:82px;object-fit:contain;border:0;border-radius:22px;box-shadow:0 0 35px rgba(221,180,91,.25)}
+.ssa-auth-card{background:linear-gradient(135deg,rgba(31,31,29,.86),rgba(15,16,18,.91) 52%,rgba(36,29,18,.88));border-color:rgba(224,190,118,.48);box-shadow:0 30px 110px rgba(0,0,0,.62),0 0 70px rgba(193,146,58,.12),inset 0 1px rgba(255,255,255,.1)}
+.ssa-auth-signup{width:100%}
+.ssa-auth-signup>div>header{color:#f5f0e6}
+.ssa-auth-signup>div>header>a:first-child{display:inline-flex;align-items:center;gap:10px;color:#f6f0e4}
+.ssa-auth-signup>div>header>a:first-child:before{content:"";display:block;width:40px;height:40px;background:url("/brand/academy-mark.svg") center/contain no-repeat;filter:drop-shadow(0 0 10px rgba(215,180,105,.16))}
+.ssa-auth-signup>div>header>a:first-child{font-size:0}
+.ssa-auth-signup>div>header>a:first-child span{font-size:12px}
+.ssa-auth-signup>div>header>a:last-child{color:#e2c27d}
+.ssa-auth-signup>div>div{border-color:rgba(222,188,117,.38)!important;background:rgba(17,18,19,.72)!important;box-shadow:0 28px 100px rgba(0,0,0,.5),0 0 55px rgba(198,151,65,.08)!important;backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.ssa-auth-signup aside{background:linear-gradient(145deg,rgba(31,30,26,.92),rgba(11,12,13,.96))!important;border-right:1px solid rgba(225,191,119,.2)}
+.ssa-auth-signup aside h1,.ssa-auth-signup section h2{color:#f7f1e6!important}
+.ssa-auth-signup section p,.ssa-auth-signup section label{color:rgba(244,237,222,.72)!important}
+.ssa-auth-signup section fieldset{border-color:rgba(226,190,115,.28)!important;background:rgba(255,255,255,.035)!important}
+.ssa-auth-signup section fieldset button{border-color:rgba(255,255,255,.14)!important;background:rgba(255,255,255,.045)!important}
+.ssa-auth-signup section fieldset button[aria-pressed=true]{border-color:#d9b66e!important;background:rgba(204,162,81,.13)!important}
+.ssa-auth-signup section fieldset button span{color:#f5ebd7}
+.ssa-auth-signup section input:not([type=checkbox]),.ssa-auth-signup section select{border-color:rgba(255,255,255,.15)!important;background:rgba(255,255,255,.06)!important;color:#f8f2e8!important}
+.ssa-auth-signup section input::placeholder{color:rgba(242,233,216,.35)!important}
+.ssa-auth-signup section input:focus,.ssa-auth-signup section select:focus{border-color:#dfbd77!important;box-shadow:0 0 0 3px rgba(223,189,119,.13)!important}
+.ssa-auth-signup section select option{background:#1b1a17;color:#fff}
+.ssa-auth-signup section .ssa-button{border:1px solid rgba(255,226,158,.55);background:linear-gradient(110deg,#f1d58f,#d6ad5d 55%,#a97b32);color:#1a160e;box-shadow:0 10px 32px rgba(197,151,64,.2)}
+.ssa-auth-signup section a{color:#e5c47e}
+.ssa-auth-signup section>p:last-child{color:rgba(245,238,224,.6)!important}
+.ssa-institution-register{width:100%}
+.ssa-auth-wrap:has(.ssa-institution-register){width:min(100%,1120px)}
+.ssa-institution-register .ssa-auth-signup>div>div{grid-template-columns:.72fr 1.28fr}
+.ssa-institution-register .ssa-auth-signup section>div>h2,.ssa-institution-register .ssa-auth-signup section>h2{color:#f7f1e6}
+.ssa-institution-register .ssa-auth-signup section .bg-\[\#f8f7f4\],.ssa-institution-register .ssa-auth-signup section .bg-\[\#fbfaf7\]{background:rgba(255,255,255,.045)!important}
+.ssa-auth-form .ssa-auth-divider{color:rgba(246,237,218,.55)}
+.ssa-auth-form .ssa-auth-provider{border-color:rgba(255,255,255,.18);background:rgba(255,255,255,.055);color:#f7f0e2}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ssa-auth-card,.ssa-auth-signup>div>div{background:#171817!important}}
+@media(prefers-reduced-transparency:reduce){.ssa-auth-card,.ssa-auth-signup>div>div{background:#171817!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+@media(max-width:767px){.ssa-auth-page{padding:14px 13px 18px}.ssa-auth-header{margin-bottom:18px}.ssa-auth-waves{width:160%;left:-30%;opacity:.94}.ssa-auth-wave{animation-duration:9s}.ssa-auth-wrap:has(.ssa-institution-register){width:100%}.ssa-institution-register .ssa-auth-signup>div>div{grid-template-columns:1fr}.ssa-institution-register .ssa-auth-signup aside{min-height:210px!important}.ssa-auth-signup>div>div{border-radius:24px!important}}
+@media(prefers-reduced-motion:reduce){.ssa-auth-wave,.ssa-auth-orb{animation:none!important;filter:none!important}}
