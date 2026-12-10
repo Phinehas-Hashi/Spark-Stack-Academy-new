@@ -6,6 +6,36 @@ import { getLoginAttemptKey, reserveLoginAttempt, finalizeLoginAttempt } from "@
 
 export const runtime = "nodejs";
 
+const MAX_REGISTRATION_BYTES = 16_384;
+
+async function readBoundedBody(request: Request, limit: number): Promise<Uint8Array> {
+  const reader = request.body?.getReader();
+  if (!reader) return new Uint8Array();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > limit) {
+        await reader.cancel();
+        throw new RangeError("Request body exceeds limit");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const body = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return body;
+}
+
 function requestIp(request: NextRequest) {
   return request.headers.get("x-real-ip")?.trim() ||
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -24,12 +54,22 @@ export async function POST(request: NextRequest) {
   }
 
   const contentLength = Number(request.headers.get("content-length") || 0);
-  if (contentLength > 16_384) return NextResponse.json({ error: "Registration request is too large." }, { status: 413 });
+  if (contentLength > MAX_REGISTRATION_BYTES) {
+    return NextResponse.json({ error: "Registration request is too large." }, { status: 413 });
+  }
 
   let body: { idToken?: string; fullName?: string; role?: string; expertise?: string | null; country?: string; region?: string; acceptedTerms?: boolean; acceptedPrivacy?: boolean };
   try {
-    body = await request.json();
-  } catch {
+    const bytes = await readBoundedBody(request, MAX_REGISTRATION_BYTES);
+    const parsed: unknown = JSON.parse(new TextDecoder().decode(bytes));
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "Invalid registration request." }, { status: 400 });
+    }
+    body = parsed as typeof body;
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return NextResponse.json({ error: "Registration request is too large." }, { status: 413 });
+    }
     return NextResponse.json({ error: "Invalid registration request." }, { status: 400 });
   }
   if (!body.idToken || typeof body.fullName !== "string") return NextResponse.json({ error: "Missing registration details." }, { status: 400 });
