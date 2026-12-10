@@ -131,3 +131,22 @@ main.ssa-landing-page .text-[#9b7940]{color:#d8b96f!important}
 @media(prefers-reduced-motion:reduce){
   main.ssa-landing-page *,main.ssa-landing-page *:before,main.ssa-landing-page *:after{scroll-behavior:auto!important;animation:none!important;transition:none!important}
 }
+
+/* v1.1 public experience motion */
+@keyframes ssa-hero-drift{0%,100%{transform:scale(1) translate3d(0,0,0)}50%{transform:scale(1.045) translate3d(-1.2%,.8%,0)}}
+@keyframes ssa-hero-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ssa-hero-card{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes ssa-gold-sweep{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+main.ssa-landing-page .ssa-landing-hero__image{animation:ssa-hero-drift 26s ease-in-out infinite}
+main.ssa-landing-page .ssa-landing-hero h1{animation:ssa-hero-rise .8s .08s both}
+main.ssa-landing-page .ssa-landing-hero .bg-[#171a16]{animation:ssa-hero-card 8s ease-in-out infinite}
+main.ssa-landing-page .ssa-landing-hero a[class*="bg-[#191b17]"]{background-size:200% 100%!important;animation:ssa-gold-sweep 9s linear infinite}
+main.ssa-landing-page #pathways>div>div>a{transition:transform .28s ease,border-color .28s ease,box-shadow .28s ease}
+main.ssa-landing-page #pathways>div>div>a:hover{transform:translateY(-4px)}
+@media(prefers-reduced-motion:reduce){
+  main.ssa-landing-page .ssa-landing-hero__image,
+  main.ssa-landing-page .ssa-landing-hero h1,
+  main.ssa-landing-page .ssa-landing-hero .bg-[#171a16],
+  main.ssa-landing-page .ssa-landing-hero a[class*="bg-[#191b17]"]{animation:none!important}
+  main.ssa-landing-page #pathways>div>div>a{transition:none!important}
+}
