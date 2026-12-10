@@ -37,8 +37,9 @@ async function readBoundedBody(request: Request, limit: number): Promise<Uint8Ar
 }
 
 function requestIp(request: NextRequest) {
-  return request.headers.get("x-real-ip")?.trim() ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+  // Vercel sets x-real-ip at the edge. Do not trust the client-controlled
+  // first entry of x-forwarded-for as a rate-limit identity.
+  return request.headers.get("x-real-ip")?.trim() || "unknown";
 }
 
 export async function POST(request: NextRequest) {
