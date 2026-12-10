@@ -51,7 +51,8 @@ export async function requireAcademyRole(roles: string[], loginPath = "/login") 
     return await requireAcademyUser(roles);
   } catch (error) {
     if (error instanceof AcademySessionServiceError) redirect("/session-check");
-    if (error instanceof Error && (error.message === "FORBIDDEN" || error.message === "ACCOUNT_NOT_ACTIVE")) redirect("/account-access");
+    if (error instanceof Error && error.message === "ACCOUNT_NOT_ACTIVE") redirect("/account-access?reason=inactive");
+    if (error instanceof Error && error.message === "FORBIDDEN") redirect("/account-access?reason=role");
     redirect(loginPath);
   }
 }
