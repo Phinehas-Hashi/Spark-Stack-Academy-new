@@ -266,3 +266,17 @@
 @media(prefers-reduced-transparency:reduce){.ssa-auth-card,.ssa-auth-signup>div>div{background:#171817!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
 @media(max-width:767px){.ssa-auth-page{padding:14px 13px 18px}.ssa-auth-header{margin-bottom:18px}.ssa-auth-waves{width:160%;left:-30%;opacity:.94}.ssa-auth-wave{animation-duration:9s}.ssa-auth-wrap:has(.ssa-institution-register){width:100%}.ssa-institution-register .ssa-auth-signup>div>div{grid-template-columns:1fr}.ssa-institution-register .ssa-auth-signup aside{min-height:210px!important}.ssa-auth-signup>div>div{border-radius:24px!important}}
 @media(prefers-reduced-motion:reduce){.ssa-auth-wave,.ssa-auth-orb{animation:none!important;filter:none!important}}
+
+.ssa-auth-signup-brand{display:inline-flex!important;align-items:center;gap:10px;color:#f7f2e8!important;font-size:12px!important;font-weight:900;letter-spacing:.12em}
+.ssa-auth-signup-brand img{display:block;width:42px;height:42px;object-fit:contain;filter:drop-shadow(0 0 12px rgba(215,180,105,.18))}
+.ssa-auth-signup-brand b{color:#e2c27d}
+.ssa-auth-signup>div>header>a:first-child:before{display:none!important}
+.ssa-auth-signup>div>header>a:first-child{font-size:12px!important}
+.ssa-institution-register .ssa-auth-signup section input:not([type=checkbox]),.ssa-institution-register .ssa-auth-signup section select{border:1px solid rgba(255,255,255,.15)!important;background:rgba(255,255,255,.06)!important;color:#f8f2e8!important;border-radius:14px!important}
+.ssa-institution-register .ssa-auth-signup section input::placeholder{color:rgba(242,233,216,.35)!important}
+.ssa-institution-register .ssa-auth-signup section input:focus,.ssa-institution-register .ssa-auth-signup section select:focus{border-color:#dfbd77!important;box-shadow:0 0 0 3px rgba(223,189,119,.13)!important}
+.ssa-institution-register .ssa-auth-signup section select option{background:#1b1a17;color:#fff}
+.ssa-institution-register .ssa-auth-signup section .bg-\[\#f8f7f4\],.ssa-institution-register .ssa-auth-signup section .bg-\[\#fbfaf7\]{background:rgba(255,255,255,.045)!important;border-color:rgba(226,190,115,.25)!important}
+.ssa-institution-register .ssa-auth-signup section>div>h2,.ssa-institution-register .ssa-auth-signup section h2{color:#f7f1e6!important}
+.ssa-institution-register .ssa-auth-signup section>div>p,.ssa-institution-register .ssa-auth-signup section p{color:rgba(244,237,222,.68)}
+.ssa-institution-register .ssa-auth-signup section .ssa-button{min-height:54px;border:1px solid rgba(255,226,158,.55);background:linear-gradient(110deg,#f1d58f,#d6ad5d 55%,#a97b32);color:#1a160e}
