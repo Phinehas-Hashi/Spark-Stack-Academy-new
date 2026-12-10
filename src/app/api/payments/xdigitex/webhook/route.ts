@@ -28,9 +28,26 @@ export async function POST(request: Request) {
   if (process.env.VERCEL_ENV === "preview") {
     return NextResponse.json({ error: "Payment webhooks are disabled in Preview." }, { status: 403 });
   }
+  const contentLength = Number(request.headers.get("content-length") || 0);
+  if (contentLength > 32_768) {
+    return NextResponse.json({ error: "Webhook payload is too large." }, { status: 413 });
+  }
+  const contentType = request.headers.get("content-type") || "";
+  if (!contentType.toLowerCase().includes("application/json")) {
+    return NextResponse.json({ error: "Webhook content type must be application/json." }, { status: 415 });
+  }
+
   let payload: XdigitexWebhook;
   try {
-    payload = await request.json() as XdigitexWebhook;
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 32_768) {
+      return NextResponse.json({ error: "Webhook payload is too large." }, { status: 413 });
+    }
+    const parsed: unknown = JSON.parse(rawBody);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+      return NextResponse.json({ error: "Webhook body must be a JSON object." }, { status: 400 });
+    }
+    payload = parsed as XdigitexWebhook;
   } catch {
     return NextResponse.json({ error: "Invalid webhook JSON." }, { status: 400 });
   }
