@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isAuthorized, readBoundedBody, parseAssistantQuery } from "../src/lib/internal-assistant-security.js";
+import { isAuthorized, readBoundedBody, parseAssistantQuery } from "../src/lib/internal-assistant-security.mjs";
 
 const token = "a".repeat(48);
 const headers = (value) => new Headers(value ? { authorization: value } : {});
