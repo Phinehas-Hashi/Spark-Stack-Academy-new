@@ -32,6 +32,8 @@ jobs:
         run: npm install
       - name: Type-check
         run: npm run typecheck
+      - name: Test Spark Assistant internal API security
+        run: npm run test:assistant
       - name: Lint
         run: npm run lint
       - name: Build Next.js application
