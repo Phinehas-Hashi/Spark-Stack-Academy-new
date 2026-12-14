@@ -30,11 +30,38 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ status: "ok", message: "Academy assistant integration is available." }, { headers: { "Cache-Control": "no-store" } });
 }
 
+async function readBoundedBody(request: NextRequest): Promise<string | null> {
+  const reader = request.body?.getReader();
+  if (!reader) return "";
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > 4096) {
+        try { await reader.cancel(); } catch { /* stream already closed */ }
+        return null;
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return null;
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
 export async function POST(request: NextRequest) {
   if (!authorized(request)) return reject();
-  let rawBody: string;
-  try { rawBody = await request.text(); } catch { return NextResponse.json({ error: "Invalid search request." }, { status: 400 }); }
-  if (rawBody.length > 4096) return NextResponse.json({ error: "Invalid search request." }, { status: 400 });
+  const rawBody = await readBoundedBody(request);
+  if (rawBody === null) return NextResponse.json({ error: "Invalid search request." }, { status: 400 });
   let body: unknown;
   try { body = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "Invalid search request." }, { status: 400 }); }
   if (!body || typeof body !== "object" || !("query" in body) || typeof body.query !== "string" || body.query.trim().length < 2 || body.query.length > 500) {
