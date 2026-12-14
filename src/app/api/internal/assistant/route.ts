@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAuthorized, readBoundedBody, parseAssistantQuery } from "@/lib/internal-assistant-security";
+import { isAuthorized, readBoundedBody, parseAssistantQuery } from "@/lib/internal-assistant-security.mjs";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
