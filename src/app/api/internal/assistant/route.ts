@@ -31,10 +31,11 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!authorized(request)) return reject();
-  const length = Number(request.headers.get("content-length") ?? "0");
-  if (length > 4096) return NextResponse.json({ error: "Invalid search request." }, { status: 400 });
+  let rawBody: string;
+  try { rawBody = await request.text(); } catch { return NextResponse.json({ error: "Invalid search request." }, { status: 400 }); }
+  if (rawBody.length > 4096) return NextResponse.json({ error: "Invalid search request." }, { status: 400 });
   let body: unknown;
-  try { body = await request.json(); } catch { return NextResponse.json({ error: "Invalid search request." }, { status: 400 }); }
+  try { body = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "Invalid search request." }, { status: 400 }); }
   if (!body || typeof body !== "object" || !("query" in body) || typeof body.query !== "string" || body.query.trim().length < 2 || body.query.length > 500) {
     return NextResponse.json({ error: "A search query between 2 and 500 characters is required." }, { status: 400 });
   }
