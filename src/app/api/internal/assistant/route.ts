@@ -14,6 +14,7 @@ const knowledge = [
 
 function authorized(request: NextRequest) {
   const expected = process.env.SPARK_ASSISTANT_INTERNAL_TOKEN ?? "";
+  if (expected.length < 32) return false;
   const supplied = request.headers.get("authorization") ?? "";
   const match = /^Bearer ([A-Za-z0-9._~+/-]+=*)$/.exec(supplied);
   if (!expected || !match || match[1].length !== expected.length) return false;
