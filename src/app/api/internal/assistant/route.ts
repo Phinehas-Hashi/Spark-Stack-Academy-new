@@ -1,5 +1,5 @@
-import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
+import { isAuthorized, readBoundedBody, parseAssistantQuery } from "@/lib/internal-assistant-security";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -13,12 +13,7 @@ const knowledge = [
 ];
 
 function authorized(request: NextRequest) {
-  const expected = process.env.SPARK_ASSISTANT_INTERNAL_TOKEN ?? "";
-  if (expected.length < 32) return false;
-  const supplied = request.headers.get("authorization") ?? "";
-  const match = /^Bearer ([A-Za-z0-9._~+/-]+=*)$/.exec(supplied);
-  if (!expected || !match || match[1].length !== expected.length) return false;
-  return timingSafeEqual(Buffer.from(match[1]), Buffer.from(expected));
+  return isAuthorized(request.headers);
 }
 
 function reject() {
@@ -30,44 +25,13 @@ export async function GET(request: NextRequest) {
   return NextResponse.json({ status: "ok", message: "Academy assistant integration is available." }, { headers: { "Cache-Control": "no-store" } });
 }
 
-async function readBoundedBody(request: NextRequest): Promise<string | null> {
-  const reader = request.body?.getReader();
-  if (!reader) return "";
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      total += value.byteLength;
-      if (total > 4096) {
-        try { await reader.cancel(); } catch { /* stream already closed */ }
-        return null;
-      }
-      chunks.push(value);
-    }
-  } catch {
-    return null;
-  }
-  const bytes = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    bytes.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return new TextDecoder().decode(bytes);
-}
-
 export async function POST(request: NextRequest) {
   if (!authorized(request)) return reject();
   const rawBody = await readBoundedBody(request);
   if (rawBody === null) return NextResponse.json({ error: "Invalid search request." }, { status: 400 });
-  let body: unknown;
-  try { body = JSON.parse(rawBody); } catch { return NextResponse.json({ error: "Invalid search request." }, { status: 400 }); }
-  if (!body || typeof body !== "object" || !("query" in body) || typeof body.query !== "string" || body.query.trim().length < 2 || body.query.length > 500) {
-    return NextResponse.json({ error: "A search query between 2 and 500 characters is required." }, { status: 400 });
-  }
-  const terms = body.query.toLowerCase().split(/[^a-z0-9]+/).filter((term: string) => term.length > 1);
+  const parsed = parseAssistantQuery(rawBody);
+  if (!parsed) return NextResponse.json({ error: "A search query between 2 and 500 characters is required." }, { status: 400 });
+  const terms = parsed.query.toLowerCase().split(/[^a-z0-9]+/).filter((term: string) => term.length > 1);
   const results = knowledge
     .map((item) => ({ ...item, score: terms.filter((term: string) => (item.title + " " + item.summary).toLowerCase().includes(term)).length }))
     .filter((item) => item.score > 0)
