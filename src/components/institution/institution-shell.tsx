@@ -121,7 +121,7 @@ export function InstitutionShell({
     </aside>
 
     {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden">
-      <button aria-label="Close institution navigation" onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm"/>
+      <button aria-label="Close institution navigation" onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-black/65"/>
       <aside className="relative flex h-full w-[min(88vw,330px)] flex-col overflow-hidden border-r border-white/10 bg-[#151614] px-4 py-5 text-white shadow-2xl">
         <div className="mb-6 flex items-center justify-between">
           <Link href={hrefFor("overview")} onClick={() => setMobileOpen(false)} className="flex items-center gap-3"><img src="/brand/academy-mark.svg" alt="" className="h-10 w-10"/><span className="text-xs font-black tracking-widest">SPARK STACK<br/><span className="text-[9px] text-[#d7b66f]">INSTITUTION</span></span></Link>
