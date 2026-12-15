@@ -1,27 +1,32 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 
 const SPLASH_KEY = "ssa:opening-ceremony:seen";
 
 export function AcademyOpeningCeremony() {
   const [visible, setVisible] = useState(false);
-  const startedRef = useRef(false);
+  const pathname = usePathname();
 
   useEffect(() => {
-    try {
-      const alreadySeen = window.sessionStorage.getItem(SPLASH_KEY) === "1";
-      if (alreadySeen && !startedRef.current) return;
-      window.sessionStorage.setItem(SPLASH_KEY, "1");
-    } catch {
-      // If storage is unavailable, show the ceremony for this page visit.
+    if (pathname !== "/") {
+      setVisible(false);
+      return;
     }
 
-    startedRef.current = true;
+    try {
+      if (window.sessionStorage.getItem(SPLASH_KEY) === "1") return;
+      window.sessionStorage.setItem(SPLASH_KEY, "1");
+    } catch {
+      // Continue with a short intro when session storage is unavailable.
+    }
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setVisible(true);
-    const timeout = window.setTimeout(() => setVisible(false), 5000);
+    const timeout = window.setTimeout(() => setVisible(false), 1700);
     return () => window.clearTimeout(timeout);
-  }, []);
+  }, [pathname]);
 
   if (!visible) return null;
 
@@ -72,6 +77,7 @@ export function AcademyOpeningCeremony() {
         <div className="ssa-ceremony-rule"><span /></div>
       </div>
       <div className="ssa-ceremony-bottom">WELCOME TO THE ACADEMY <span>•</span> ESTABLISHED FOR WHAT COMES NEXT</div>
+      <button type="button" className="ssa-ceremony-skip" onClick={() => setVisible(false)}>Skip intro</button>
     </div>
   );
 }
