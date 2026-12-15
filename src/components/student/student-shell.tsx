@@ -104,7 +104,7 @@ export function StudentShell({ children, name, avatarUrl, verification, sparkVer
     </div>}
 
     <main className="min-h-screen lg:pl-[272px]">
-      <header className="sticky top-0 z-20 border-b border-[#e5e1d8] bg-[#fbfaf7]/95 shadow-[0_4px_20px_rgba(22,22,18,.035)] backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-[#e5e1d8] bg-[#fbfaf7] shadow-[0_4px_20px_rgba(22,22,18,.035)]">
         <div className="flex h-[76px] items-center gap-3 px-4 sm:px-6 xl:px-9">
           <button onClick={() => setMobileOpen(true)} aria-label="Open navigation" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e7e2d8] bg-white text-[#292820] lg:hidden"><Menu size={19}/></button>
           <div className="min-w-0 flex-1">
