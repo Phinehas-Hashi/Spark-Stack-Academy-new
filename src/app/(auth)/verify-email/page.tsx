@@ -97,7 +97,7 @@ export default function VerifyEmailPage() {
   }
 
   return <SparkAuthShell mode="login">
-    <main className="mx-auto flex min-h-[70vh] w-full max-w-xl items-center px-4 py-10">
+    <div className="mx-auto flex min-h-[70vh] w-full max-w-xl items-center px-4 py-10">
       <section className="w-full rounded-3xl border border-[#e8dfcc] bg-white p-6 shadow-[0_24px_80px_rgba(31,27,20,.08)] sm:p-9">
         <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#f7f1e4] text-3xl text-[#987638]" aria-hidden="true">✉</div>
         <p className="mt-6 text-center text-[10px] font-extrabold uppercase tracking-[.2em] text-[#987638]">Spark Stack Academy · Account security</p>
@@ -127,6 +127,6 @@ export default function VerifyEmailPage() {
           </div>
         </>}
       </section>
-    </main>
+    </div>
   </SparkAuthShell>;
 }
