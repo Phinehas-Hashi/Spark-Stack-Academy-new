@@ -43,7 +43,8 @@ export async function getFounderSecuritySettings(): Promise<FounderSecuritySetti
     sessionHours: boundedInteger(saved.sessionHours, defaults.sessionHours, 1, 72),
     maxLoginAttempts: boundedInteger(saved.maxLoginAttempts, defaults.maxLoginAttempts, 3, 20),
     lockoutMinutes: boundedInteger(saved.lockoutMinutes, defaults.lockoutMinutes, 5, 240),
-    requireVerifiedEmail: typeof saved.requireVerifiedEmail === "boolean" ? saved.requireVerifiedEmail : defaults.requireVerifiedEmail,
+    // Email verification is a mandatory Academy-wide access requirement and cannot be disabled.
+    requireVerifiedEmail: true,
     notifyPrivilegedChanges: typeof saved.notifyPrivilegedChanges === "boolean" ? saved.notifyPrivilegedChanges : defaults.notifyPrivilegedChanges,
     adminInvitationHours: boundedInteger(saved.adminInvitationHours, defaults.adminInvitationHours, 1, 168),
   };

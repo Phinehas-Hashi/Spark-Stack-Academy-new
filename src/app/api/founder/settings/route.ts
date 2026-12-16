@@ -54,6 +54,7 @@ export async function GET(){
   for(const row of settings.data??[])if(sectionKeys.has(row.config_key))configuration[row.config_key]={
    ...(FOUNDER_CONFIG_DEFAULTS[row.config_key as FounderConfigSection]),...(row.config_value as Record<string,unknown>)
   };
+  configuration.security = { ...(configuration.security as Record<string, unknown>), requireVerifiedEmail: true };
   const env={
    supabase:!!(process.env.SUPABASE_URL||process.env.NEXT_PUBLIC_SUPABASE_URL)&&!!(process.env.SUPABASE_SERVICE_ROLE_KEY||process.env.SUPABASE_SECRET_KEY),
    firebase:!!(process.env.FIREBASE_ADMIN_PROJECT_ID&&process.env.FIREBASE_ADMIN_CLIENT_EMAIL&&process.env.FIREBASE_ADMIN_PRIVATE_KEY),

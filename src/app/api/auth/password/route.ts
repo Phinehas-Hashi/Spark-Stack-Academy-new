@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
       throw error;
     }
 
-    if (settings.requireVerifiedEmail && identity.email_verified !== true) {
+    if (identity.email_verified !== true) {
       let verificationResponse: Response;
       try {
         verificationResponse = await fetch(
@@ -118,7 +118,7 @@ export async function POST(request: NextRequest) {
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ requestType: "VERIFY_EMAIL", idToken: result.idToken }),
+            body: JSON.stringify({ requestType: "VERIFY_EMAIL", idToken: result.idToken, continueUrl: `${request.nextUrl.origin}/verify-email`, canHandleCodeInApp: false }),
             cache: "no-store",
           },
         );

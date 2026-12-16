@@ -32,6 +32,8 @@ export async function requireAcademyUser(allowedRoles?: string[]) {
     throw new AcademySessionServiceError();
   }
 
+  if (identity.email_verified !== true) throw new Error("EMAIL_NOT_VERIFIED");
+
   const db = createSupabaseAdminClient();
   const { data, error } = await db
     .from("profiles")
@@ -51,6 +53,7 @@ export async function requireAcademyRole(roles: string[], loginPath = "/login") 
     return await requireAcademyUser(roles);
   } catch (error) {
     if (error instanceof AcademySessionServiceError) redirect("/session-check");
+    if (error instanceof Error && error.message === "EMAIL_NOT_VERIFIED") redirect("/verify-email?reason=required");
     if (error instanceof Error && error.message === "ACCOUNT_NOT_ACTIVE") redirect("/account-access?reason=inactive");
     if (error instanceof Error && error.message === "FORBIDDEN") redirect("/account-access?reason=role");
     redirect(loginPath);
