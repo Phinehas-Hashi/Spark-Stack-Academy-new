@@ -238,7 +238,7 @@ export default function SparkLearningStudio({
           </section>
         </main>
 
-        <aside id="course-curriculum" role="dialog" aria-modal="true" aria-label="Course curriculum" onClick={() => setShowPlaylist(false)} className={`${showPlaylist ? "flex" : "hidden"} fixed inset-0 z-50 items-center justify-center bg-black/75 p-3 backdrop-blur-sm sm:p-6`}>
+        <aside id="course-curriculum" role="dialog" aria-modal="true" aria-label="Course curriculum" onClick={() => setShowPlaylist(false)} className={`${showPlaylist ? "flex" : "hidden"} fixed inset-0 z-50 items-center justify-center bg-black/80 p-3 sm:p-6`}>
           <div onClick={event => event.stopPropagation()} className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#4a402d] bg-[#171713] shadow-2xl">
             <div className="border-b border-white/10 p-5">
               <div className="flex items-start justify-between gap-3">

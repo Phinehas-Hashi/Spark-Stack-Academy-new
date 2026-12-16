@@ -95,7 +95,7 @@ export function StudentShell({ children, name, avatarUrl, verification, sparkVer
     </aside>
 
     {mobileOpen && <div className="fixed inset-0 z-50 lg:hidden">
-      <button aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-black/60 backdrop-blur-sm"/>
+      <button aria-label="Close navigation" onClick={() => setMobileOpen(false)} className="absolute inset-0 bg-black/65"/>
       <aside className="relative flex h-full w-[min(86vw,320px)] flex-col overflow-hidden border-r border-white/10 bg-[#151614] px-4 py-5 text-white shadow-2xl">
         <div className="mb-7 flex items-center justify-between"><Link href="/student" onClick={() => setMobileOpen(false)} className="flex items-center gap-3"><img src="/brand/academy-mark.svg" alt="" className="h-10 w-10"/><span className="text-xs font-black tracking-widest">SPARK STACK<br/><span className="text-[9px] text-[#d7b66f]">ACADEMY</span></span></Link><button onClick={() => setMobileOpen(false)} aria-label="Close menu" className="rounded-lg p-2 text-white/70 hover:bg-white/10"><X size={19}/></button></div>
         <div className="min-h-0 flex-1 overflow-y-auto pr-1"><Navigation mobile /></div>
@@ -104,7 +104,7 @@ export function StudentShell({ children, name, avatarUrl, verification, sparkVer
     </div>}
 
     <main className="min-h-screen lg:pl-[272px]">
-      <header className="sticky top-0 z-20 border-b border-[#e5e1d8] bg-[#fbfaf7]/95 shadow-[0_4px_20px_rgba(22,22,18,.035)] backdrop-blur-xl">
+      <header className="sticky top-0 z-20 border-b border-[#e5e1d8] bg-[#fbfaf7] shadow-[0_4px_20px_rgba(22,22,18,.035)]">
         <div className="flex h-[76px] items-center gap-3 px-4 sm:px-6 xl:px-9">
           <button onClick={() => setMobileOpen(true)} aria-label="Open navigation" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#e7e2d8] bg-white text-[#292820] lg:hidden"><Menu size={19}/></button>
           <div className="min-w-0 flex-1">
