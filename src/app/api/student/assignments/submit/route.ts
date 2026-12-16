@@ -12,10 +12,10 @@ export async function POST(request: Request) {
   const assignmentId = String(form.get("assignmentId") || "");
   const submissionText = String(form.get("submissionText") || "").trim();
   const requestedReturn = String(form.get("returnTo") || "");
-  const back = new URL(
-    requestedReturn.startsWith("/student/course-player?") ? requestedReturn : "/student/assignments",
-    request.url,
-  );
+  const safeReturn = requestedReturn.startsWith("/student/course-player?") || requestedReturn.startsWith("/student/assignment-details?")
+    ? requestedReturn
+    : "/student/assignments";
+  const back = new URL(safeReturn, request.url);
   if (!uuid.test(assignmentId) || submissionText.length < 5 || submissionText.length > 12000) {
     return NextResponse.redirect(back, 303);
   }
