@@ -98,6 +98,11 @@ export default function SignupPage() {
         router.replace(destination); router.refresh();
         return;
       }
+      const csrfForSignOut=await fetch("/api/auth/session",{method:"GET",credentials:"same-origin",cache:"no-store"});
+      if(!csrfForSignOut.ok)throw new Error("Your account was created, but we could not secure the verification step. Please sign out and sign in again.");
+      const {csrfToken:signOutCsrf}=await csrfForSignOut.json() as {csrfToken:string};
+      const clearPreviousSession=await fetch("/api/auth/session",{method:"DELETE",credentials:"same-origin",headers:{"X-CSRF-Token":signOutCsrf}});
+      if(!clearPreviousSession.ok)throw new Error("Your account was created, but an existing Academy session could not be cleared. Sign out before continuing.");
       setVerificationNotice(verificationEmailSent ? "sent" : "retry");
     }catch(cause){
       const code=(cause as {code?:string})?.code;
