@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, sendEmailVerification, signInWithCustomToken, updateProfile } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification, signInWithCustomToken, signInWithEmailAndPassword, updateProfile } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 import { SparkAuthShell } from "@/components/auth/SparkAuthShell";
 
@@ -34,6 +34,7 @@ export default function SignupPage() {
     event.preventDefault(); setBusy(true); setError("");
     try{
       let verificationEmailSent = false;
+      let emailAlreadyVerified = false;
       const cleanName=fullName.trim().replace(/\s+/g," ");
       const cleanExpertise=expertise.trim().replace(/\s+/g," ");
       const cleanRegion=region.trim().replace(/\s+/g," ");
@@ -47,11 +48,18 @@ export default function SignupPage() {
       const passwordLogin=await fetch("/api/auth/password",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:email.trim().toLowerCase(),password})});
       const passwordResult=await passwordLogin.json() as {customToken?:string;emailVerificationRequired?:boolean;error?:string};
       if(passwordLogin.ok){
-        if(passwordResult.emailVerificationRequired) throw new Error("This account exists but its email is not verified. Sign in and complete email verification before continuing.");
-        if(!passwordResult.customToken) throw new Error("The sign-in service returned an incomplete response.");
-        const credential=await signInWithCustomToken(auth,passwordResult.customToken);
-        await updateProfile(credential.user,{displayName:cleanName});
-        idToken=await credential.user.getIdToken(true);
+        if(passwordResult.emailVerificationRequired){
+          const credential=await signInWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
+          emailAlreadyVerified=credential.user.emailVerified;
+          verificationEmailSent=true;
+          idToken=await credential.user.getIdToken(true);
+        }else{
+          if(!passwordResult.customToken) throw new Error("The sign-in service returned an incomplete response.");
+          const credential=await signInWithCustomToken(auth,passwordResult.customToken);
+          emailAlreadyVerified=credential.user.emailVerified;
+          await updateProfile(credential.user,{displayName:cleanName});
+          idToken=await credential.user.getIdToken(true);
+        }
       }else if(passwordLogin.status===401){
         const availabilityResponse=await fetch("/api/public/portal-availability",{cache:"no-store"});
         if(!availabilityResponse.ok) throw new Error("Registration is temporarily unavailable. Please try again.");
@@ -62,6 +70,7 @@ export default function SignupPage() {
         try {
           const credential=await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
           await updateProfile(credential.user,{displayName:cleanName});
+          emailAlreadyVerified=credential.user.emailVerified;
           try {
             await sendEmailVerification(credential.user, { url: `${window.location.origin}/verify-email${role === "instructor" ? "?pending=instructor" : ""}`, handleCodeInApp: false });
             verificationEmailSent = true;
@@ -79,6 +88,16 @@ export default function SignupPage() {
       const registration=await fetch("/api/auth/register",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken,fullName:cleanName,role,expertise:role==="instructor"?cleanExpertise:null,country,region:cleanRegion,acceptedTerms,acceptedPrivacy})});
       const result=await registration.json() as {error?:string;role?:AccountRole;accountStatus?:string};
       if(!registration.ok)throw new Error(result.error??"We could not create your Academy profile.");
+      if(emailAlreadyVerified){
+        const csrfResponse=await fetch("/api/auth/session",{method:"GET",credentials:"same-origin"});
+        if(!csrfResponse.ok)throw new Error("Could not initialise a secure sign-in.");
+        const {csrfToken}=await csrfResponse.json() as {csrfToken:string};
+        const sessionResponse=await fetch("/api/auth/session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},body:JSON.stringify({idToken})});
+        if(!sessionResponse.ok)throw new Error("Your account is verified, but secure sign-in could not be established. Please sign in.");
+        const destination=result.role==="instructor"&&result.accountStatus==="pending"?"/instructor-pending":result.role==="instructor"?"/instructor":"/student";
+        router.replace(destination); router.refresh();
+        return;
+      }
       setVerificationNotice(verificationEmailSent ? "sent" : "retry");
     }catch(cause){
       const code=(cause as {code?:string})?.code;
