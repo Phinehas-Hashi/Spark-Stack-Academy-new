@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createUserWithEmailAndPassword, sendEmailVerification, signInWithCustomToken, updateProfile } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
-import { SparkAuthShell, SparkAuthTransition } from "@/components/auth/SparkAuthShell";
+import { SparkAuthShell } from "@/components/auth/SparkAuthShell";
 
 type AccountRole = "student" | "instructor";
 const countries = ["Kenya","Uganda","Tanzania","Rwanda","Burundi","South Sudan","Ethiopia","Somalia","Nigeria","Ghana","South Africa","United States","United Kingdom","Canada","India","Other"];
@@ -19,7 +19,6 @@ export default function SignupPage() {
   const [showPassword,setShowPassword]=useState(false); const [showConfirm,setShowConfirm]=useState(false);
   const [acceptedTerms,setAcceptedTerms]=useState(false); const [acceptedPrivacy,setAcceptedPrivacy]=useState(false);
   const [busy,setBusy]=useState(false); const [error,setError]=useState("");
-  const [transition,setTransition]=useState(false);
   const [verificationNotice,setVerificationNotice]=useState<"sent"|"retry"|"">("");
 
   const checks=useMemo(()=>[
@@ -99,7 +98,6 @@ export default function SignupPage() {
 
   const field="mt-2 h-12 w-full rounded-xl border border-[#e5e0d5] bg-white px-4 text-sm text-[#222] outline-none transition focus:border-[#b8914d] focus:ring-2 focus:ring-[#c9a45c]/15";
   return <SparkAuthShell mode="signup"><div className="ssa-auth-signup">
-    {transition&&<SparkAuthTransition step="workspace"/>}
     {verificationNotice && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4" role="dialog" aria-modal="true" aria-labelledby="verification-dialog-title"><div className="w-full max-w-md rounded-2xl border border-[#e8dfcc] bg-white p-6 shadow-2xl"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#f7f1e4] text-2xl text-[#987638]">✉</div><h2 id="verification-dialog-title" className="mt-4 text-center text-xl font-semibold text-[#191919]">{verificationNotice === "sent" ? "Verification email requested" : "One more step: verify your email"}</h2><p className="mt-2 text-center text-sm leading-6 text-[#77736b]">{verificationNotice === "sent" ? `Firebase accepted the verification email request for ${email.trim().toLowerCase()}. Check your inbox and spam folder.` : `Your account was created, but we could not confirm that the verification email was sent. You can retry from the verification screen.`}</p><button type="button" onClick={()=>router.replace("/verify-email")} className="ssa-button mt-6 w-full">Continue to email verification</button><p className="mt-3 text-center text-xs text-[#8b867d]">Dashboard access remains locked until your email is verified.</p></div></div> }
     <div className="mx-auto max-w-6xl">
       <header className="mb-8 flex items-center justify-between">
