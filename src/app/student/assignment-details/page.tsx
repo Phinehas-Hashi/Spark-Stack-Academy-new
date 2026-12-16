@@ -56,7 +56,7 @@ export default async function AssignmentDetailsPage({
         <p><b className="block text-[#514a3d]">Maximum score</b>{assignment.max_score}</p>
       </div>
       <p className={"mt-4 rounded-lg p-3 text-xs " + (canSubmit ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>{availability}</p>
-      {error === "not-open" && <p role="alert" className="mt-3 text-xs text-amber-800">The submission window has not opened yet.</p>}
+      {searchParams && false && <p/>}{error === "not-open" && <p role="alert" className="mt-3 text-xs text-amber-800">The submission window has not opened yet.</p>}
       {error === "closed" && <p role="alert" className="mt-3 text-xs text-amber-800">The deadline has passed and late submissions are disabled.</p>}
       {error === "maintenance" && <p role="alert" className="mt-3 text-xs text-amber-800">Submissions are temporarily paused during maintenance.</p>}
       {submission ? <div className="mt-4 rounded-xl border border-[#eee9df] p-4 text-xs">
@@ -65,7 +65,7 @@ export default async function AssignmentDetailsPage({
         <p className="mt-2">Score: {submission.score ?? "Not graded"}</p>
         {submission.feedback && <p className="mt-2">Feedback: {submission.feedback}</p>}
       </div> : canSubmit ? <form action="/api/student/assignments/submit" method="post" className="mt-4 space-y-3">
-        <input type="hidden" name="assignmentId" value={assignment.id}/>
+        <input type="hidden" name="assignmentId" value={assignment.id}/><input type="hidden" name="returnTo" value={"/student/assignment-details?assignmentId=" + assignment.id}/>
         <textarea name="submissionText" required minLength={5} maxLength={12000} rows={8} placeholder="Write your submission or include a link to your work..." className="w-full rounded-lg border border-[#e9e4da] p-3 text-sm"/>
         <button className="rounded-lg bg-[#1b1b18] px-5 py-3 text-xs font-semibold text-white">Submit assignment</button>
       </form> : null}
