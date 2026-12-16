@@ -47,7 +47,7 @@ export function PortalLogoutButton() {
       window.setTimeout(() => {
         router.replace("/login?signedOut=1");
         router.refresh();
-      }, 2600);
+      }, 3400);
     } catch (error) {
       setBusy(false);
       setErrorMessage(error instanceof Error ? error.message : "Sign-out failed. Please try again.");
@@ -73,8 +73,8 @@ export function PortalLogoutButton() {
           <div className="ssa-closing-content">
             <div className="ssa-closing-seal">S</div>
             <p>SPARK STACK INTERNATIONAL TECH FIRM</p>
-            <h2>THE ACADEMY IS NOW CLOSED</h2>
-            <span>Your session has been securely terminated.</span>
+            <h2>SESSION SECURELY TERMINATED</h2>
+            <span>Thank you for studying with us.</span>
             <small>THANK YOU FOR BEING PART OF SPARK STACK ACADEMY</small>
           </div>
         </div>
