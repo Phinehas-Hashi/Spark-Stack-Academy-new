@@ -24,7 +24,7 @@ export function AcademyOpeningCeremony() {
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     setVisible(true);
-    const timeout = window.setTimeout(() => setVisible(false), 1700);
+    const timeout = window.setTimeout(() => setVisible(false), 5000);
     return () => window.clearTimeout(timeout);
   }, [pathname]);
 
