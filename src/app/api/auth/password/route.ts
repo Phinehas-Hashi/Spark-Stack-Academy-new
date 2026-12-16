@@ -110,7 +110,7 @@ export async function POST(request: NextRequest) {
       throw error;
     }
 
-    if (settings.requireVerifiedEmail && identity.email_verified !== true) {
+    if (identity.email_verified !== true) {
       let verificationResponse: Response;
       try {
         verificationResponse = await fetch(
