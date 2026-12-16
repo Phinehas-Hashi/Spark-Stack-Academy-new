@@ -18,7 +18,7 @@ export const FOUNDER_CONFIG_SECTIONS: readonly {key:FounderConfigSection;label:s
   {key:"sessionHours",label:"Target session lifetime (hours)",description:"Enforced for newly issued Firebase session cookies. Existing sessions keep their original expiry.",type:"number",min:1,max:72},
   {key:"maxLoginAttempts",label:"Login attempt threshold",description:"Enforced for Academy email/password sign-in through the server-side gateway. Failed attempts are tracked using a keyed hash of the email and request IP; successful sign-in clears the counter. Direct calls to Firebase Authentication remain subject to Firebase's own abuse protections.",type:"number",min:3,max:20},
   {key:"lockoutMinutes",label:"Lockout duration (minutes)",description:"Enforced for Academy email/password sign-in through the server-side gateway after the configured number of failed attempts. The lock applies to the same email and request IP; direct Firebase Authentication requests remain subject to Firebase's own abuse protections.",type:"number",min:5,max:240},
-  {key:"requireVerifiedEmail",label:"Require verified email",description:"Enforced by the server when issuing an Academy session cookie.",type:"toggle"},
+  {key:"requireVerifiedEmail",label:"Require verified email",description:"Mandatory Academy-wide security control. Email verification cannot be disabled.",type:"toggle",readOnly:true},
   {key:"notifyPrivilegedChanges",label:"Alert on privileged access changes",description:"Policy preference for founder security alerts.",type:"toggle"},
   {key:"adminInvitationHours",label:"Administrator invitation expiry (hours)",description:"Enforced when the Founder creates a new administrator invitation. Existing invitations keep their original expiry.",type:"number",min:1,max:168}
  ]},
