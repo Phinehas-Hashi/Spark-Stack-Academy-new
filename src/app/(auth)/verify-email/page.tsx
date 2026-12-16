@@ -60,6 +60,12 @@ export default function VerifyEmailPage() {
         const result = await sessionResponse.json().catch(() => ({})) as { error?: string };
         throw new Error(result.error ?? "Your email is verified, but the Academy session could not be started. Sign in again.");
       }
+      const pendingInstructor = new URLSearchParams(window.location.search).get("pending") === "instructor";
+      if (pendingInstructor) {
+        router.replace("/instructor-pending");
+        router.refresh();
+        return;
+      }
       const destinationResponse = await fetch("/api/auth/destination", { credentials: "same-origin", cache: "no-store" });
       const destination = await destinationResponse.json() as { redirectTo?: string; error?: string };
       if (!destinationResponse.ok || !destination.redirectTo) throw new Error(destination.error ?? "Your account does not have an active workspace.");
@@ -81,7 +87,7 @@ export default function VerifyEmailPage() {
     }
     setBusy(true); setError(""); setNotice("");
     try {
-      await sendEmailVerification(current, { url: `${window.location.origin}/verify-email`, handleCodeInApp: false });
+      await sendEmailVerification(current, { url: `${window.location.origin}/verify-email${new URLSearchParams(window.location.search).get("pending") === "instructor" ? "?pending=instructor" : ""}`, handleCodeInApp: false });
       setNotice(`Firebase accepted a new verification email request for ${current.email ?? "your account"}. Check your inbox and spam folder.`);
     } catch (cause) {
       setError(messageFor(cause));
