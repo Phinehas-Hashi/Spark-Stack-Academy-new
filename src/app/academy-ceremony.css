@@ -1,4 +1,4 @@
-.ssa-ceremony{position:fixed;inset:0;z-index:99999;overflow:hidden;display:grid;place-items:center;background:#080a07;color:#f3e6c8;isolation:isolate;pointer-events:none;animation:ssa-ceremony-exit .25s ease-in 1.45s both}
+.ssa-ceremony{position:fixed;inset:0;z-index:99999;overflow:hidden;display:grid;place-items:center;background:#080a07;color:#f3e6c8;isolation:isolate;pointer-events:none;animation:ssa-ceremony-exit .3s ease-in 4.7s both}
 .ssa-ceremony-atmosphere{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 48%,rgba(213,180,112,.12),transparent 34%),linear-gradient(180deg,#0b0d09,#10120d 58%,#070806)}
 .ssa-ceremony-light{position:absolute;z-index:1;inset:0;opacity:0;background:radial-gradient(ellipse at 50% 48%,rgba(246,218,160,.3),rgba(209,170,100,.1) 23%,transparent 55%);animation:ssa-ceremony-light .8s ease-out both}
 .ssa-ceremony-door{position:absolute;z-index:3;top:0;bottom:0;width:50.2%;background:linear-gradient(90deg,#0c0e0a,#24251e 48%,#11130e);box-shadow:inset 0 0 0 1px rgba(214,183,121,.25),inset 0 0 45px rgba(0,0,0,.65);animation:ssa-door-open .65s cubic-bezier(.76,0,.2,1) both}
