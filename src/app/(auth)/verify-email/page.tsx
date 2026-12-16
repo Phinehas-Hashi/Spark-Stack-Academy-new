@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { reload, sendEmailVerification, signOut, type User } from "firebase/auth";
+import { onAuthStateChanged, reload, sendEmailVerification, signOut, type User } from "firebase/auth";
 import { useRouter } from "next/navigation";
 import { getFirebaseClient } from "@/lib/firebase/client";
 import { SparkAuthShell } from "@/components/auth/SparkAuthShell";
@@ -26,10 +26,11 @@ export default function VerifyEmailPage() {
 
   useEffect(() => {
     const { auth } = getFirebaseClient();
-    const current = auth.currentUser;
-    setUser(current);
-    setChecking(false);
-    if (current?.emailVerified) setVerified(true);
+    return onAuthStateChanged(auth, (current) => {
+      setUser(current);
+      setChecking(false);
+      if (current?.emailVerified) setVerified(true);
+    });
   }, []);
 
   async function refreshVerification() {
