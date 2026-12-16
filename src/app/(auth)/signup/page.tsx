@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createUserWithEmailAndPassword, signInWithCustomToken, updateProfile } from "firebase/auth";
+import { createUserWithEmailAndPassword, sendEmailVerification, signInWithCustomToken, updateProfile } from "firebase/auth";
 import { getFirebaseClient } from "@/lib/firebase/client";
 import { SparkAuthShell, SparkAuthTransition } from "@/components/auth/SparkAuthShell";
 
@@ -20,6 +20,7 @@ export default function SignupPage() {
   const [acceptedTerms,setAcceptedTerms]=useState(false); const [acceptedPrivacy,setAcceptedPrivacy]=useState(false);
   const [busy,setBusy]=useState(false); const [error,setError]=useState("");
   const [transition,setTransition]=useState(false);
+  const [verificationNotice,setVerificationNotice]=useState<"sent"|"retry"|"">("");
 
   const checks=useMemo(()=>[
     {label:"At least 8 characters",ok:password.length>=8},
@@ -33,6 +34,7 @@ export default function SignupPage() {
   async function handleSignup(event:React.FormEvent<HTMLFormElement>){
     event.preventDefault(); setBusy(true); setError("");
     try{
+      let verificationEmailSent = false;
       const cleanName=fullName.trim().replace(/\s+/g," ");
       const cleanExpertise=expertise.trim().replace(/\s+/g," ");
       const cleanRegion=region.trim().replace(/\s+/g," ");
@@ -61,7 +63,13 @@ export default function SignupPage() {
         try {
           const credential=await createUserWithEmailAndPassword(auth,email.trim().toLowerCase(),password);
           await updateProfile(credential.user,{displayName:cleanName});
-          idToken=await credential.user.getIdToken();
+          try {
+            await sendEmailVerification(credential.user, { url: `${window.location.origin}/verify-email`, handleCodeInApp: false });
+            verificationEmailSent = true;
+          } catch (verificationError) {
+            console.error("Firebase verification email request failed:", (verificationError as { code?: string })?.code ?? "unknown");
+          }
+          idToken=await credential.user.getIdToken(true);
         } catch(createError) {
           if((createError as {code?:string})?.code==="auth/email-already-in-use") throw new Error("This email already has an account. The password entered was not accepted.");
           throw createError;
@@ -72,14 +80,7 @@ export default function SignupPage() {
       const registration=await fetch("/api/auth/register",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({idToken,fullName:cleanName,role,expertise:role==="instructor"?cleanExpertise:null,country,region:cleanRegion,acceptedTerms,acceptedPrivacy})});
       const result=await registration.json() as {error?:string;role?:AccountRole;accountStatus?:string};
       if(!registration.ok)throw new Error(result.error??"We could not create your Academy profile.");
-      const csrfResponse=await fetch("/api/auth/session",{method:"GET",credentials:"same-origin"});
-      if(!csrfResponse.ok)throw new Error("Could not initialise a secure sign-in.");
-      const {csrfToken}=await csrfResponse.json() as {csrfToken:string};
-      const sessionResponse=await fetch("/api/auth/session",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json","X-CSRF-Token":csrfToken},body:JSON.stringify({idToken})});
-      if(!sessionResponse.ok)throw new Error("Your account was created, but automatic sign-in failed. Please sign in.");
-      const destination=result.role==="instructor"&&result.accountStatus==="pending"?"/instructor-pending":result.role==="instructor"?"/instructor":"/student";
-      setTransition(true);
-      router.replace(destination); router.refresh();
+      setVerificationNotice(verificationEmailSent ? "sent" : "retry");
     }catch(cause){
       const code=(cause as {code?:string})?.code;
       const friendly:Record<string,string>={
@@ -99,6 +100,7 @@ export default function SignupPage() {
   const field="mt-2 h-12 w-full rounded-xl border border-[#e5e0d5] bg-white px-4 text-sm text-[#222] outline-none transition focus:border-[#b8914d] focus:ring-2 focus:ring-[#c9a45c]/15";
   return <SparkAuthShell mode="signup"><div className="ssa-auth-signup">
     {transition&&<SparkAuthTransition step="workspace"/>}
+    {verificationNotice && <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/65 p-4" role="dialog" aria-modal="true" aria-labelledby="verification-dialog-title"><div className="w-full max-w-md rounded-2xl border border-[#e8dfcc] bg-white p-6 shadow-2xl"><div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#f7f1e4] text-2xl text-[#987638]">✉</div><h2 id="verification-dialog-title" className="mt-4 text-center text-xl font-semibold text-[#191919]">{verificationNotice === "sent" ? "Verification email requested" : "One more step: verify your email"}</h2><p className="mt-2 text-center text-sm leading-6 text-[#77736b]">{verificationNotice === "sent" ? `Firebase accepted the verification email request for ${email.trim().toLowerCase()}. Check your inbox and spam folder.` : `Your account was created, but we could not confirm that the verification email was sent. You can retry from the verification screen.`}</p><button type="button" onClick={()=>router.replace("/verify-email")} className="ssa-button mt-6 w-full">Continue to email verification</button><p className="mt-3 text-center text-xs text-[#8b867d]">Dashboard access remains locked until your email is verified.</p></div></div> }
     <div className="mx-auto max-w-6xl">
       <header className="mb-8 flex items-center justify-between">
         <Link href="/" className="ssa-auth-signup-brand"><img src="/brand/academy-mark.svg" alt="" aria-hidden="true"/> <span>SPARK STACK <b>ACADEMY</b></span></Link>
