@@ -10,9 +10,9 @@ const formatEAT = (value: string) => new Date(value).toLocaleString("en-KE", {
 export default async function AssignmentDetailsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ assignmentId?: string; error?: string }>;
+  searchParams: Promise<{ assignmentId?: string; error?: string; submitted?: string }>;
 }) {
-  const { assignmentId, error } = await searchParams;
+  const { assignmentId, error, submitted } = await searchParams;
   if (!assignmentId) notFound();
   const { db, profile } = await getStudentData();
   const { data: assignment } = await db.from("assignments")
@@ -56,7 +56,7 @@ export default async function AssignmentDetailsPage({
         <p><b className="block text-[#514a3d]">Maximum score</b>{assignment.max_score}</p>
       </div>
       <p className={"mt-4 rounded-lg p-3 text-xs " + (canSubmit ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-800")}>{availability}</p>
-      {searchParams && false && <p/>}{error === "not-open" && <p role="alert" className="mt-3 text-xs text-amber-800">The submission window has not opened yet.</p>}
+      {submitted && <p role="status" className="mb-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-800">Your assignment has been submitted.</p>}{error === "not-open" && <p role="alert" className="mt-3 text-xs text-amber-800">The submission window has not opened yet.</p>}
       {error === "closed" && <p role="alert" className="mt-3 text-xs text-amber-800">The deadline has passed and late submissions are disabled.</p>}
       {error === "maintenance" && <p role="alert" className="mt-3 text-xs text-amber-800">Submissions are temporarily paused during maintenance.</p>}
       {submission ? <div className="mt-4 rounded-xl border border-[#eee9df] p-4 text-xs">
