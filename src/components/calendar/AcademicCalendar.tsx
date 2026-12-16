@@ -33,10 +33,12 @@ export function AcademicCalendar({
   events,
   courses,
   emptyMessage = "No scheduled learning events.",
+  allowEventManagement = true,
 }: {
   events: AcademicCalendarEvent[];
   courses: CourseOption[];
   emptyMessage?: string;
+  allowEventManagement?: boolean;
 }) {
   const today = new Date();
   const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1));
@@ -67,6 +69,7 @@ export function AcademicCalendar({
   }
 
   return <div className="space-y-5">
+    {allowEventManagement && (
     <section className="rounded-2xl border border-[#e5e0d6] bg-white p-4 sm:p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div><p className="text-[9px] font-extrabold uppercase tracking-[.2em] text-[#9b7a3e]">Event management</p><h2 className="mt-1 text-base font-bold">Add to your calendar</h2><p className="mt-1 text-[10px] text-[#898377]">Schedule teaching sessions, office hours or personal events. Times use East Africa Time.</p></div>
@@ -82,6 +85,8 @@ export function AcademicCalendar({
         <div className="flex items-center justify-between gap-3 sm:col-span-2"><p className="text-[9px] text-[#918a7e]">Events are private to your instructor account.</p><button name="action" value="create" className="rounded-lg bg-[#d7b66f] px-5 py-3 text-xs font-extrabold text-[#211b10]">Save event</button></div>
       </form>}
     </section>
+
+    )}
 
     <div className="grid gap-5 xl:grid-cols-[1.25fr_.75fr]">
       <section className="rounded-2xl border border-[#e5e0d6] bg-white p-4 sm:p-6">
