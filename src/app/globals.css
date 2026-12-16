@@ -51,10 +51,10 @@
 .ssa-closing-ceremony{position:fixed;z-index:99999;inset:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at center,#25251b 0%,#10120e 58%,#070807 100%);color:#f3e4bf;animation:ssa-closing-fade .2s ease both}
 .ssa-closing-glow{position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(214,183,121,.2),transparent 50%);animation:ssa-closing-light .9s ease forwards}
 .ssa-closing-door{position:absolute;z-index:2;top:0;bottom:0;width:50.5%;background:linear-gradient(90deg,#171a15,#3c3828 48%,#171a15);border:1px solid rgba(214,183,121,.35);box-shadow:inset 0 0 55px #080907;backface-visibility:hidden}
-.ssa-closing-door-left{left:0;transform-origin:left center;border-right:2px solid #c5a15e;transform:perspective(1200px) rotateY(-82deg);animation:ssa-door-close-left .55s cubic-bezier(.7,0,.25,1) .05s forwards}
-.ssa-closing-door-right{right:0;transform-origin:right center;border-left:2px solid #c5a15e;transform:perspective(1200px) rotateY(82deg);animation:ssa-door-close-right .55s cubic-bezier(.7,0,.25,1) .05s forwards}
+.ssa-closing-door-left{left:0;transform-origin:left center;border-right:2px solid #c5a15e;transform:perspective(1200px) rotateY(-82deg);animation:ssa-door-close-left .85s cubic-bezier(.7,0,.25,1) 2.25s forwards}
+.ssa-closing-door-right{right:0;transform-origin:right center;border-left:2px solid #c5a15e;transform:perspective(1200px) rotateY(82deg);animation:ssa-door-close-right .85s cubic-bezier(.7,0,.25,1) 2.25s forwards}
 .ssa-closing-panel{position:absolute;inset:5%;border:1px solid rgba(214,183,121,.35);box-shadow:inset 0 0 30px rgba(0,0,0,.65)}
-.ssa-closing-content{position:relative;z-index:3;width:min(90%,540px);text-align:center;opacity:0;animation:ssa-closing-message .35s ease .35s forwards}
+.ssa-closing-content{position:relative;z-index:3;width:min(90%,540px);text-align:center;opacity:0;animation:ssa-closing-message .4s ease .12s forwards}
 .ssa-closing-seal{display:grid;place-items:center;width:78px;height:78px;margin:0 auto 20px;border:2px solid #d6b779;border-radius:50%;color:#e5ca8e;font-family:Georgia,serif;font-size:40px;box-shadow:0 0 28px rgba(214,183,121,.25)}
 .ssa-closing-content p{font-size:9px;font-weight:900;letter-spacing:.2em;color:#d6b779}
 .ssa-closing-content h2{margin:14px 0;font-family:Georgia,serif;font-size:clamp(24px,5vw,38px);font-weight:500;letter-spacing:.02em}
@@ -65,7 +65,7 @@
 @keyframes ssa-closing-fade{from{opacity:0}to{opacity:1}}
 @keyframes ssa-closing-light{0%{opacity:1}65%{opacity:.45}100%{opacity:.18}}
 @keyframes ssa-closing-message{to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.ssa-closing-door,.ssa-closing-content,.ssa-closing-ceremony,.ssa-closing-glow{animation:none!important}.ssa-closing-content{opacity:1}}
+@media(prefers-reduced-motion:reduce){.ssa-closing-door,.ssa-closing-content,.ssa-closing-ceremony,.ssa-closing-glow{animation:none!important}.ssa-closing-door-left{transform:perspective(1200px) rotateY(0)}.ssa-closing-door-right{transform:perspective(1200px) rotateY(0)}.ssa-closing-content{opacity:1}}
 
 
 /* Print-ready Academy documents */
@@ -141,10 +141,10 @@
 .ssa-auth-orb{position:absolute;border-radius:50%;filter:blur(1px);border:1px solid rgba(214,183,121,.13);box-shadow:0 0 80px rgba(214,183,121,.045),inset 0 0 60px rgba(214,183,121,.025)}
 .ssa-auth-orb-one{width:580px;height:580px;right:-190px;top:-260px}
 .ssa-auth-orb-two{width:480px;height:480px;left:-240px;bottom:-270px;border-color:rgba(156,119,198,.14)}
-.ssa-auth-waves{position:absolute;inset:0;width:100%;height:100%;opacity:.72}
-.ssa-auth-wave{animation:ssa-auth-wave-drift 24s ease-in-out infinite alternate;transform-origin:center}
-.ssa-auth-wave-1{animation-duration:31s}.ssa-auth-wave-2{animation-duration:27s}
-@keyframes ssa-auth-wave-drift{0%{transform:translate3d(-2.5%,8px,0) scaleY(.92);opacity:.38}50%{transform:translate3d(1%, -10px,0) scaleY(1.06);opacity:.8}100%{transform:translate3d(3%,5px,0) scaleY(.96);opacity:.48}}
+.ssa-auth-light{position:absolute;width:min(62vw,760px);aspect-ratio:1;border-radius:50%;pointer-events:none}
+.ssa-auth-light-one{top:-42%;right:-16%;background:radial-gradient(circle,rgba(205,166,91,.16),rgba(205,166,91,.045) 34%,transparent 68%)}
+.ssa-auth-light-two{left:-28%;bottom:-52%;background:radial-gradient(circle,rgba(135,111,77,.13),rgba(135,111,77,.035) 38%,transparent 70%)}
+.ssa-auth-grid{position:absolute;inset:0;opacity:.22;pointer-events:none;background-image:linear-gradient(rgba(222,190,125,.075) 1px,transparent 1px),linear-gradient(90deg,rgba(222,190,125,.075) 1px,transparent 1px);background-size:58px 58px;mask-image:radial-gradient(ellipse at center,black 0%,transparent 78%);-webkit-mask-image:radial-gradient(ellipse at center,black 0%,transparent 78%)}
 .ssa-auth-grain{position:absolute;inset:0;opacity:.11;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E")}
 .ssa-auth-wrap{position:relative;width:min(100%,760px);margin:0 auto}
 .ssa-auth-header{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 auto 28px}
@@ -186,8 +186,8 @@
 .ssa-auth-transition-content small{color:rgba(235,222,192,.42);font-size:8px;font-weight:900;letter-spacing:.19em}
 @keyframes ssa-auth-seal-pulse{50%{box-shadow:0 0 55px rgba(214,183,121,.35),inset 0 0 25px rgba(214,183,121,.16);transform:translateY(-2px)}}
 @keyframes ssa-auth-progress-run{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
-@media(max-width:640px){.ssa-auth-page{padding:18px 13px 18px}.ssa-auth-header{margin-bottom:22px}.ssa-auth-card{border-radius:25px}.ssa-auth-brand{font-size:10px}.ssa-auth-brand-mark{width:33px;height:33px}.ssa-auth-header-link{font-size:11px}.ssa-auth-waves{opacity:.55}}
-@media(prefers-reduced-motion:reduce){.ssa-auth-wave,.ssa-auth-transition-seal,.ssa-auth-progress span{animation:none!important}.ssa-auth-progress span{width:100%}}
+@media(max-width:640px){.ssa-auth-page{padding:18px 13px 18px}.ssa-auth-header{margin-bottom:22px}.ssa-auth-card{border-radius:25px}.ssa-auth-brand{font-size:10px}.ssa-auth-brand-mark{width:33px;height:33px}.ssa-auth-header-link{font-size:11px}.ssa-auth-grid{background-size:42px 42px;opacity:.17}}
+@media(prefers-reduced-motion:reduce){.ssa-auth-transition-seal,.ssa-auth-progress span{animation:none!important}.ssa-auth-progress span{width:100%}}
 
 
 /* Registration uses the same dark glass visual language as sign-in. */
