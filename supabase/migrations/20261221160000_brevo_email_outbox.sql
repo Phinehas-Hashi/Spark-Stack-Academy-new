@@ -46,8 +46,8 @@ begin
   with candidates as (
     select e.id
     from public.email_outbox e
-    where e.status = 'pending'
-      and e.next_attempt_at <= now()
+    where ((e.status = 'pending' and e.next_attempt_at <= now())
+        or (e.status = 'processing' and e.updated_at < now() - interval '15 minutes'))
       and e.attempts < 6
     order by e.created_at
     for update skip locked
