@@ -14,9 +14,10 @@ type QueueEmailInput = {
 };
 
 function escapeHtml(value: string) {
-  return value.replace(/[&<>"']/g, (character) => ({
+  const replacements: Record<string, string> = {
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
-  })[character] || character);
+  };
+  return value.replace(/[&<>"']/g, (character) => replacements[character] || character);
 }
 
 export function academyEmailTemplate(title: string, message: string, action?: { label: string; url: string }) {
