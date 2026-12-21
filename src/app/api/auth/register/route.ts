@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifyFirebaseIdToken } from "@/lib/firebase/admin";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getFounderPortalSetting } from "@/lib/founder/portal-settings";
+import { academyEmailTemplate, queueAcademyEmail } from "@/lib/email/brevo";
 export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
  try {
@@ -35,6 +36,16 @@ export async function POST(request: NextRequest) {
   const accountStatus=role==="instructor"?"pending":"active";
   const{error:insertError}=await db.from("profiles").insert({firebase_uid:identity.uid,email,full_name:fullName,role,account_status:accountStatus,country,region,instructor_expertise:role==="instructor"?expertise:null,location_locked_at:new Date().toISOString(),terms_accepted_at:new Date().toISOString(),privacy_accepted_at:new Date().toISOString()});
   if(insertError){console.error("Registration profile creation failed:",insertError.message);return NextResponse.json({error:"Your Academy profile could not be created. Please try again."},{status:503});}
+  try {
+   const title = role === "instructor" ? "Instructor application received" : "Welcome to Spark Stack Academy";
+   const message = role === "instructor"
+    ? `Hello ${fullName}, your instructor application has been received. Our Academy team will review your profile and notify you of the decision.`
+    : `Hello ${fullName}, your Spark Stack Academy account is ready. Sign in to explore courses, enrolments and your learning workspace.`;
+   const template = academyEmailTemplate(title, message);
+   await queueAcademyEmail({ to: email, firebaseUid: identity.uid, category: "transactional", subject: title, ...template, dedupeKey: `registration:${identity.uid}` });
+  } catch (emailError) {
+   console.error("Registration email could not be queued:", emailError instanceof Error ? emailError.message : "Unknown error");
+  }
   return NextResponse.json({ok:true,role,accountStatus},{status:201});
  }catch(error){console.error("Registration request failed:",error instanceof Error?error.message:"Unknown error");return NextResponse.json({error:"The registration service is temporarily unavailable. Your Firebase account may already exist; retry registration or sign in."},{status:503});}
 }

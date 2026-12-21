@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createSupabaseAdminClient } from "@/lib/supabase/server";
 import { getXdigitexPaymentStatus } from "@/lib/payments/xdigitex";
+import { academyEmailTemplate, queueAcademyEmail } from "@/lib/email/brevo";
 
 export const runtime = "nodejs";
 
@@ -59,7 +60,7 @@ export async function POST(request: Request) {
   }
 
   const { data: payment, error: paymentError } = await db.from("payment_transactions")
-    .select("id,status,amount_kes,currency,provider_checkout_id,order_type")
+    .select("id,status,amount_kes,currency,provider_checkout_id,order_type,payer_id")
     .eq("provider", "xdigitex")
     .eq("provider_checkout_id", reference)
     .maybeSingle();
@@ -191,6 +192,20 @@ export async function POST(request: Request) {
       reason: settlement?.reason ?? null,
     });
     return NextResponse.json({ received: true, status: "rejected_for_reconciliation" }, { status: 202 });
+  }
+
+  if (settlementStatus === "succeeded") {
+    try {
+      const { data: payer } = await db.from("profiles").select("id,email,full_name,firebase_uid").eq("id", payment.payer_id).maybeSingle();
+      if (payer?.email) {
+        const subject = "Payment confirmed — Spark Stack Academy";
+        const message = `Hello ${payer.full_name}, your payment of KSh ${Number(payment.amount_kes).toLocaleString("en-KE")} has been confirmed. Your Academy order has been processed.`;
+        const template = academyEmailTemplate(subject, message);
+        await queueAcademyEmail({ to: payer.email, firebaseUid: payer.firebase_uid, profileId: payer.id, category: "transactional", subject, ...template, dedupeKey: `payment-success:${payment.id}` });
+      }
+    } catch (emailError) {
+      console.error("Payment confirmation email could not be queued:", emailError instanceof Error ? emailError.message : "Unknown error");
+    }
   }
 
   return NextResponse.json({
